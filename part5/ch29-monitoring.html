@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>29&nbsp; Monitoring agents in production – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch30-agent-api.html" rel="next">
+<link href="../part5/ch28-local-hosted.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html">Part 5: Measuring and running agents</a></li><li class="breadcrumb-item"><a href="../part5/ch29-monitoring.html"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#it-said-nothing-useful-on-thursday" id="toc-it-said-nothing-useful-on-thursday" class="nav-link active" data-scroll-target="#it-said-nothing-useful-on-thursday"><span class="header-section-number">29.1</span> “It said nothing useful on Thursday”</a></li>
+  <li><a href="#a-simulated-week" id="toc-a-simulated-week" class="nav-link" data-scroll-target="#a-simulated-week"><span class="header-section-number">29.2</span> A simulated week</a>
+  <ul class="collapse">
+  <li><a href="#one-more-row-type-the-model-call" id="toc-one-more-row-type-the-model-call" class="nav-link" data-scroll-target="#one-more-row-type-the-model-call"><span class="header-section-number">29.2.1</span> One more row type: the model call</a></li>
+  </ul></li>
+  <li><a href="#from-log-rows-to-runs" id="toc-from-log-rows-to-runs" class="nav-link" data-scroll-target="#from-log-rows-to-runs"><span class="header-section-number">29.3</span> From log rows to runs</a></li>
+  <li><a href="#the-numbers-to-watch" id="toc-the-numbers-to-watch" class="nav-link" data-scroll-target="#the-numbers-to-watch"><span class="header-section-number">29.4</span> The numbers to watch</a>
+  <ul class="collapse">
+  <li><a href="#percentiles-in-plain-words" id="toc-percentiles-in-plain-words" class="nav-link" data-scroll-target="#percentiles-in-plain-words"><span class="header-section-number">29.4.1</span> Percentiles in plain words</a></li>
+  </ul></li>
+  <li><a href="#charts" id="toc-charts" class="nav-link" data-scroll-target="#charts"><span class="header-section-number">29.5</span> Charts</a></li>
+  <li><a href="#alerts" id="toc-alerts" class="nav-link" data-scroll-target="#alerts"><span class="header-section-number">29.6</span> Alerts</a>
+  <ul class="collapse">
+  <li><a href="#choose-limits-from-normal-days" id="toc-choose-limits-from-normal-days" class="nav-link" data-scroll-target="#choose-limits-from-normal-days"><span class="header-section-number">29.6.1</span> Choose limits from normal days</a></li>
+  <li><a href="#a-rule-of-our-own-proposals-that-wait-too-long" id="toc-a-rule-of-our-own-proposals-that-wait-too-long" class="nav-link" data-scroll-target="#a-rule-of-our-own-proposals-that-wait-too-long"><span class="header-section-number">29.6.2</span> A rule of our own: proposals that wait too long</a></li>
+  </ul></li>
+  <li><a href="#what-to-do-with-an-alert" id="toc-what-to-do-with-an-alert" class="nav-link" data-scroll-target="#what-to-do-with-an-alert"><span class="header-section-number">29.7</span> What to do with an alert</a>
+  <ul class="collapse">
+  <li><a href="#unanswered-questions-a-new-tool-and-a-new-test-case" id="toc-unanswered-questions-a-new-tool-and-a-new-test-case" class="nav-link" data-scroll-target="#unanswered-questions-a-new-tool-and-a-new-test-case"><span class="header-section-number">29.7.1</span> Unanswered questions: a new tool and a new test case</a></li>
+  <li><a href="#slow-answers-look-at-the-provider" id="toc-slow-answers-look-at-the-provider" class="nav-link" data-scroll-target="#slow-answers-look-at-the-provider"><span class="header-section-number">29.7.2</span> Slow answers: look at the provider</a></li>
+  <li><a href="#cost-per-day" id="toc-cost-per-day" class="nav-link" data-scroll-target="#cost-per-day"><span class="header-section-number">29.7.3</span> Cost per day</a></li>
+  </ul></li>
+  <li><a href="#production-tools" id="toc-production-tools" class="nav-link" data-scroll-target="#production-tools"><span class="header-section-number">29.8</span> Production tools</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">29.9</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">29.10</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">29.11</span> Words to remember</a></li>
+  <li><a href="#what-is-next" id="toc-what-is-next" class="nav-link" data-scroll-target="#what-is-next"><span class="header-section-number">29.12</span> What is next</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html">Part 5: Measuring and running agents</a></li><li class="breadcrumb-item"><a href="../part5/ch29-monitoring.html"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch29" class="quarto-section-identifier"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Why tests are not enough, and how the action log becomes a daily report on the agent.</li>
+<li>How to turn log rows into runs, and runs into daily numbers such as the unanswered rate and the p95 answer time.</li>
+<li>How to chart those numbers, set alert limits from normal days, and avoid a flood of alerts.</li>
+<li>What to do when an alert fires: a new tool and test case, a look at the provider, and the daily cost.</li>
+<li>Which production tools do the same job at scale.</li>
+</ul>
+<section id="it-said-nothing-useful-on-thursday" class="level2" data-number="29.1">
+<h2 data-number="29.1" class="anchored" data-anchor-id="it-said-nothing-useful-on-thursday"><span class="header-section-number">29.1</span> “It said nothing useful on Thursday”</h2>
+<p>It is Monday, 9 February 2026. The Pinecrest finance agent has been live for one week, and the five people on the finance team used it every day. It has the 17 read-only tools that <a href="../part4/ch23-mcp-server.html" class="quarto-xref"><span>Chapter 23</span></a> shared over MCP. At the weekly meeting, Sam Whitfield, the buyer, says something that worries Dana Brooks, the controller.</p>
+<blockquote class="blockquote">
+<p>I asked it about late deliveries on Thursday, a few times. It never gave me anything useful. And it was slow that morning.</p>
+</blockquote>
+<p>The agent passed its tests: 18 of the 20 cases in <a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a>. But a question set only holds the questions that we thought of. Sam asked one that nobody thought of. <strong>Monitoring</strong> tells you how the agent does on the questions people really ask, every day, and it tells you before a user has to complain.</p>
+<p>We already record everything we need in the action log (<a href="../part4/ch22-audit-trail.html" class="quarto-xref"><span>Chapter 22</span></a>). This time we read it with a new question. Not “who approved this entry?”, but “how is the agent doing?”</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch29-loop" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch29-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch29-loop">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    L["Action log: one row per step"] --&gt; R["Run table: one row per question"]
+    R --&gt; M["Daily metrics"]
+    M --&gt; A{"Alert rule above its limit?"}
+    A -- no --&gt; W["Weekly review"]
+    A -- yes --&gt; P["A person looks at the runs"]
+    P --&gt; F["Fix: new tool, better description, other model route"]
+    F --&gt; T["New test case in the question set"]
+    T --&gt; L
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch29-loop-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.1: The monitoring loop. The log becomes daily numbers. An alert sends a person to look. The fix becomes a new test case, so the same problem cannot come back unnoticed.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="a-simulated-week" class="level2" data-number="29.2">
+<h2 data-number="29.2" class="anchored" data-anchor-id="a-simulated-week"><span class="header-section-number">29.2</span> A simulated week</h2>
+<p>We do not have a real week of Pinecrest questions, so we simulate one. <code>simulate_week()</code> from <code>erp_agents.monitor</code> plays five working days, Monday 2 to Friday 6 February 2026. From 8:00, every 5 to 25 minutes, one of the five people asks a question, 24 a day. The questions come from a list of 14, <code>WEEK_QUESTIONS</code>, such as “Which supplier invoices failed the match?”. Three of them are worded in ways the agent handles badly, as real questions often are, and they come up less often.</p>
+<p>Two things go wrong on purpose on Thursday, 5 February. For three hours from 8:00, the model provider is slow, so every model call takes four times as long. And Sam starts asking a new kind of question, “Any late deliveries this week?”, many times.</p>
+<p>Two parts of the simulation are made up. The runs use the book’s stand-in model (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>), a set of word-matching rules, not a language model. And the time is not real. A <strong>simulated clock</strong>, <code>SimClock</code>, only moves when our code moves it. <code>TimedModel</code> wraps the stand-in and moves that clock by a made-up wait for each model call, about 1.8 seconds on average, drawn with a fixed random seed. So the week prints the same numbers on every build. Tools take no time here. In real life, slow tools add to the wait too.</p>
+<p>We build the company and the toolbox first.</p>
+<div id="a7fd10d1" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date, datetime, time, timedelta</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, ToolBox, tool, StandInModel</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.charts <span class="im">import</span> use_book_style, INDIGO, AMBER, TEAL, BRICK, GREY</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.mcp_server <span class="im">import</span> pinecrest_read_toolbox</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.monitor <span class="im">import</span> (simulate_week, run_table, daily_metrics, check_alerts,</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>                                top_unanswered, AlertRule, DEFAULT_RULES)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> pinecrest_read_toolbox(erp)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(tools), <span class="st">"read-only tools:"</span>, <span class="st">", "</span>.join(tools.names[:<span class="dv">6</span>]), <span class="st">"..."</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>17 read-only tools: cash_balance, account_balance, trial_balance, sales_summary, find_customer, customer_balance ...</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its staff, customers and suppliers are not real. <code>build_pinecrest()</code> creates January 2026 with the real code of books 1 to 3, and <code>simulate_week()</code> invents a week of questions with a fixed seed and a simulated clock. Real ERP data and real agent logs have the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<section id="one-more-row-type-the-model-call" class="level3" data-number="29.2.1">
+<h3 data-number="29.2.1" class="anchored" data-anchor-id="one-more-row-type-the-model-call"><span class="header-section-number">29.2.1</span> One more row type: the model call</h3>
+<p>The action log has rows for questions, tool calls, answers, proposals and decisions, but none for a model call. So it does not know the tokens a run used or how long the model took. A small wrapper, <code>LoggedModel</code>, passes each call to the model and then writes a <code>model_call</code> row with the token counts and the seconds.</p>
+<div id="8975fc6e" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LoggedModel:</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Wraps a model and logs every call: tokens in, tokens out, seconds."""</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, inner, log, agent: <span class="bu">str</span>):</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.inner, <span class="va">self</span>.log, <span class="va">self</span>.agent, <span class="va">self</span>.name <span class="op">=</span> inner, log, agent, inner.name</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> chat(<span class="va">self</span>, messages, tools<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        t0 <span class="op">=</span> <span class="va">self</span>.log.clock()</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        reply <span class="op">=</span> <span class="va">self</span>.inner.chat(messages, tools)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        secs <span class="op">=</span> (<span class="va">self</span>.log.clock() <span class="op">-</span> t0).total_seconds()</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.log.record(<span class="va">self</span>.log.current_run, <span class="va">self</span>.agent, <span class="st">"model_call"</span>, tool<span class="op">=</span><span class="va">self</span>.name,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>                        result<span class="op">=</span>{<span class="op">**</span>reply.usage, <span class="st">"seconds"</span>: <span class="bu">round</span>(secs, <span class="dv">2</span>)})</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> reply</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_agent(model, log, user):</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Agent(LoggedModel(model, log, <span class="st">"finance_agent"</span>), tools,</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>                 name<span class="op">=</span><span class="st">"finance_agent"</span>, log<span class="op">=</span>log, user<span class="op">=</span>user)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>simulate_week()</code> calls <code>make_agent(model, log, user)</code> for every question, with the timed stand-in, the week’s log and the person who asks. Now we run the week.</p>
+<div id="8b60cc00" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> simulate_week(make_agent)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>frame <span class="op">=</span> log.frame()</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(frame), <span class="st">"log rows"</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(frame[<span class="st">"kind"</span>].value_counts().to_string())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>566 log rows
+kind
+model_call    223
+question      120
+answer        120
+tool_call     103</code></pre>
+</div>
+</div>
+<p>One week, 120 questions, 566 rows. Here is the first run, with the long <code>result</code> text cut short.</p>
+<div id="748626c0" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> frame[frame[<span class="st">"run_id"</span>] <span class="op">==</span> <span class="st">"RUN-0001"</span>].copy()</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>first[<span class="st">"ts"</span>] <span class="op">=</span> first[<span class="st">"ts"</span>].dt.strftime(<span class="st">"%a %H:%M:%S"</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>first[<span class="st">"result"</span>] <span class="op">=</span> first[<span class="st">"result"</span>].<span class="bu">str</span>[:<span class="dv">60</span>]</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>first[[<span class="st">"action_id"</span>, <span class="st">"ts"</span>, <span class="st">"user_name"</span>, <span class="st">"kind"</span>, <span class="st">"tool"</span>, <span class="st">"result"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">action_id</th>
+<th data-quarto-table-cell-role="th">ts</th>
+<th data-quarto-table-cell-role="th">user_name</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">tool</th>
+<th data-quarto-table-cell-role="th">result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>Mon 08:15:57</td>
+<td>Luis Ortega</td>
+<td>question</td>
+<td></td>
+<td>"List the supplier invoices for SUP-0007."</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>Mon 08:15:59</td>
+<td></td>
+<td>model_call</td>
+<td>stand-in</td>
+<td>{"input_tokens": 1712, "output_tokens": 22, "s...</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>3</td>
+<td>Mon 08:15:59</td>
+<td></td>
+<td>tool_call</td>
+<td>supplier_invoices</td>
+<td>{"rows": [{"voucher_id": "VCH-260102", "suppli...</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>4</td>
+<td>Mon 08:16:00</td>
+<td></td>
+<td>model_call</td>
+<td>stand-in</td>
+<td>{"input_tokens": 1890, "output_tokens": 73, "s...</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>5</td>
+<td>Mon 08:16:00</td>
+<td></td>
+<td>answer</td>
+<td></td>
+<td>"Here is what I found.\n- supplier invoices: 2...</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Luis asked at 8:15 on Monday. The stand-in asked for one tool and answered on the second model call. The token counts are estimates too: the stand-in guesses about four characters per token (<a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a>).</p>
+</section>
+</section>
+<section id="from-log-rows-to-runs" class="level2" data-number="29.3">
+<h2 data-number="29.3" class="anchored" data-anchor-id="from-log-rows-to-runs"><span class="header-section-number">29.3</span> From log rows to runs</h2>
+<p>One question makes several log rows. To judge the agent we want one row per run. <code>run_table()</code> groups the log by run id and keeps the runs that start with a question.</p>
+<div id="078497cc" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>runs <span class="op">=</span> run_table(frame)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>show <span class="op">=</span> runs[[<span class="st">"run_id"</span>, <span class="st">"start"</span>, <span class="st">"user"</span>, <span class="st">"question"</span>, <span class="st">"tool_calls"</span>, <span class="st">"could_not_match"</span>, <span class="st">"seconds"</span>]].copy()</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>show[<span class="st">"start"</span>] <span class="op">=</span> show[<span class="st">"start"</span>].dt.strftime(<span class="st">"%a %H:%M"</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>show[<span class="st">"seconds"</span>] <span class="op">=</span> show[<span class="st">"seconds"</span>].<span class="bu">round</span>(<span class="dv">1</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>show.iloc[[<span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">72</span>, <span class="dv">73</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">start</th>
+<th data-quarto-table-cell-role="th">user</th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">tool_calls</th>
+<th data-quarto-table-cell-role="th">could_not_match</th>
+<th data-quarto-table-cell-role="th">seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>RUN-0001</td>
+<td>Mon 08:15</td>
+<td>Luis Ortega</td>
+<td>List the supplier invoices for SUP-0007.</td>
+<td>1</td>
+<td>False</td>
+<td>3.1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>RUN-0004</td>
+<td>Mon 09:06</td>
+<td>Sam Whitfield</td>
+<td>Any late deliveries this week?</td>
+<td>0</td>
+<td>True</td>
+<td>1.2</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">72</td>
+<td>RUN-0073</td>
+<td>Thu 08:07</td>
+<td>Luis Ortega</td>
+<td>List the supplier invoices for SUP-0007.</td>
+<td>1</td>
+<td>False</td>
+<td>11.4</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">73</td>
+<td>RUN-0074</td>
+<td>Thu 08:30</td>
+<td>Dana Brooks</td>
+<td>What was the cash balance on 2026-02-04?</td>
+<td>1</td>
+<td>False</td>
+<td>16.2</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Each column comes straight from the log rows of the run:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>run_id</code>, <code>day</code>, <code>start</code></td>
+<td>The run, its day, and the time of the question</td>
+</tr>
+<tr class="even">
+<td><code>agent</code>, <code>user</code>, <code>question</code></td>
+<td>Who answered, for whom, and what was asked</td>
+</tr>
+<tr class="odd">
+<td><code>tool_calls</code>, <code>tool_errors</code></td>
+<td>Tool calls, and results that contain <code>"error"</code></td>
+</tr>
+<tr class="even">
+<td><code>no_tool</code></td>
+<td>True when the run called no tool</td>
+</tr>
+<tr class="odd">
+<td><code>stopped</code></td>
+<td><code>max_steps</code> when the run hit the step limit, else <code>answered</code></td>
+</tr>
+<tr class="even">
+<td><code>could_not_match</code></td>
+<td>True when the answer says “could not match” (the stand-in’s words when no tool fits)</td>
+</tr>
+<tr class="odd">
+<td><code>seconds</code></td>
+<td>Time from the question to the last row of the run</td>
+</tr>
+</tbody>
+</table>
+<p>Run RUN-0004 is the first “Any late deliveries this week?” of the week. It called no tool. Here is what the agent said.</p>
+<div id="54f8045f" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>late <span class="op">=</span> frame[(frame[<span class="st">"run_id"</span>] <span class="op">==</span> <span class="st">"RUN-0004"</span>) <span class="op">&amp;</span> (frame[<span class="st">"kind"</span>] <span class="op">==</span> <span class="st">"answer"</span>)]</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.loads(late[<span class="st">"result"</span>].iloc[<span class="dv">0</span>])[:<span class="dv">150</span>], <span class="st">"..."</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>I could not match your question to any of my tools (cash_balance, account_balance, trial_balance, sales_summary, find_customer, customer_balance, rece ...</code></pre>
+</div>
+</div>
+<p>No tool shares enough words with the question. A real model would not say “could not match”. It might write a polite sentence that it cannot see deliveries, or call a tool that does not fit, such as <code>open_purchase_orders</code>, and give a half answer. So a real system needs its own test for “did not really answer”. With the stand-in, the text “could not match” is that test. With a real model, <code>no_tool</code> is a good start: a finance answer with no tool call comes from nothing.</p>
+</section>
+<section id="the-numbers-to-watch" class="level2" data-number="29.4">
+<h2 data-number="29.4" class="anchored" data-anchor-id="the-numbers-to-watch"><span class="header-section-number">29.4</span> The numbers to watch</h2>
+<p><code>daily_metrics()</code> turns the runs into one row per day.</p>
+<div id="f8b370b6" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>daily <span class="op">=</span> daily_metrics(runs)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>daily</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">day</th>
+<th data-quarto-table-cell-role="th">runs</th>
+<th data-quarto-table-cell-role="th">users</th>
+<th data-quarto-table-cell-role="th">tool_calls</th>
+<th data-quarto-table-cell-role="th">tool_error_rate</th>
+<th data-quarto-table-cell-role="th">unanswered_rate</th>
+<th data-quarto-table-cell-role="th">step_limit_rate</th>
+<th data-quarto-table-cell-role="th">p50_seconds</th>
+<th data-quarto-table-cell-role="th">p95_seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2026-02-02</td>
+<td>24</td>
+<td>5</td>
+<td>22</td>
+<td>0.0</td>
+<td>0.083</td>
+<td>0.0</td>
+<td>3.65</td>
+<td>4.81</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2026-02-03</td>
+<td>24</td>
+<td>5</td>
+<td>22</td>
+<td>0.0</td>
+<td>0.083</td>
+<td>0.0</td>
+<td>3.06</td>
+<td>4.53</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2026-02-04</td>
+<td>24</td>
+<td>5</td>
+<td>24</td>
+<td>0.0</td>
+<td>0.000</td>
+<td>0.0</td>
+<td>3.52</td>
+<td>4.63</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>2026-02-05</td>
+<td>24</td>
+<td>4</td>
+<td>11</td>
+<td>0.0</td>
+<td>0.542</td>
+<td>0.0</td>
+<td>5.23</td>
+<td>14.90</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2026-02-06</td>
+<td>24</td>
+<td>5</td>
+<td>24</td>
+<td>0.0</td>
+<td>0.000</td>
+<td>0.0</td>
+<td>3.59</td>
+<td>4.44</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Here is what each number means, and why it matters.</p>
+<ul>
+<li><strong>runs</strong>, <strong>users</strong> and <strong>tool_calls</strong>: how much the agent is used. A sudden drop can mean that people gave up on it.</li>
+<li><strong>tool_error_rate</strong>: failed tool calls divided by all tool calls. A rise points to a broken tool, a changed database or badly filled arguments.</li>
+<li><strong>unanswered_rate</strong>: the share of runs that matched no tool. A rise means people ask something new, or ask in new words.</li>
+<li><strong>step_limit_rate</strong>: the share of runs that hit the step limit. A rise means the agent is going round in circles.</li>
+<li><strong>p50_seconds</strong> and <strong>p95_seconds</strong>: how long people wait.</li>
+</ul>
+<p>The unanswered rate is a simple share. For one day:</p>
+<p><span class="math display">\[
+\text{unanswered rate} = \frac{u}{n}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(u\)</span> is the number of runs that could not match a tool that day.</li>
+<li><span class="math inline">\(n\)</span> is the number of runs that day.</li>
+</ul>
+<p>In Python it is the mean of a column of True and False values, because True counts as 1:</p>
+<div id="135439f0" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>monday <span class="op">=</span> runs[runs[<span class="st">"day"</span>] <span class="op">==</span> date(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">2</span>)]</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(monday[<span class="st">"could_not_match"</span>].<span class="bu">sum</span>(), <span class="st">"of"</span>, <span class="bu">len</span>(monday), <span class="st">"="</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>      <span class="bu">round</span>(monday[<span class="st">"could_not_match"</span>].mean(), <span class="dv">3</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>2 of 24 = 0.083</code></pre>
+</div>
+</div>
+<p>With 24 runs a day, the rate moves in steps of 1/24, about 0.042. Keep that in mind when you set a limit.</p>
+<section id="percentiles-in-plain-words" class="level3" data-number="29.4.1">
+<h3 data-number="29.4.1" class="anchored" data-anchor-id="percentiles-in-plain-words"><span class="header-section-number">29.4.1</span> Percentiles in plain words</h3>
+<p>An average answer time hides the slow answers. If 23 answers take 3 seconds and one takes 60, the average is 5.4 seconds, and nobody waited 5.4 seconds. So monitoring uses <strong>percentiles</strong>. Sort all the answer times of the day from fast to slow. The <strong>p50</strong>, the median, is the time in the middle: half of the runs were faster. The <strong>p95</strong> is the time that 95 of every 100 runs beat. It tells you how the unlucky users felt.</p>
+<p>Here are Monday’s 24 answer times, sorted.</p>
+<div id="88bf8471" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>secs <span class="op">=</span> monday[<span class="st">"seconds"</span>].sort_values().<span class="bu">round</span>(<span class="dv">1</span>).tolist()</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(secs)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"p50:"</span>, <span class="bu">round</span>(monday[<span class="st">"seconds"</span>].median(), <span class="dv">2</span>), <span class="st">"| p95:"</span>, <span class="bu">round</span>(monday[<span class="st">"seconds"</span>].quantile(<span class="fl">0.95</span>), <span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1.2, 2.0, 2.1, 2.5, 3.1, 3.2, 3.3, 3.3, 3.3, 3.5, 3.5, 3.6, 3.7, 3.7, 4.0, 4.1, 4.1, 4.4, 4.5, 4.5, 4.6, 4.7, 4.8, 5.2]
+p50: 3.65 | p95: 4.81</code></pre>
+</div>
+</div>
+<p>With only 24 runs, the p95 sits between the second and third slowest runs, and pandas takes a value between the two. With thousands of runs a day, the p95 is far more stable.</p>
+</section>
+</section>
+<section id="charts" class="level2" data-number="29.5">
+<h2 data-number="29.5" class="anchored" data-anchor-id="charts"><span class="header-section-number">29.5</span> Charts</h2>
+<p>Two small charts make the week easier to read than the table.</p>
+<div id="cell-fig-ch29-usage" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> [d.strftime(<span class="st">"%a </span><span class="sc">%d</span><span class="st">"</span>) <span class="cf">for</span> d <span class="kw">in</span> daily[<span class="st">"day"</span>]]</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> [AMBER <span class="cf">if</span> d <span class="op">==</span> date(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">5</span>) <span class="cf">else</span> INDIGO <span class="cf">for</span> d <span class="kw">in</span> daily[<span class="st">"day"</span>]]</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.4</span>))</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>ax1.bar(labels, daily[<span class="st">"runs"</span>], color<span class="op">=</span>colors)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Runs per day"</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">"Runs"</span>)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>ax2.plot(labels, daily[<span class="st">"unanswered_rate"</span>] <span class="op">*</span> <span class="dv">100</span>, marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span>INDIGO)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>ax2.axhline(<span class="dv">10</span>, color<span class="op">=</span>BRICK, linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Unanswered questions"</span>)</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>ax2.set_ylabel(<span class="st">"Percent of runs"</span>)</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch29-usage" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch29-usage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-monitoring_files/figure-html/fig-ch29-usage-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch29-usage-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.2: Runs per day and the share of questions the agent could not match to a tool. Thursday 5 February stands out: more than half the questions went unanswered. The dashed line is the alert limit of 10 percent.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The runs are flat, because the simulation asks a fixed 24 a day. In real life this bar is worth watching too. The unanswered rate jumps on Thursday.</p>
+<div id="cell-fig-ch29-latency" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.4</span>))</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>ax.plot(labels, daily[<span class="st">"p50_seconds"</span>], marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span>TEAL, label<span class="op">=</span><span class="st">"p50 (median)"</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>ax.plot(labels, daily[<span class="st">"p95_seconds"</span>], marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span>INDIGO, label<span class="op">=</span><span class="st">"p95"</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="dv">12</span>, color<span class="op">=</span>BRICK, linestyle<span class="op">=</span><span class="st">"--"</span>, linewidth<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="st">"alert limit"</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"How long people waited for an answer"</span>)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Seconds"</span>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch29-latency" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch29-latency-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-monitoring_files/figure-html/fig-ch29-latency-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch29-latency-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.3: Answer times per day. The median (p50) rises a little on Thursday, but the slowest 5 percent (p95) jump to about 15 seconds while the provider was slow. The dashed line is the alert limit of 12 seconds.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The median rises from about 3.5 to 5.2 seconds. The p95 triples. A slow spell that lasts part of a day hurts some users a lot, and the average hides it.</p>
+</section>
+<section id="alerts" class="level2" data-number="29.6">
+<h2 data-number="29.6" class="anchored" data-anchor-id="alerts"><span class="header-section-number">29.6</span> Alerts</h2>
+<p>An <strong>alert</strong> is a rule that watches a number and tells a person when it crosses a limit. In <code>erp_agents.monitor</code> a rule is an <code>AlertRule</code> with a metric, a limit (<code>above</code>) and a message. <code>DEFAULT_RULES</code> holds four.</p>
+<div id="3ffd44ee" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r <span class="kw">in</span> DEFAULT_RULES:</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>r<span class="sc">.</span>metric<span class="sc">:&lt;16}</span><span class="ss"> above </span><span class="sc">{</span>r<span class="sc">.</span>above<span class="sc">:&lt;5}</span><span class="ss"> </span><span class="sc">{</span>r<span class="sc">.</span>message<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>unanswered_rate  above 0.1   More than 10% of questions matched no tool: look for a new kind of question.
+tool_error_rate  above 0.05  More than 5% of tool calls failed: check the tools and the ERP.
+step_limit_rate  above 0.02  Runs are hitting the step limit: look for loops.
+p95_seconds      above 12.0  Slow answers: the slowest 5% took more than 12 seconds.</code></pre>
+</div>
+</div>
+<p><code>check_alerts()</code> tests every rule against every day and returns a row for each rule that fires.</p>
+<div id="d341aae3" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>alerts <span class="op">=</span> check_alerts(daily, DEFAULT_RULES)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>alerts[[<span class="st">"day"</span>, <span class="st">"metric"</span>, <span class="st">"value"</span>, <span class="st">"limit"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">day</th>
+<th data-quarto-table-cell-role="th">metric</th>
+<th data-quarto-table-cell-role="th">value</th>
+<th data-quarto-table-cell-role="th">limit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2026-02-05</td>
+<td>unanswered_rate</td>
+<td>0.542</td>
+<td>0.1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2026-02-05</td>
+<td>p95_seconds</td>
+<td>14.900</td>
+<td>12.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Two alerts, both on Thursday. No tool errors and no step-limit hits in the whole week, so those two rules stay quiet.</p>
+<section id="choose-limits-from-normal-days" class="level3" data-number="29.6.1">
+<h3 data-number="29.6.1" class="anchored" data-anchor-id="choose-limits-from-normal-days"><span class="header-section-number">29.6.1</span> Choose limits from normal days</h3>
+<p>Where do limits like 10 percent and 12 seconds come from? Not from a guess. Look at a few normal days first, then put the limit above every normal day and below the trouble you want to catch. Here we treat Monday to Wednesday as the normal days, our <strong>baseline</strong>.</p>
+<div id="69d7f356" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>baseline <span class="op">=</span> daily[daily[<span class="st">"day"</span>] <span class="op">&lt;</span> date(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">5</span>)]</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>cols <span class="op">=</span> [<span class="st">"unanswered_rate"</span>, <span class="st">"p50_seconds"</span>, <span class="st">"p95_seconds"</span>]</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>pd.DataFrame({<span class="st">"normal mean"</span>: baseline[cols].mean().<span class="bu">round</span>(<span class="dv">3</span>),</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>              <span class="st">"normal max"</span>: baseline[cols].<span class="bu">max</span>().<span class="bu">round</span>(<span class="dv">3</span>),</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>              <span class="st">"Thursday"</span>: daily.loc[daily[<span class="st">"day"</span>] <span class="op">==</span> date(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">5</span>), cols].iloc[<span class="dv">0</span>]})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">normal mean</th>
+<th data-quarto-table-cell-role="th">normal max</th>
+<th data-quarto-table-cell-role="th">Thursday</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">unanswered_rate</td>
+<td>0.055</td>
+<td>0.083</td>
+<td>0.542</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">p50_seconds</td>
+<td>3.410</td>
+<td>3.650</td>
+<td>5.230</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">p95_seconds</td>
+<td>4.657</td>
+<td>4.810</td>
+<td>14.900</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>On normal days, at most 2 of 24 questions (0.083) went unanswered, so a limit of 0.10 fires at 3 or more. Normal p95 times stay under 5 seconds, so 12 seconds leaves a wide gap and still catches Thursday. Three days are a thin baseline. In practice, use a few weeks, and remember that close week, with its many balance questions, is not a normal week in an ERP.</p>
+<p>Now look at what happens with limits that someone guessed.</p>
+<div id="7e2380d4" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>guessed <span class="op">=</span> [AlertRule(<span class="st">"p50_seconds"</span>, <span class="fl">3.0</span>, <span class="st">"Median above 3 seconds."</span>),</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>           AlertRule(<span class="st">"p95_seconds"</span>, <span class="fl">4.5</span>, <span class="st">"p95 above 4.5 seconds."</span>),</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>           AlertRule(<span class="st">"unanswered_rate"</span>, <span class="fl">0.0</span>, <span class="st">"Any unanswered question."</span>)]</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>noisy <span class="op">=</span> check_alerts(daily, guessed)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(noisy), <span class="st">"alerts in 5 days"</span>)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(noisy.groupby(<span class="st">"day"</span>).size().to_string())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>12 alerts in 5 days
+day
+2026-02-02    3
+2026-02-03    3
+2026-02-04    2
+2026-02-05    3
+2026-02-06    1</code></pre>
+</div>
+</div>
+<p>Twelve alerts in five days, and most of them on normal days. After a week of this, people stop reading alerts, and then they miss the real one. This is called <strong>alert fatigue</strong>. A few habits keep alerts useful:</p>
+<ul>
+<li>Set limits from normal days, and review them every few months.</li>
+<li>Fire one alert per rule per day, not one per run.</li>
+<li>Check a rate only on days with enough runs. One unmatched question out of two runs is 50 percent and means nothing.</li>
+<li>Give every alert an owner and a first step. Delete an alert that nobody acts on.</li>
+</ul>
+</section>
+<section id="a-rule-of-our-own-proposals-that-wait-too-long" class="level3" data-number="29.6.2">
+<h3 data-number="29.6.2" class="anchored" data-anchor-id="a-rule-of-our-own-proposals-that-wait-too-long"><span class="header-section-number">29.6.2</span> A rule of our own: proposals that wait too long</h3>
+<p>The default rules watch the agent. The business also cares about what happens after the agent. In Part 3, agents propose and people approve (<a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a>). A proposal that waits for days is a problem too: a supplier email that should have gone out, an accrual that the close needs.</p>
+<p>To keep the simulation short, we write five proposals straight into a queue, as the proposing tools of Part 3 would, and move the simulated clock by hand. The queue writes its rows into the same log.</p>
+<div id="080325d0" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.actions <span class="im">import</span> pinecrest_queue</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>clock <span class="op">=</span> log.clock                                <span class="co"># the week's simulated clock</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>queue, outbox <span class="op">=</span> pinecrest_queue(erp, log<span class="op">=</span>log, clock<span class="op">=</span>clock)</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>queue.log_refusals <span class="op">=</span> <span class="va">True</span>                        <span class="co"># refused approvals leave a row (@sec-ch22)</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> at(day: <span class="bu">int</span>, hh: <span class="bu">int</span>, mm: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>    clock.t <span class="op">=</span> datetime(<span class="dv">2026</span>, <span class="dv">2</span>, day, hh, mm)</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> email(to: <span class="bu">str</span>, subject: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"to"</span>: to, <span class="st">"subject"</span>: subject, <span class="st">"body"</span>: <span class="st">"(draft for review)"</span>, <span class="st">"related"</span>: <span class="st">""</span>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Here are Monday and Tuesday. On Tuesday afternoon the close assistant proposes the January electricity accrual, and Luis tries to approve it.</p>
+<div id="8baca13e" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">2</span>, <span class="dv">10</span>, <span class="dv">5</span>)<span class="op">;</span>  queue.propose(<span class="st">"collections_agent"</span>, <span class="st">"customer_email"</span>, <span class="st">"Reminder to CUS-W006"</span>,</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>                             email(<span class="st">"ap@lakechamplain.example.com"</span>, <span class="st">"December invoice"</span>))</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">2</span>, <span class="dv">10</span>, <span class="dv">40</span>)<span class="op">;</span> queue.approve(<span class="st">"PRP-0001"</span>, <span class="st">"Priya Raman"</span>)</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">3</span>, <span class="dv">9</span>, <span class="dv">30</span>)<span class="op">;</span>  queue.propose(<span class="st">"invoice_agent"</span>, <span class="st">"supplier_email"</span>, <span class="st">"Ask Westline for a credit"</span>,</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>                             email(<span class="st">"billing@westline.example.com"</span>, <span class="st">"Duplicate December bill"</span>))</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">3</span>, <span class="dv">9</span>, <span class="dv">50</span>)<span class="op">;</span>  queue.approve(<span class="st">"PRP-0002"</span>, <span class="st">"Luis Ortega"</span>)</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">3</span>, <span class="dv">15</span>, <span class="dv">0</span>)<span class="op">;</span>  queue.propose(<span class="st">"close_assistant"</span>, <span class="st">"accrual"</span>, <span class="st">"Accrue January electricity, 2,318.45"</span>,</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>                             {<span class="st">"date"</span>: <span class="st">"2026-01-31"</span>, <span class="st">"description"</span>: <span class="st">"Accrue electricity, January 2026"</span>,</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>                              <span class="st">"reference"</span>: <span class="st">"INB-0003"</span>, <span class="st">"source"</span>: <span class="st">"GL"</span>,</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>                              <span class="st">"lines"</span>: [{<span class="st">"account"</span>: <span class="st">"6200"</span>, <span class="st">"debit"</span>: <span class="fl">2318.45</span>, <span class="st">"department"</span>: <span class="st">"D300"</span>},</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>                                        {<span class="st">"account"</span>: <span class="st">"2110"</span>, <span class="st">"credit"</span>: <span class="fl">2318.45</span>}]}, amount<span class="op">=</span><span class="fl">2318.45</span>)</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">3</span>, <span class="dv">16</span>, <span class="dv">10</span>)</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>    queue.approve(<span class="st">"PRP-0003"</span>, <span class="st">"Luis Ortega"</span>)</span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">PermissionError</span> <span class="im">as</span> e:</span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"refused:"</span>, e)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>refused: A ap_clerk cannot approve accrual proposals.</code></pre>
+</div>
+</div>
+<p>The policy of <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a> refused Luis, because an accrual needs the controller. Nobody else opened the queue on Wednesday. Dana approves the accrual on Thursday morning. A collections email on Thursday gets the same refused attempt from Luis before Priya approves it, and an email about Cascade’s bank change waits at the end of Friday.</p>
+<div id="3f8e42de" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">5</span>, <span class="dv">9</span>, <span class="dv">15</span>)<span class="op">;</span>  queue.approve(<span class="st">"PRP-0003"</span>, <span class="st">"Dana Brooks"</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">5</span>, <span class="dv">11</span>, <span class="dv">0</span>)<span class="op">;</span>  queue.propose(<span class="st">"collections_agent"</span>, <span class="st">"customer_email"</span>, <span class="st">"Send CUS-W003 a copy of INV-250002"</span>,</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>                             email(<span class="st">"ap@frontrangeclimbing.example.com"</span>, <span class="st">"Copy of INV-250002"</span>))</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">5</span>, <span class="dv">11</span>, <span class="dv">20</span>)</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    queue.approve(<span class="st">"PRP-0004"</span>, <span class="st">"Luis Ortega"</span>)</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">PermissionError</span> <span class="im">as</span> e:</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"refused:"</span>, e)</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">5</span>, <span class="dv">11</span>, <span class="dv">45</span>)<span class="op">;</span> queue.approve(<span class="st">"PRP-0004"</span>, <span class="st">"Priya Raman"</span>)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>at(<span class="dv">6</span>, <span class="dv">14</span>, <span class="dv">0</span>)<span class="op">;</span>  queue.propose(<span class="st">"invoice_agent"</span>, <span class="st">"supplier_email"</span>, <span class="st">"Ask Cascade to confirm the bank change by phone"</span>,</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>                             email(<span class="st">"ar@cascade.example.com"</span>, <span class="st">"Bank account change"</span>))</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>([(p.proposal_id, p.status) <span class="cf">for</span> p <span class="kw">in</span> queue.proposals.values()])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>refused: A ap_clerk cannot approve customer_email proposals.
+[('PRP-0001', 'done'), ('PRP-0002', 'done'), ('PRP-0003', 'done'), ('PRP-0004', 'done'), ('PRP-0005', 'proposed')]</code></pre>
+</div>
+</div>
+<p>Now three daily numbers for the approval side. At 18:00 each day, how many proposals still wait, how old is the oldest, and how many approvals were refused that day? The refused count comes from the <code>decision</code> rows of the log. The waiting time comes from each proposal’s <code>created_at</code> and <code>decided_at</code>.</p>
+<div id="0e94d6b3" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> approval_metrics(queue, log, days, close<span class="op">=</span>time(<span class="dv">18</span>, <span class="dv">0</span>)) <span class="op">-&gt;</span> pd.DataFrame:</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>    f <span class="op">=</span> log.frame()</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    refused <span class="op">=</span> f[(f[<span class="st">"kind"</span>] <span class="op">==</span> <span class="st">"decision"</span>) <span class="op">&amp;</span> (f[<span class="st">"status"</span>] <span class="op">==</span> <span class="st">"refused"</span>)]</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> []</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> d <span class="kw">in</span> days:</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>        t <span class="op">=</span> datetime.combine(d, close)</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>        waiting <span class="op">=</span> [p <span class="cf">for</span> p <span class="kw">in</span> queue.proposals.values()</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>                   <span class="cf">if</span> p.created_at <span class="op">&lt;=</span> t <span class="kw">and</span> (p.decided_at <span class="kw">is</span> <span class="va">None</span> <span class="kw">or</span> p.decided_at <span class="op">&gt;</span> t)]</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>        oldest <span class="op">=</span> <span class="bu">max</span>(((t <span class="op">-</span> p.created_at).total_seconds() <span class="op">/</span> <span class="dv">3600</span> <span class="cf">for</span> p <span class="kw">in</span> waiting), default<span class="op">=</span><span class="fl">0.0</span>)</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>        rows.append({<span class="st">"day"</span>: d, <span class="st">"waiting"</span>: <span class="bu">len</span>(waiting), <span class="st">"oldest_waiting_hours"</span>: <span class="bu">round</span>(oldest, <span class="dv">1</span>),</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"refused_approvals"</span>: <span class="bu">int</span>((refused[<span class="st">"ts"</span>].dt.date <span class="op">==</span> d).<span class="bu">sum</span>())})</span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.DataFrame(rows)</span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>approvals <span class="op">=</span> approval_metrics(queue, log, daily[<span class="st">"day"</span>])</span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a>approvals</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">day</th>
+<th data-quarto-table-cell-role="th">waiting</th>
+<th data-quarto-table-cell-role="th">oldest_waiting_hours</th>
+<th data-quarto-table-cell-role="th">refused_approvals</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2026-02-02</td>
+<td>0</td>
+<td>0.0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2026-02-03</td>
+<td>1</td>
+<td>3.0</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2026-02-04</td>
+<td>1</td>
+<td>27.0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>2026-02-05</td>
+<td>0</td>
+<td>0.0</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2026-02-06</td>
+<td>1</td>
+<td>4.0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>We join these columns to the daily metrics and add a rule: no proposal should wait more than one working day, 24 hours. <code>check_alerts()</code> works with any column, so the new rule needs no new code.</p>
+<div id="3d5c0f3f" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>daily_all <span class="op">=</span> daily.merge(approvals, on<span class="op">=</span><span class="st">"day"</span>)</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>rules <span class="op">=</span> DEFAULT_RULES <span class="op">+</span> [AlertRule(<span class="st">"oldest_waiting_hours"</span>, <span class="dv">24</span>,</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>                                   <span class="st">"A proposal has waited more than a day: remind the approver."</span>)]</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>check_alerts(daily_all, rules)[[<span class="st">"day"</span>, <span class="st">"metric"</span>, <span class="st">"value"</span>, <span class="st">"limit"</span>, <span class="st">"message"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">day</th>
+<th data-quarto-table-cell-role="th">metric</th>
+<th data-quarto-table-cell-role="th">value</th>
+<th data-quarto-table-cell-role="th">limit</th>
+<th data-quarto-table-cell-role="th">message</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2026-02-04</td>
+<td>oldest_waiting_hours</td>
+<td>27.000</td>
+<td>24.0</td>
+<td>A proposal has waited more than a day: remind ...</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2026-02-05</td>
+<td>unanswered_rate</td>
+<td>0.542</td>
+<td>0.1</td>
+<td>More than 10% of questions matched no tool: lo...</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2026-02-05</td>
+<td>p95_seconds</td>
+<td>14.900</td>
+<td>12.0</td>
+<td>Slow answers: the slowest 5% took more than 12...</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The new rule fired on Wednesday evening, when the accrual had waited 27 hours. A reminder to Dana then would have saved a day. We did not make refused approvals an alert. A refusal means the policy did its job. A weekly report per person, as in <a href="../part4/ch22-audit-trail.html" class="quarto-xref"><span>Chapter 22</span></a>, is enough.</p>
+</section>
+</section>
+<section id="what-to-do-with-an-alert" class="level2" data-number="29.7">
+<h2 data-number="29.7" class="anchored" data-anchor-id="what-to-do-with-an-alert"><span class="header-section-number">29.7</span> What to do with an alert</h2>
+<p>An alert only says where to look. A person then reads the runs behind it. Thursday’s two alerts have different causes.</p>
+<section id="unanswered-questions-a-new-tool-and-a-new-test-case" class="level3" data-number="29.7.1">
+<h3 data-number="29.7.1" class="anchored" data-anchor-id="unanswered-questions-a-new-tool-and-a-new-test-case"><span class="header-section-number">29.7.1</span> Unanswered questions: a new tool and a new test case</h3>
+<p><code>top_unanswered()</code> lists the questions the agent could not match, the most frequent first. It is the work list for new tools.</p>
+<div id="45e9c93f" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>top_unanswered(runs)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="21">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">times</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Any late deliveries this week?</td>
+<td>14</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>How much cash did we have at the end of January?</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Who still owes us from December?</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Fourteen times “Any late deliveries this week?”. The second line is case Q20 of <a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a>, which fails there too. The third is a question that <code>receivables_aging</code> could answer, if its description used everyday words such as “owes”.</p>
+<p>If a tool could answer the question, improve its description or keywords. If no tool can, write a new one. No tool knows when a delivery is late. Book 2’s purchase orders have no expected date, but Pinecrest’s notes hold each supplier’s <strong>lead time</strong>, the days between order and delivery. A late line is an open line whose order date plus lead time is already past.</p>
+<div id="5d535add" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>LEAD_DAYS <span class="op">=</span> erp.notes[<span class="st">"lead_days"</span>]</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"late"</span>, <span class="st">"deliveries"</span>, <span class="st">"delivery"</span>, <span class="st">"overdue"</span>, <span class="st">"expected"</span>))</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> late_deliveries(as_of: <span class="bu">str</span> <span class="op">|</span> <span class="va">None</span> <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> pd.DataFrame:</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Purchase order lines that should have arrived (PO date plus the supplier's lead time) but are not received.</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a><span class="co">        as_of: Check on this date, like 2026-02-02. Leave out for today.</span></span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>    day <span class="op">=</span> date.fromisoformat(as_of) <span class="cf">if</span> as_of <span class="cf">else</span> erp.today</span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> []</span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> po <span class="kw">in</span> erp.p2p.pos.values():</span>
+<span id="cb31-13"><a href="#cb31-13" aria-hidden="true" tabindex="-1"></a>        expected <span class="op">=</span> po.po_date <span class="op">+</span> timedelta(days<span class="op">=</span>LEAD_DAYS.get(po.supplier.supplier_id, <span class="dv">14</span>))</span>
+<span id="cb31-14"><a href="#cb31-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> line <span class="kw">in</span> po.lines:</span>
+<span id="cb31-15"><a href="#cb31-15" aria-hidden="true" tabindex="-1"></a>            open_qty <span class="op">=</span> <span class="bu">float</span>(line.qty <span class="op">-</span> line.qty_received)</span>
+<span id="cb31-16"><a href="#cb31-16" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> open_qty <span class="op">&gt;</span> <span class="dv">0</span> <span class="kw">and</span> expected <span class="op">&lt;</span> day:</span>
+<span id="cb31-17"><a href="#cb31-17" aria-hidden="true" tabindex="-1"></a>                rows.append({<span class="st">"po_id"</span>: po.po_id, <span class="st">"supplier"</span>: po.supplier.name, <span class="st">"sku"</span>: line.item_id,</span>
+<span id="cb31-18"><a href="#cb31-18" aria-hidden="true" tabindex="-1"></a>                             <span class="st">"location"</span>: line.location, <span class="st">"qty_open"</span>: open_qty,</span>
+<span id="cb31-19"><a href="#cb31-19" aria-hidden="true" tabindex="-1"></a>                             <span class="st">"expected"</span>: expected, <span class="st">"days_late"</span>: (day <span class="op">-</span> expected).days})</span>
+<span id="cb31-20"><a href="#cb31-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.DataFrame(rows)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Before the tool goes live, the question becomes a test case (<a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a>), with the next free id, Q25. A fix without a test can break again unnoticed.</p>
+<div id="75d69f69" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.evals <span class="im">import</span> EvalCase, check_case</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>tools_v2 <span class="op">=</span> ToolBox(<span class="bu">list</span>(tools.tools.values()) <span class="op">+</span> [late_deliveries])</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>case <span class="op">=</span> EvalCase(<span class="st">"Q25"</span>, <span class="st">"Any late deliveries this week?"</span>, [<span class="st">"late_deliveries"</span>], [<span class="st">"PO-260003"</span>],</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>                tags<span class="op">=</span>[<span class="st">"buying"</span>, <span class="st">"from monitoring"</span>])</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> Agent(StandInModel(), tools_v2).run(case.question)</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>result.show(width<span class="op">=</span><span class="dv">90</span>)</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>({k: v <span class="cf">for</span> k, v <span class="kw">in</span> check_case(case, result).items() <span class="cf">if</span> k <span class="kw">in</span> (<span class="st">"tools_ok"</span>, <span class="st">"text_ok"</span>, <span class="st">"passed"</span>)})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Any late deliveries this week?
+[tool call] late_deliveries()
+[tool result] {"rows": [{"po_id": "PO-260003", "supplier": "Cascade Rainwear", "sku": "RJK-4001-S", "loc ...
+[answer] Here is what I found.
+- late deliveries: 10 rows. The first 5:
+  - po id PO-260003, supplier Cascade Rainwear, sku RJK-4001-S, location RNO, qty open 26
+  - po id PO-260003, supplier Cascade Rainwear, sku RJK-4001-M, location RNO, qty open 52
+  - po id PO-260003, supplier Cascade Rainwear, sku RJK-4001-L, location RNO, qty open 48
+  - po id PO-260003, supplier Cascade Rainwear, sku RJK-4001-XL, location RNO, qty open 32
+  - po id PO-260003, supplier Cascade Rainwear, sku RJK-4002, location RNO, qty open 96
+{'tools_ok': True, 'text_ok': True, 'passed': True}</code></pre>
+</div>
+</div>
+<p>The stand-in now matches “late” and “deliveries” to the new tool. The answer shows the Reno lines of PO-260003, which Cascade Rainwear billed but has not delivered (<a href="../part3/ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a>). The stand-in passed no date, so the tool checked on the book’s today, 2 February. A real model might pass a date for “this week”, or might not, which is one more reason to keep the test. The tag “from monitoring” records where the case came from.</p>
+<p>Does the fix show up in the metrics? We run the same week again with the new toolbox.</p>
+<div id="9d398a57" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_agent_v2(model, log, user):</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Agent(LoggedModel(model, log, <span class="st">"finance_agent"</span>), tools_v2,</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>                 name<span class="op">=</span><span class="st">"finance_agent"</span>, log<span class="op">=</span>log, user<span class="op">=</span>user)</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>runs_v2 <span class="op">=</span> run_table(simulate_week(make_agent_v2).frame())</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>daily_v2 <span class="op">=</span> daily_metrics(runs_v2)</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>compare <span class="op">=</span> daily[[<span class="st">"day"</span>, <span class="st">"unanswered_rate"</span>]].merge(</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>    daily_v2[[<span class="st">"day"</span>, <span class="st">"unanswered_rate"</span>, <span class="st">"p95_seconds"</span>]], on<span class="op">=</span><span class="st">"day"</span>, suffixes<span class="op">=</span>(<span class="st">"_before"</span>, <span class="st">"_after"</span>))</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>compare</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="24">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">day</th>
+<th data-quarto-table-cell-role="th">unanswered_rate_before</th>
+<th data-quarto-table-cell-role="th">unanswered_rate_after</th>
+<th data-quarto-table-cell-role="th">p95_seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2026-02-02</td>
+<td>0.083</td>
+<td>0.042</td>
+<td>4.98</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2026-02-03</td>
+<td>0.083</td>
+<td>0.042</td>
+<td>4.39</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2026-02-04</td>
+<td>0.000</td>
+<td>0.000</td>
+<td>4.63</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>2026-02-05</td>
+<td>0.542</td>
+<td>0.042</td>
+<td>17.39</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2026-02-06</td>
+<td>0.000</td>
+<td>0.000</td>
+<td>4.53</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Thursday’s unanswered rate falls from 0.542 to 0.042. Monday and Tuesday improve too, because Sam asked there as well. The p95 values change for another reason: the late-delivery runs now make two model calls, so the random waits are drawn in a different order. Thursday is still slow, because a tool cannot fix the provider.</p>
+</section>
+<section id="slow-answers-look-at-the-provider" class="level3" data-number="29.7.2">
+<h3 data-number="29.7.2" class="anchored" data-anchor-id="slow-answers-look-at-the-provider"><span class="header-section-number">29.7.2</span> Slow answers: look at the provider</h3>
+<p>The second alert is about time. First, find out when the slow runs happened.</p>
+<div id="d237f3f3" class="cell" data-execution_count="25">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>thu <span class="op">=</span> runs[runs[<span class="st">"day"</span>] <span class="op">==</span> date(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">5</span>)].copy()</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>thu[<span class="st">"hour"</span>] <span class="op">=</span> thu[<span class="st">"start"</span>].dt.hour</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>thu.groupby(<span class="st">"hour"</span>)[<span class="st">"seconds"</span>].agg(runs<span class="op">=</span><span class="st">"size"</span>, median<span class="op">=</span><span class="st">"median"</span>, slowest<span class="op">=</span><span class="st">"max"</span>).<span class="bu">round</span>(<span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="25">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">runs</th>
+<th data-quarto-table-cell-role="th">median</th>
+<th data-quarto-table-cell-role="th">slowest</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">hour</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>4</td>
+<td>13.1</td>
+<td>16.2</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>4</td>
+<td>9.8</td>
+<td>14.9</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>4</td>
+<td>10.5</td>
+<td>14.6</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">11</td>
+<td>4</td>
+<td>2.6</td>
+<td>3.3</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">12</td>
+<td>3</td>
+<td>1.8</td>
+<td>2.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">13</td>
+<td>5</td>
+<td>2.9</td>
+<td>4.2</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The slow runs sit between 8:00 and 11:00, and then times go back to normal. Many different questions were slow, so one tool is not the cause. That pattern points to the model provider. The next steps are:</p>
+<ul>
+<li>Check the provider’s status page and your own <code>model_call</code> rows. If every call is slow, the provider or the network is the cause.</li>
+<li>Review the routing of <a href="ch28-local-hosted.html" class="quarto-xref"><span>Chapter 28</span></a>. A <code>FallbackModel</code> tries the next model when a call fails, but a slow call is not a failure. Our provider classes in <code>llm.py</code> take a <code>timeout</code> (by default 300 seconds for Ollama and 120 for the others). A shorter timeout turns a very slow call into an error, and the fallback can then try a second model.</li>
+<li>Tell the users that answers are slow this morning.</li>
+</ul>
+</section>
+<section id="cost-per-day" class="level3" data-number="29.7.3">
+<h3 data-number="29.7.3" class="anchored" data-anchor-id="cost-per-day"><span class="header-section-number">29.7.3</span> Cost per day</h3>
+<p>The <code>model_call</code> rows give one more daily number: the cost. We price the tokens with the example prices of <a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a>. They are <strong>made-up round numbers</strong>, not any provider’s real prices. Use your provider’s price page for real planning.</p>
+<div id="17c69713" class="cell" data-execution_count="26">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.costs <span class="im">import</span> EXAMPLE_PRICES, cost_of</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>calls <span class="op">=</span> frame[frame[<span class="st">"kind"</span>] <span class="op">==</span> <span class="st">"model_call"</span>].copy()</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>usage <span class="op">=</span> calls[<span class="st">"result"</span>].<span class="bu">apply</span>(json.loads).<span class="bu">apply</span>(pd.Series)</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>calls[[<span class="st">"input_tokens"</span>, <span class="st">"output_tokens"</span>]] <span class="op">=</span> usage[[<span class="st">"input_tokens"</span>, <span class="st">"output_tokens"</span>]]</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>calls[<span class="st">"day"</span>] <span class="op">=</span> calls[<span class="st">"ts"</span>].dt.date</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>cost <span class="op">=</span> calls.groupby(<span class="st">"day"</span>)[[<span class="st">"input_tokens"</span>, <span class="st">"output_tokens"</span>]].<span class="bu">sum</span>().astype(<span class="bu">int</span>)</span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name <span class="kw">in</span> [<span class="st">"small-hosted (example)"</span>, <span class="st">"large-hosted (example)"</span>]:</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>    cost[name] <span class="op">=</span> [<span class="bu">round</span>(cost_of(u, EXAMPLE_PRICES[name]), <span class="dv">3</span>)</span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>                  <span class="cf">for</span> u <span class="kw">in</span> cost[[<span class="st">"input_tokens"</span>, <span class="st">"output_tokens"</span>]].to_dict(<span class="st">"records"</span>)]</span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>cost</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="26">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">input_tokens</th>
+<th data-quarto-table-cell-role="th">output_tokens</th>
+<th data-quarto-table-cell-role="th">small-hosted (example)</th>
+<th data-quarto-table-cell-role="th">large-hosted (example)</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">day</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2026-02-02</td>
+<td>86109</td>
+<td>2619</td>
+<td>0.025</td>
+<td>0.298</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2026-02-03</td>
+<td>89146</td>
+<td>2580</td>
+<td>0.026</td>
+<td>0.306</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2026-02-04</td>
+<td>91116</td>
+<td>2446</td>
+<td>0.026</td>
+<td>0.310</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2026-02-05</td>
+<td>64096</td>
+<td>2374</td>
+<td>0.019</td>
+<td>0.228</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2026-02-06</td>
+<td>91356</td>
+<td>2440</td>
+<td>0.026</td>
+<td>0.311</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>A day costs a few cents with the small example price and about thirty cents with the large one. Two things stand out. Input tokens are far larger than output tokens, because every model call sends the system prompt and all 17 tool descriptions again (<a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a>). And Thursday is the cheapest day. That is not good news. Unmatched questions end after one model call, so a bad day can look cheap. A cost alert should watch for a sudden drop as well as a rise. With a real provider, the reply carries real token counts, and <code>LoggedModel</code> stores them the same way.</p>
+</section>
+</section>
+<section id="production-tools" class="level2" data-number="29.8">
+<h2 data-number="29.8" class="anchored" data-anchor-id="production-tools"><span class="header-section-number">29.8</span> Production tools</h2>
+<p>Our monitoring is a few pandas functions over one table. That is enough to learn the ideas, and enough for a small team. Larger systems use the same ideas with more tools.</p>
+<p><strong>Dashboards.</strong> A dashboard shows the daily numbers as charts that update by themselves. The <code>agent_action</code> table of <a href="../part4/ch22-audit-trail.html" class="quarto-xref"><span>Chapter 22</span></a> can feed any dashboard tool, or the reporting tool the finance team already uses.</p>
+<p><strong>Tracing.</strong> A <strong>trace</strong> is the timed record of one request, split into <strong>spans</strong>: one for the whole run, and one for each model call and tool call inside it. Our run id plays the role of a trace id, and our log rows play the role of spans. <strong>OpenTelemetry</strong> is an open standard for traces, metrics and logs that most monitoring products accept. Many agent frameworks can export their runs as OpenTelemetry traces (<a href="../part4/ch24-framework.html" class="quarto-xref"><span>Chapter 24</span></a>). OpenTelemetry is also developing naming rules for AI model calls, such as fields for the model name and token counts.</p>
+<p><strong>Sampled transcripts.</strong> Numbers show that something changed. Only reading shows whether the answers are right. Many teams pick a small random sample of runs each week, plus the runs an alert pointed to, and a finance person reads them in full. Each bad transcript is a candidate for the question set.</p>
+<p><strong>User feedback.</strong> Thumbs up and thumbs down buttons next to each answer give a direct signal. Store the vote with the run id, so a thumbs down leads straight to the log rows. Most people never press either button, and unhappy users press more often, so read the thumbs down runs rather than treating the share of thumbs up as a score.</p>
+<p><strong>Privacy of logs.</strong> A monitoring log holds the questions people type and the data the tools return: customer names, balances, sometimes bank details. The rules of <a href="../part4/ch22-audit-trail.html" class="quarto-xref"><span>Chapter 22</span></a> apply. Redact secrets before a row is stored, give access only to the people who need it, and keep logs as long as the company’s record rules say. Check the company’s contracts and data rules before you send logs to an outside monitoring service.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Large ERP systems already monitor their batch jobs: a payment run that fails, a nightly interface that takes twice as long as usual. Operations teams watch those with the same kind of rules and limits. An agent is one more job to watch. The new part is the unanswered rate. A batch job never meets a question it was not built for, and an agent meets one every day.</p>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="29.9">
+<h2 data-number="29.9" class="anchored" data-anchor-id="summary"><span class="header-section-number">29.9</span> Summary</h2>
+<ul>
+<li>Tests cover the questions you thought of. Monitoring shows how the agent does on the questions people really ask.</li>
+<li>The action log holds what monitoring needs. We added one row type, <code>model_call</code>, for tokens and model time.</li>
+<li><code>run_table()</code> gives one row per run. <code>daily_metrics()</code> gives the daily numbers: tool error rate, unanswered rate, step-limit rate, and p50 and p95 seconds. p95 shows how the unlucky users felt.</li>
+<li><code>check_alerts()</code> tests rules against each day. Set limits from normal days and keep alerts few. Our own rule watched proposals that wait more than a day.</li>
+<li>Thursday’s alerts led to a new tool with a new test case, and to the provider, timeouts and fallback.</li>
+<li>Daily cost comes from token counts. A sudden drop can be a warning too.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="29.10">
+<h2 data-number="29.10" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">29.10</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>Enough runs.</strong> Run <code>simulate_week(make_agent, runs_per_day=6)</code>. How much do the daily unanswered rates jump around? Change the alert check so a rate is only tested on days with at least 10 runs.</li>
+<li><strong>One alert per problem.</strong> Write <code>new_alerts(alerts)</code>, which keeps an alert only on the first day of a run of days on which the same rule fired. Test it with the guessed rules of this chapter.</li>
+<li><strong>Per person.</strong> Compute the unanswered rate and the p95 per user for the week. Who has the worst experience, and why?</li>
+<li><strong>A cost rule.</strong> Add a daily cost column with the large example price to <code>daily_all</code>. Write one rule for a cost above twice the normal days. <code>AlertRule</code> only checks “above”, so how would you catch a drop? Write a small <code>check_below()</code> function.</li>
+<li><strong>A review sample.</strong> Pick three random runs per day with a fixed seed, plus every run with <code>could_not_match</code>. Build a table with the question, the answer and an empty column <code>reviewer_ok</code> for a person to fill in.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="29.11">
+<h2 data-number="29.11" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">29.11</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Monitoring</td>
+<td>Watching how a system behaves in daily use, with numbers and alerts</td>
+</tr>
+<tr class="even">
+<td>Unanswered rate</td>
+<td>The share of runs in which the agent found no tool for the question</td>
+</tr>
+<tr class="odd">
+<td>Percentile</td>
+<td>The value below which a given share of all values falls</td>
+</tr>
+<tr class="even">
+<td>p50 (median)</td>
+<td>The middle value: half the runs were faster</td>
+</tr>
+<tr class="odd">
+<td>p95</td>
+<td>The time that 95 percent of runs beat; only the slowest 5 percent took longer</td>
+</tr>
+<tr class="even">
+<td>Alert</td>
+<td>A rule that tells a person when a number crosses a limit</td>
+</tr>
+<tr class="odd">
+<td>Baseline</td>
+<td>The normal days used to choose alert limits</td>
+</tr>
+<tr class="even">
+<td>Alert fatigue</td>
+<td>When people ignore alerts because too many are false</td>
+</tr>
+<tr class="odd">
+<td>Trace, span</td>
+<td>The timed record of one request; one timed step inside it</td>
+</tr>
+<tr class="even">
+<td>OpenTelemetry</td>
+<td>An open standard for traces, metrics and logs</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="what-is-next" class="level2" data-number="29.12">
+<h2 data-number="29.12" class="anchored" data-anchor-id="what-is-next"><span class="header-section-number">29.12</span> What is next</h2>
+<p>Our agents run in a notebook, and the people who approve proposals call <code>queue.approve()</code> in Python. That is fine for a book and not fine for Luis on a Monday morning. In <a href="ch30-agent-api.html" class="quarto-xref"><span>Chapter 30</span></a>, the last chapter, we put the finance agent behind a small web API with keys for each person, and build an approvals inbox page where Dana and Luis can read proposals and approve or reject them. Every call goes through the same policy and writes to the same log, so everything in this chapter keeps working.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part5/ch28-local-hosted.html" class="pagination-link" aria-label="Local models and hosted models">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch30-agent-api.html" class="pagination-link" aria-label="An agent API and an approvals inbox">
+        <span class="nav-page-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

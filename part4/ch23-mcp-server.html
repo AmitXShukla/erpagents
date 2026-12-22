@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>23&nbsp; The ERP as an MCP server – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch24-framework.html" rel="next">
+<link href="../part4/ch22-audit-trail.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-planning.html">Part 4: Many agents and production</a></li><li class="breadcrumb-item"><a href="../part4/ch23-mcp-server.html"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#can-i-ask-the-erp-from-my-chat-app" id="toc-can-i-ask-the-erp-from-my-chat-app" class="nav-link active" data-scroll-target="#can-i-ask-the-erp-from-my-chat-app"><span class="header-section-number">23.1</span> “Can I ask the ERP from my chat app?”</a></li>
+  <li><a href="#what-mcp-is" id="toc-what-mcp-is" class="nav-link" data-scroll-target="#what-mcp-is"><span class="header-section-number">23.2</span> What MCP is</a></li>
+  <li><a href="#the-messages-by-hand" id="toc-the-messages-by-hand" class="nav-link" data-scroll-target="#the-messages-by-hand"><span class="header-section-number">23.3</span> The messages, by hand</a>
+  <ul class="collapse">
+  <li><a href="#step-1-the-handshake" id="toc-step-1-the-handshake" class="nav-link" data-scroll-target="#step-1-the-handshake"><span class="header-section-number">23.3.1</span> Step 1: the handshake</a></li>
+  <li><a href="#step-2-what-tools-do-you-have" id="toc-step-2-what-tools-do-you-have" class="nav-link" data-scroll-target="#step-2-what-tools-do-you-have"><span class="header-section-number">23.3.2</span> Step 2: what tools do you have?</a></li>
+  <li><a href="#step-3-call-a-tool" id="toc-step-3-call-a-tool" class="nav-link" data-scroll-target="#step-3-call-a-tool"><span class="header-section-number">23.3.3</span> Step 3: call a tool</a></li>
+  <li><a href="#step-4-when-things-go-wrong" id="toc-step-4-when-things-go-wrong" class="nav-link" data-scroll-target="#step-4-when-things-go-wrong"><span class="header-section-number">23.3.4</span> Step 4: when things go wrong</a></li>
+  </ul></li>
+  <li><a href="#over-stdio-tools-in-another-process" id="toc-over-stdio-tools-in-another-process" class="nav-link" data-scroll-target="#over-stdio-tools-in-another-process"><span class="header-section-number">23.4</span> Over stdio: tools in another process</a></li>
+  <li><a href="#the-official-mcp-python-sdk" id="toc-the-official-mcp-python-sdk" class="nav-link" data-scroll-target="#the-official-mcp-python-sdk"><span class="header-section-number">23.5</span> The official MCP Python SDK</a>
+  <ul class="collapse">
+  <li><a href="#our-small-client-the-official-server" id="toc-our-small-client-the-official-server" class="nav-link" data-scroll-target="#our-small-client-the-official-server"><span class="header-section-number">23.5.1</span> Our small client, the official server</a></li>
+  </ul></li>
+  <li><a href="#using-the-server-from-a-desktop-app" id="toc-using-the-server-from-a-desktop-app" class="nav-link" data-scroll-target="#using-the-server-from-a-desktop-app"><span class="header-section-number">23.6</span> Using the server from a desktop app</a></li>
+  <li><a href="#keeping-the-server-safe" id="toc-keeping-the-server-safe" class="nav-link" data-scroll-target="#keeping-the-server-safe"><span class="header-section-number">23.7</span> Keeping the server safe</a>
+  <ul class="collapse">
+  <li><a href="#read-only-on-purpose" id="toc-read-only-on-purpose" class="nav-link" data-scroll-target="#read-only-on-purpose"><span class="header-section-number">23.7.1</span> Read-only on purpose</a></li>
+  <li><a href="#least-privilege-for-each-client" id="toc-least-privilege-for-each-client" class="nav-link" data-scroll-target="#least-privilege-for-each-client"><span class="header-section-number">23.7.2</span> Least privilege for each client</a></li>
+  <li><a href="#log-every-call" id="toc-log-every-call" class="nav-link" data-scroll-target="#log-every-call"><span class="header-section-number">23.7.3</span> Log every call</a></li>
+  <li><a href="#remote-servers-need-a-login-and-encryption" id="toc-remote-servers-need-a-login-and-encryption" class="nav-link" data-scroll-target="#remote-servers-need-a-login-and-encryption"><span class="header-section-number">23.7.4</span> Remote servers need a login and encryption</a></li>
+  <li><a href="#outside-text-is-untrusted" id="toc-outside-text-is-untrusted" class="nav-link" data-scroll-target="#outside-text-is-untrusted"><span class="header-section-number">23.7.5</span> Outside text is untrusted</a></li>
+  </ul></li>
+  <li><a href="#one-call-end-to-end" id="toc-one-call-end-to-end" class="nav-link" data-scroll-target="#one-call-end-to-end"><span class="header-section-number">23.8</span> One call, end to end</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">23.9</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">23.10</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">23.11</span> Words to remember</a></li>
+  <li><a href="#what-is-next" id="toc-what-is-next" class="nav-link" data-scroll-target="#what-is-next"><span class="header-section-number">23.12</span> What is next</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-planning.html">Part 4: Many agents and production</a></li><li class="breadcrumb-item"><a href="../part4/ch23-mcp-server.html"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch23" class="quarto-section-identifier"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Why every AI app would need its own glue code to reach the ERP, and how the Model Context Protocol (MCP) removes that work.</li>
+<li>The messages of the protocol, written and answered by hand: <code>initialize</code>, <code>tools/list</code> and <code>tools/call</code>.</li>
+<li>How our own agent uses tools that live in another program, over stdio.</li>
+<li>The same server built with the official MCP Python SDK.</li>
+<li>How to keep an MCP server safe: read-only tools, least privilege, a log of every call and care with outside text.</li>
+</ul>
+<section id="can-i-ask-the-erp-from-my-chat-app" class="level2" data-number="23.1">
+<h2 data-number="23.1" class="anchored" data-anchor-id="can-i-ask-the-erp-from-my-chat-app"><span class="header-section-number">23.1</span> “Can I ask the ERP from my chat app?”</h2>
+<p>It is Monday, 2 February 2026, at Pinecrest Outfitters. The agents of Parts 1 to 3 work well, and people have noticed. Now three teams ask for the same thing in three different ways.</p>
+<ul>
+<li>Dana Brooks, the controller, uses a desktop chat app every day. Dana wants to ask it “What is our cash today?” and get Pinecrest’s real number, not a guess.</li>
+<li>The web team writes code with an AI assistant inside their code editor. They want it to look up stock on hand while they work on the shop.</li>
+<li>The warehouse team has built its own small agent in another language. It needs open purchase orders, to plan the week’s receiving.</li>
+</ul>
+<p>Each of these apps has a model and a loop, like our <code>Agent</code> from <a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>. Each one needs tools. Without a standard, each team writes its own glue code, with its own format for tool descriptions and its own bugs. When we change a tool, three teams must change their code.</p>
+<p>The problem grows fast. Three apps and three systems need nine pieces of glue. This is often called the <strong>N times M problem</strong>: N apps and M systems need N times M connectors. The fix is to agree on one way to talk. Every app learns to speak it once, and every system learns to answer it once. Then N plus M pieces of code are enough.</p>
+</section>
+<section id="what-mcp-is" class="level2" data-number="23.2">
+<h2 data-number="23.2" class="anchored" data-anchor-id="what-mcp-is"><span class="header-section-number">23.2</span> What MCP is</h2>
+<p>The <strong>Model Context Protocol</strong> (<strong>MCP</strong>) is an open standard for exactly this. It describes how an AI application finds and calls tools that live in another program. It has three roles.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Role</th>
+<th>What it is</th>
+<th>At Pinecrest</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Host</strong></td>
+<td>The AI application the person uses. It holds the model and the loop.</td>
+<td>Dana’s desktop chat app, the code editor, the warehouse agent</td>
+</tr>
+<tr class="even">
+<td><strong>Client</strong></td>
+<td>A small part inside the host that keeps one connection to one server</td>
+<td>One client per server the host uses</td>
+</tr>
+<tr class="odd">
+<td><strong>Server</strong></td>
+<td>A program that offers tools (and other things) over the protocol</td>
+<td>Our Pinecrest ERP server, built in this chapter</td>
+</tr>
+</tbody>
+</table>
+<p>The model never talks to a server directly. As in 1, the model only writes a tool request. The host’s client sends it to the right server, and the server runs the code.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch23-roles" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch23-roles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch23-roles">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph H1 [Desktop chat app]
+        C1[MCP client]
+    end
+    subgraph H2 [Code editor assistant]
+        C2[MCP client]
+    end
+    subgraph H3 [Warehouse agent]
+        C3[MCP client]
+    end
+    S[Pinecrest MCP server, read-only tools]
+    E[(Pinecrest ERP)]
+    C1 --&gt; S
+    C2 --&gt; S
+    C3 --&gt; S
+    S --&gt; E
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch23-roles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.1: Three hosts, one server. Each host runs an MCP client. The Pinecrest server offers the same read-only tools to all of them.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>A server can offer three kinds of things:</p>
+<ul>
+<li><strong>Tools</strong>: functions the model may call, such as <code>cash_balance</code>. This chapter is about tools.</li>
+<li><strong>Resources</strong>: data the host can read by an address (a URI), such as a file or a policy document. The host decides when to read them.</li>
+<li><strong>Prompts</strong>: ready-made prompt templates that a person can pick from a menu in the host, such as “Explain this variance”.</li>
+</ul>
+<p>Our server offers only tools, and we already have them. An MCP tool has the same three parts as a tool in 1. Only one name changes.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Our <code>Tool.schema()</code></th>
+<th>An MCP tool in <code>tools/list</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>name</code></td>
+<td><code>name</code></td>
+</tr>
+<tr class="even">
+<td><code>description</code></td>
+<td><code>description</code></td>
+</tr>
+<tr class="odd">
+<td><code>parameters</code> (JSON Schema)</td>
+<td><code>inputSchema</code> (the same JSON Schema)</td>
+</tr>
+<tr class="even">
+<td><code>writes=True</code> or <code>False</code></td>
+<td><code>annotations</code> with <code>readOnlyHint</code></td>
+</tr>
+</tbody>
+</table>
+<p>So we do not write new tools. We put the tools we have behind a standard door.</p>
+</section>
+<section id="the-messages-by-hand" class="level2" data-number="23.3">
+<h2 data-number="23.3" class="anchored" data-anchor-id="the-messages-by-hand"><span class="header-section-number">23.3</span> The messages, by hand</h2>
+<p>MCP messages use <strong>JSON-RPC 2.0</strong>, a small and old standard for calling a function in another program with JSON. There are three kinds of message:</p>
+<ul>
+<li>A <strong>request</strong> has an <code>id</code>, a <code>method</code> (the name of the call) and <code>params</code>. It expects an answer.</li>
+<li>A <strong>response</strong> has the same <code>id</code> and either a <code>result</code> or an <code>error</code>. The id ties the answer to the question, like the <code>tool_call_id</code> in
+<ol class="example" type="1">
+<li></li>
+</ol></li>
+<li>A <strong>notification</strong> has a method but no id. It expects no answer.</li>
+</ul>
+<p>Every message also carries <code>"jsonrpc": "2.0"</code>.</p>
+<p>The package has a server written from scratch, <code>MiniMCPServer</code>, in about eighty lines, so we can see every message. Its method <code>handle()</code> takes one message as a Python dict and returns the answer, or <code>None</code> for a notification. We start with the tools we want to share: <code>pinecrest_read_toolbox()</code> collects the 13 ERP tools from 1 and the 4 ledger tools from <a href="../part2/ch09-asking-the-ledger.html" class="quarto-xref"><span>Chapter 9</span></a>.</p>
+<div id="0b7f31e6" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json, sys</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.mcp_server <span class="im">import</span> (MiniMCPServer, MiniMCPClient, mcp_toolbox,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>                                   pinecrest_read_toolbox, sdk_server,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>                                   sdk_list_and_call, PROTOCOL_VERSION)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()               <span class="co"># the sample company, end of January 2026</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>box <span class="op">=</span> pinecrest_read_toolbox(erp)     <span class="co"># 13 ERP tools + 4 ledger tools</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>server <span class="op">=</span> MiniMCPServer(box)           <span class="co"># name "pinecrest-erp"</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> request(mid, method, params<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""A JSON-RPC 2.0 request."""</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"jsonrpc"</span>: <span class="st">"2.0"</span>, <span class="st">"id"</span>: mid, <span class="st">"method"</span>: method, <span class="st">"params"</span>: params <span class="kw">or</span> {}}</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(box.tools), <span class="st">"tools in the box"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>17 tools in the box</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers, suppliers and staff are not real. We generate one month of business, January 2026, with the real code of books 1 to 3: web and wholesale orders, purchase orders, supplier invoices, payments and about eight thousand journal entries. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<section id="step-1-the-handshake" class="level3" data-number="23.3.1">
+<h3 data-number="23.3.1" class="anchored" data-anchor-id="step-1-the-handshake"><span class="header-section-number">23.3.1</span> Step 1: the handshake</h3>
+<p>Every connection starts with a <strong>handshake</strong>: the client says hello, and the server says hello back. The client sends <code>initialize</code> with the protocol version it speaks and its own name. The protocol version is a date. Our package uses <code>2025-06-18</code>.</p>
+<div id="b8000935" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>hello <span class="op">=</span> request(<span class="dv">1</span>, <span class="st">"initialize"</span>, {</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"protocolVersion"</span>: PROTOCOL_VERSION,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"capabilities"</span>: {},</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"clientInfo"</span>: {<span class="st">"name"</span>: <span class="st">"pinecrest-agents"</span>, <span class="st">"version"</span>: <span class="st">"0.1.0"</span>}})</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(server.handle(hello), indent<span class="op">=</span><span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {
+      "tools": {
+        "listChanged": false
+      }
+    },
+    "serverInfo": {
+      "name": "pinecrest-erp",
+      "version": "0.1.0"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<p>The answer has the same id, 1. In <code>result</code>, the server names itself and lists its <strong>capabilities</strong>, the parts of the protocol it supports. Ours says <code>tools</code>, and <code>listChanged: false</code> means the list of tools does not change while the connection is open. A real server answers with a version it supports. Our small server simply repeats the client’s version, which is enough for this chapter.</p>
+<p>Next the client sends a notification: “I got your answer, we can start.”</p>
+<div id="0305b798" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(server.handle({<span class="st">"jsonrpc"</span>: <span class="st">"2.0"</span>, <span class="st">"method"</span>: <span class="st">"notifications/initialized"</span>}))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>None</code></pre>
+</div>
+</div>
+<p>The server returns <code>None</code>. A notification has no id, so there is nothing to answer.</p>
+</section>
+<section id="step-2-what-tools-do-you-have" class="level3" data-number="23.3.2">
+<h3 data-number="23.3.2" class="anchored" data-anchor-id="step-2-what-tools-do-you-have"><span class="header-section-number">23.3.2</span> Step 2: what tools do you have?</h3>
+<p>Now the client asks for the list of tools with <code>tools/list</code>.</p>
+<div id="fad380b5" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>listed <span class="op">=</span> server.handle(request(<span class="dv">2</span>, <span class="st">"tools/list"</span>))[<span class="st">"result"</span>][<span class="st">"tools"</span>]</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(listed), <span class="st">"tools:"</span>, <span class="st">", "</span>.join(t[<span class="st">"name"</span>] <span class="cf">for</span> t <span class="kw">in</span> listed[:<span class="dv">6</span>]), <span class="st">"..."</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(listed[<span class="dv">0</span>], indent<span class="op">=</span><span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>17 tools: cash_balance, account_balance, trial_balance, sales_summary, find_customer, customer_balance ...
+{
+  "name": "cash_balance",
+  "description": "Cash in the operating bank account (1000) and card money not yet paid out by the card processor (1050) on a date. Keywords: cash, bank, money.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "as_of": {
+        "format": "date",
+        "type": "string",
+        "description": "The date, like 2026-01-31."
+      }
+    },
+    "required": [
+      "as_of"
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true
+  }
+}</code></pre>
+</div>
+</div>
+<p>The server offers 17 tools. Look at the entry for <code>cash_balance</code>. The <code>name</code> and <code>description</code> are the ones from 1, and <code>inputSchema</code> is exactly the JSON Schema that <code>@tool</code> built from the type hints and the docstring. The words “Keywords: cash, bank, money.” are part of the description, because our <code>@tool</code> decorator adds a tool’s keywords there.</p>
+<p>The new part is <code>annotations</code>. <strong><code>readOnlyHint: true</code></strong> tells the host that this tool changes nothing. A host may use it, for example, to ask the person before any tool that writes. Note the word “hint”. The SDK’s own documentation says that all annotations are hints, and that a client should never trust annotations from a server it does not trust. A hint describes a promise. It does not enforce one.</p>
+</section>
+<section id="step-3-call-a-tool" class="level3" data-number="23.3.3">
+<h3 data-number="23.3.3" class="anchored" data-anchor-id="step-3-call-a-tool"><span class="header-section-number">23.3.3</span> Step 3: call a tool</h3>
+<p>The client calls a tool with <code>tools/call</code>, the tool’s name and the arguments as a JSON object. These arguments are exactly what a model writes in a tool request.</p>
+<div id="4a6381bd" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>called <span class="op">=</span> server.handle(request(<span class="dv">3</span>, <span class="st">"tools/call"</span>,</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"name"</span>: <span class="st">"cash_balance"</span>, <span class="st">"arguments"</span>: {<span class="st">"as_of"</span>: <span class="st">"2026-01-31"</span>}}))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(called, indent<span class="op">=</span><span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"as_of\": \"2026-01-31\", \"bank_account_1000\": 1375753.72, \"card_clearing_1050\": 91290.71, \"total_cash\": 1467044.43}"
+      }
+    ],
+    "isError": false
+  }
+}</code></pre>
+</div>
+</div>
+<p>The result has a list called <code>content</code>. Ours holds one <code>text</code> item, and the text is the tool’s JSON result, the same JSON our <code>ToolBox</code> returned in earlier chapters. Content can also hold other types, such as images. Pinecrest had $1,467,044.43 of cash on 31 January: the bank account and the card money not yet paid out.</p>
+<p>The field <strong><code>isError</code></strong> is <code>false</code>. It answers one question: did the tool itself fail?</p>
+</section>
+<section id="step-4-when-things-go-wrong" class="level3" data-number="23.3.4">
+<h3 data-number="23.3.4" class="anchored" data-anchor-id="step-4-when-things-go-wrong"><span class="header-section-number">23.3.4</span> Step 4: when things go wrong</h3>
+<p>There are two kinds of failure, and MCP keeps them apart. First, a request the server does not understand at all. Our server does not offer resources, so <code>resources/list</code> is an unknown method. A tool name that does not exist is also refused.</p>
+<div id="57ec8573" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(server.handle(request(<span class="dv">4</span>, <span class="st">"resources/list"</span>)))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(server.handle(request(<span class="dv">5</span>, <span class="st">"tools/call"</span>, {<span class="st">"name"</span>: <span class="st">"post_journal"</span>, <span class="st">"arguments"</span>: {}})))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'jsonrpc': '2.0', 'id': 4, 'error': {'code': -32601, 'message': 'Method not found: resources/list'}}
+{'jsonrpc': '2.0', 'id': 5, 'error': {'code': -32602, 'message': 'Unknown tool: post_journal'}}</code></pre>
+</div>
+</div>
+<p>These are <strong>protocol errors</strong>. The answer has an <code>error</code> instead of a <code>result</code>, with a number and a message. The numbers come from JSON-RPC.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Code</th>
+<th>Meaning in JSON-RPC</th>
+<th>When our server uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>-32700</td>
+<td>Parse error</td>
+<td>The line is not valid JSON</td>
+</tr>
+<tr class="even">
+<td>-32601</td>
+<td>Method not found</td>
+<td>A method the server does not know, such as <code>resources/list</code></td>
+</tr>
+<tr class="odd">
+<td>-32602</td>
+<td>Invalid params</td>
+<td>A tool name that is not offered</td>
+</tr>
+<tr class="even">
+<td>-32603</td>
+<td>Internal error</td>
+<td>Anything else goes wrong inside <code>handle()</code></td>
+</tr>
+</tbody>
+</table>
+<p>Second, a tool that runs but cannot do its job. The model writes “yesterday” where the schema asks for a date.</p>
+<div id="bd1fcff8" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>bad <span class="op">=</span> server.handle(request(<span class="dv">6</span>, <span class="st">"tools/call"</span>,</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"name"</span>: <span class="st">"cash_balance"</span>, <span class="st">"arguments"</span>: {<span class="st">"as_of"</span>: <span class="st">"yesterday"</span>}}))</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(bad[<span class="st">"result"</span>][<span class="st">"isError"</span>])</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(bad[<span class="st">"result"</span>][<span class="st">"content"</span>][<span class="dv">0</span>][<span class="st">"text"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>True
+{"error": "The arguments are not valid.", "problems": ["as_of: Input should be a valid date or datetime, input is too short"]}</code></pre>
+</div>
+</div>
+<p>This is a normal <code>result</code>, but <code>isError</code> is <code>true</code> and the text explains the problem. The difference matters. A protocol error goes to the host’s code. A tool error goes back to the model as a tool result, so the model can read “Input should be a valid date” and try again with <code>2026-01-31</code>. This is the same idea as 1: errors come back as data, so the loop keeps going.</p>
+</section>
+</section>
+<section id="over-stdio-tools-in-another-process" class="level2" data-number="23.4">
+<h2 data-number="23.4" class="anchored" data-anchor-id="over-stdio-tools-in-another-process"><span class="header-section-number">23.4</span> Over stdio: tools in another process</h2>
+<p>So far the server lived inside our notebook. A real host starts the server as a separate program and talks to it through a <strong>transport</strong>, the way messages travel. MCP has two standard transports:</p>
+<ul>
+<li><strong>stdio</strong>: the host starts the server as a child process and writes messages to its standard input. The server writes answers to its standard output. Each message is one line of JSON. This is the usual choice for a server on the same computer.</li>
+<li><strong>Streamable HTTP</strong>: the server runs as a web service, and clients connect over the network. This is for remote servers, shared by many people.</li>
+</ul>
+<p><code>MiniMCPClient</code> starts the command <code>python -m erp_agents.mcp_server --mini</code>, does the handshake and keeps every message in <code>client.sent</code> and <code>client.received</code>. We use <code>sys.executable</code>, the Python that runs this notebook, so the child process finds our packages. The new process builds Pinecrest from scratch, which takes about two seconds.</p>
+<div id="4d08dbd0" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>client <span class="op">=</span> MiniMCPClient([sys.executable, <span class="st">"-m"</span>, <span class="st">"erp_agents.mcp_server"</span>, <span class="st">"--mini"</span>])</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> short(message, width<span class="op">=</span><span class="dv">110</span>):</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    text <span class="op">=</span> json.dumps(message)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> text <span class="cf">if</span> <span class="bu">len</span>(text) <span class="op">&lt;=</span> width <span class="cf">else</span> text[:width] <span class="op">+</span> <span class="st">" ..."</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> direction, m <span class="kw">in</span> [(<span class="st">"sent"</span>, client.sent[<span class="dv">0</span>]), (<span class="st">"received"</span>, client.received[<span class="dv">0</span>]),</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>                     (<span class="st">"sent"</span>, client.sent[<span class="dv">1</span>])]:</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>direction<span class="sc">:9}</span><span class="ss">"</span>, short(m))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>sent      {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities" ...
+received  {"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-06-18", "capabilities": {"tools": {"listChange ...
+sent      {"jsonrpc": "2.0", "method": "notifications/initialized"}</code></pre>
+</div>
+</div>
+<p>These are the same three messages as before, in the order they traveled: the request, its answer, then the notification. The difference is that they went as lines of text between two processes. Nothing else changed.</p>
+<p>Now the important step. <code>mcp_toolbox(client)</code> asks the server for its tools and builds a normal <code>ToolBox</code> from the answer. Each tool in it is a <code>RemoteTool</code>: when the agent calls it, the call goes out as <code>tools/call</code>. Our <code>Agent</code> does not know or care that the tools live in another process.</p>
+<div id="91aef845" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, get_model</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>remote_box <span class="op">=</span> mcp_toolbox(client)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch23"</span>)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(model, remote_box, name<span class="op">=</span><span class="st">"desk_assistant"</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> agent.run(</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"What was the cash balance on 2026-01-31 and the balance of account 6620?"</span>)</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>result.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] What was the cash balance on 2026-01-31 and the balance of account 6620?
+[tool call] cash_balance(as_of='2026-01-31')
+[tool result] {"as_of": "2026-01-31", "bank_account_1000": 1375753.72, "card_clearing_1050": 91290.71, "total_cash ...
+[tool call] account_balance(account='6620', as_of='2026-01-31')
+[tool result] {"account": "6620", "name": "Outbound Shipping", "type": "expense", "as_of": "2026-01-31", "balance" ...
+[answer] Here is what I found.
+- cash balance: as of 2026-01-31; bank account 1000 $1,375,753.72; card clearing 1050 $91,290.71; total cash $1,467,044.43
+- account balance: account 6620; name Outbound Shipping; type expense; as of 2026-01-31; balance $82,520.70</code></pre>
+</div>
+</div>
+<p>The output comes from the book’s stand-in model (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>), not from a real language model. It matched the two halves of the question to <code>cash_balance</code> and <code>account_balance</code> by shared words, and wrote its mechanical “Here is what I found.” answer. A real model would choose from the same 17 tool descriptions and write a more natural answer. It might also pick a wrong tool or a wrong date, which is why the tools check their arguments.</p>
+<p>Account 6620, Outbound Shipping, shows $82,520.70 for January. That number contains Westline Parcel’s December bill twice, the duplicate the agents of Part 3 found.</p>
+<p>Where did the argument checks happen? A <code>RemoteTool</code> sends the arguments as they are, and the server checks them with the real tool’s schema. That is the right place: the server must never trust what a client sends. Let us see which methods traveled.</p>
+<div id="4ffcd84d" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>([m[<span class="st">"method"</span>] <span class="cf">for</span> m <span class="kw">in</span> client.sent])</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>client.close()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>['initialize', 'notifications/initialized', 'tools/list', 'tools/call', 'tools/call']</code></pre>
+</div>
+</div>
+<p>One <code>initialize</code>, one notification, one <code>tools/list</code> when we built the toolbox, and one <code>tools/call</code> per tool the agent used. Closing the client closes the server’s input, and the server process ends.</p>
+</section>
+<section id="the-official-mcp-python-sdk" class="level2" data-number="23.5">
+<h2 data-number="23.5" class="anchored" data-anchor-id="the-official-mcp-python-sdk"><span class="header-section-number">23.5</span> The official MCP Python SDK</h2>
+<p>Our small server skips many parts of the protocol: proper version checks, resources and prompts, progress messages, cancelling a slow call and the HTTP transport. For real work, use the official <strong>MCP Python SDK</strong>, the package <code>mcp</code>. An <strong>SDK</strong> (software development kit) is a library that does the protocol work for you.</p>
+<p>This book uses version 2 of the package. Its server class is <code>MCPServer</code>. In version 1 of the package the same idea was called <code>FastMCP</code>, and you will see that name in many older examples. The package’s function <code>sdk_server(box)</code> registers each of our read-only tools on an <code>MCPServer</code>.</p>
+<p>The SDK is written with <code>async</code> functions, a Python style for code that waits on input and output. An async function must run inside an <strong>event loop</strong>. A Jupyter or Quarto notebook already runs an event loop, and <code>asyncio.run()</code> refuses to start a second one in the same thread. So we use <code>run_async()</code> from <code>erp_agents.frameworks</code>, which runs the call in its own thread with its own loop when a loop is already running.</p>
+<p><code>sdk_list_and_call()</code> connects the SDK’s own client to the server in memory, with no process and no pipe, lists the tools and calls one.</p>
+<div id="a86854f5" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> importlib.metadata</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.frameworks <span class="im">import</span> run_async</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"mcp version"</span>, importlib.metadata.version(<span class="st">"mcp"</span>))</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>sdk <span class="op">=</span> sdk_server(box)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> run_async(sdk_list_and_call(</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    sdk, <span class="st">"account_balance"</span>, {<span class="st">"account"</span>: <span class="st">"6620"</span>, <span class="st">"as_of"</span>: <span class="st">"2026-01-31"</span>}))</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(out[<span class="st">"tools"</span>]), <span class="st">"tools"</span>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(out[<span class="st">"result"</span>], <span class="st">"error:"</span>, out[<span class="st">"is_error"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>mcp version 2.4.0
+17 tools
+{'account': '6620', 'name': 'Outbound Shipping', 'type': 'expense', 'as_of': '2026-01-31', 'balance': 82520.7} error: False</code></pre>
+</div>
+</div>
+<p>Same 17 tools, same answer for account 6620. The SDK did the JSON-RPC work that we did by hand above.</p>
+<section id="our-small-client-the-official-server" class="level3" data-number="23.5.1">
+<h3 data-number="23.5.1" class="anchored" data-anchor-id="our-small-client-the-official-server"><span class="header-section-number">23.5.1</span> Our small client, the official server</h3>
+<p>A standard is only useful if different programs agree on it. So let us mix the two: start the SDK server as a process with <code>python -m erp_agents.mcp_server</code> (without <code>--mini</code>) and talk to it with our own small client.</p>
+<div id="3ec879d8" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> MiniMCPClient([sys.executable, <span class="st">"-m"</span>, <span class="st">"erp_agents.mcp_server"</span>]) <span class="im">as</span> sdk_client:</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(sdk_client.server_info, sdk_client.protocol_version)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"capabilities:"</span>, <span class="bu">list</span>(sdk_client.received[<span class="dv">0</span>][<span class="st">"result"</span>][<span class="st">"capabilities"</span>]))</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(sdk_client.call_tool(<span class="st">"cash_balance"</span>, {<span class="st">"as_of"</span>: <span class="st">"2026-01-31"</span>}))</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    sdk_tools <span class="op">=</span> sdk_client.list_tools()</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(sdk_tools[<span class="dv">0</span>][<span class="st">"inputSchema"</span>], indent<span class="op">=</span><span class="dv">1</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'name': 'pinecrest-erp', 'version': ''} 2025-06-18
+capabilities: ['prompts', 'resources', 'tools']
+{'as_of': '2026-01-31', 'bank_account_1000': 1375753.72, 'card_clearing_1050': 91290.71, 'total_cash': 1467044.43}
+{
+ "properties": {
+  "as_of": {
+   "format": "date",
+   "type": "string"
+  }
+ },
+ "required": [
+  "as_of"
+ ],
+ "type": "object"
+}</code></pre>
+</div>
+</div>
+<p>Our small client and the official server understand each other.</p>
+<p>Two details are worth a look. The SDK server announces <code>prompts</code> and <code>resources</code> too, because the SDK supports them, even though we register only tools. And the SDK’s <code>inputSchema</code> for <code>cash_balance</code> has no <code>description</code> for <code>as_of</code>. The SDK builds the schema from the Python function’s signature, and <code>sdk_server</code> copies only the types into that signature, not the descriptions from the docstring. It also does not set <code>readOnlyHint</code>. Both are small gaps in our package’s helper, not in the SDK. The exercises show how to close them. The lesson is general: when you move tools to a new library, compare the schemas the model will see, line by line.</p>
+</section>
+</section>
+<section id="using-the-server-from-a-desktop-app" class="level2" data-number="23.6">
+<h2 data-number="23.6" class="anchored" data-anchor-id="using-the-server-from-a-desktop-app"><span class="header-section-number">23.6</span> Using the server from a desktop app</h2>
+<p>How does Dana’s chat app find our server? Many desktop hosts read a JSON configuration file that lists the MCP servers to start. Each entry gives a name, a command and its arguments. The shape is often similar to this:</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"mcpServers"</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"pinecrest-erp"</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">"command"</span><span class="fu">:</span> <span class="st">"/path/to/your/.venv/bin/python"</span><span class="fu">,</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">"args"</span><span class="fu">:</span> <span class="ot">[</span><span class="st">"-m"</span><span class="ot">,</span> <span class="st">"erp_agents.mcp_server"</span><span class="ot">]</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>This block shows the shape, not a file for one product. Each host app documents where its configuration file lives and which keys it reads. Two points hold for any host:</p>
+<ul>
+<li>Use the full path to the Python of the virtual environment where you installed the packages (<a href="../part1/ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a>). The host starts the command itself and does not know which environment you activated in your terminal.</li>
+<li>A stdio server must write only protocol messages to its standard output. A stray <code>print()</code> in a tool would put a line of normal text in the middle of the JSON stream, and the host could not read it. Write logs to standard error or to a file instead.</li>
+</ul>
+<p>When the host starts, it runs the command, does the handshake and lists the tools. From then on its model can call our 17 tools.</p>
+</section>
+<section id="keeping-the-server-safe" class="level2" data-number="23.7">
+<h2 data-number="23.7" class="anchored" data-anchor-id="keeping-the-server-safe"><span class="header-section-number">23.7</span> Keeping the server safe</h2>
+<p>An MCP server is a door into the ERP. Anyone who can start it, or reach it over the network, can call every tool it offers.</p>
+<section id="read-only-on-purpose" class="level3" data-number="23.7.1">
+<h3 data-number="23.7.1" class="anchored" data-anchor-id="read-only-on-purpose"><span class="header-section-number">23.7.1</span> Read-only on purpose</h3>
+<p>Both servers in the package refuse to offer a tool with <code>writes=True</code>. Let us test that. We add a dangerous tool to a copy of the box and serve it.</p>
+<div id="9933b8ff" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> tool, ToolBox</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(writes<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> post_journal_entry(description: <span class="bu">str</span>, amount: <span class="bu">float</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Post a journal entry to the general ledger.</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a><span class="co">        description: What the entry is for.</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="co">        amount: The amount to post.</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="st">"This must never run from an MCP client."</span>)</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>risky_box <span class="op">=</span> ToolBox(<span class="bu">list</span>(box.tools.values()) <span class="op">+</span> [post_journal_entry])</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>risky <span class="op">=</span> MiniMCPServer(risky_box)</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>names <span class="op">=</span> [t[<span class="st">"name"</span>] <span class="cf">for</span> t <span class="kw">in</span> risky.handle(request(<span class="dv">1</span>, <span class="st">"tools/list"</span>))[<span class="st">"result"</span>][<span class="st">"tools"</span>]]</span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(risky_box.tools), <span class="st">"tools in the box,"</span>, <span class="bu">len</span>(names), <span class="st">"offered"</span>)</span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(risky.handle(request(<span class="dv">2</span>, <span class="st">"tools/call"</span>, {<span class="st">"name"</span>: <span class="st">"post_journal_entry"</span>,</span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>                                             <span class="st">"arguments"</span>: {<span class="st">"description"</span>: <span class="st">"x"</span>, <span class="st">"amount"</span>: <span class="dv">1</span>}})))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>18 tools in the box, 17 offered
+{'jsonrpc': '2.0', 'id': 2, 'error': {'code': -32602, 'message': 'Unknown tool: post_journal_entry'}}</code></pre>
+</div>
+</div>
+<p>The box holds 18 tools, but the server offers 17. A client that calls the hidden tool by name gets “Unknown tool”. The filter is in the server’s code, so it holds whatever the model or the host does. (The <code>allow_writes</code> switch exists for teaching. The command-line servers never turn it on.)</p>
+<p>If you ever add tools that change data, add only proposing tools, as in 2. The tool writes a proposal and returns its id. A person with the right role and limit approves it in the queue, and our handler acts. Approvals stay with people, in our own system, not in a host app we do not control.</p>
+</section>
+<section id="least-privilege-for-each-client" class="level3" data-number="23.7.2">
+<h3 data-number="23.7.2" class="anchored" data-anchor-id="least-privilege-for-each-client"><span class="header-section-number">23.7.2</span> Least privilege for each client</h3>
+<p><strong>Least privilege</strong> means that each user or program gets only the access it needs. The warehouse agent needs purchase orders, not cash. So we can start one server per kind of client, each with its own small box. Here is a server for the accounts payable desk, with the five buying tools only. It also writes every call to an <code>ActionLog</code>.</p>
+<div id="956ffd0d" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> datetime</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> ActionLog</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LoggedMCPServer(MiniMCPServer):</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""A MiniMCPServer that logs every tools/call, allowed or refused."""</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, toolbox, log, <span class="op">**</span>kwargs):</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>(toolbox, <span class="op">**</span>kwargs)</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.log, <span class="va">self</span>.client <span class="op">=</span> log, <span class="st">"unknown"</span></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> handle(<span class="va">self</span>, message):</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>        params <span class="op">=</span> message.get(<span class="st">"params"</span>) <span class="kw">or</span> {}</span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> message.get(<span class="st">"method"</span>) <span class="op">==</span> <span class="st">"initialize"</span>:</span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>.client <span class="op">=</span> params.get(<span class="st">"clientInfo"</span>, {}).get(<span class="st">"name"</span>, <span class="st">"unknown"</span>)</span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>        reply <span class="op">=</span> <span class="bu">super</span>().handle(message)</span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> message.get(<span class="st">"method"</span>) <span class="op">==</span> <span class="st">"tools/call"</span>:</span>
+<span id="cb28-16"><a href="#cb28-16" aria-hidden="true" tabindex="-1"></a>            status <span class="op">=</span> (<span class="st">"refused"</span> <span class="cf">if</span> <span class="st">"error"</span> <span class="kw">in</span> reply <span class="cf">else</span></span>
+<span id="cb28-17"><a href="#cb28-17" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"error"</span> <span class="cf">if</span> reply[<span class="st">"result"</span>][<span class="st">"isError"</span>] <span class="cf">else</span> <span class="st">"ok"</span>)</span>
+<span id="cb28-18"><a href="#cb28-18" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>.log.record(<span class="st">"MCP-0001"</span>, <span class="va">self</span>.client, <span class="st">"tool_call"</span>, tool<span class="op">=</span>params.get(<span class="st">"name"</span>, <span class="st">""</span>),</span>
+<span id="cb28-19"><a href="#cb28-19" aria-hidden="true" tabindex="-1"></a>                            arguments<span class="op">=</span>params.get(<span class="st">"arguments"</span>), status<span class="op">=</span>status)</span>
+<span id="cb28-20"><a href="#cb28-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> reply</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The class adds one thing to <code>handle()</code>. It remembers the client’s name from the handshake, and after every <code>tools/call</code> it writes a row with the tool, the arguments and a status: <code>ok</code>, <code>error</code> for a tool error, or <code>refused</code> for a tool this server does not offer.</p>
+<div id="fdaed391" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> ActionLog(clock<span class="op">=</span><span class="kw">lambda</span>: datetime(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">9</span>, <span class="dv">0</span>))</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>ap_names <span class="op">=</span> [<span class="st">"find_supplier"</span>, <span class="st">"payables_open"</span>, <span class="st">"supplier_invoices"</span>,</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>            <span class="st">"match_exceptions"</span>, <span class="st">"open_purchase_orders"</span>]</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>ap_server <span class="op">=</span> LoggedMCPServer(ToolBox([box.tools[n] <span class="cf">for</span> n <span class="kw">in</span> ap_names]), log,</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>                            name<span class="op">=</span><span class="st">"pinecrest-erp-ap"</span>)</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>ap_server.handle(request(<span class="dv">1</span>, <span class="st">"initialize"</span>, {<span class="st">"clientInfo"</span>: {<span class="st">"name"</span>: <span class="st">"ap-desk-assistant"</span>}}))</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>ap_server.handle(request(<span class="dv">2</span>, <span class="st">"tools/call"</span>, {<span class="st">"name"</span>: <span class="st">"payables_open"</span>,</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>                                           <span class="st">"arguments"</span>: {<span class="st">"as_of"</span>: <span class="st">"2026-01-31"</span>}}))</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>ap_server.handle(request(<span class="dv">3</span>, <span class="st">"tools/call"</span>, {<span class="st">"name"</span>: <span class="st">"cash_balance"</span>,</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>                                           <span class="st">"arguments"</span>: {<span class="st">"as_of"</span>: <span class="st">"2026-01-31"</span>}}))</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>log.frame()[[<span class="st">"action_id"</span>, <span class="st">"agent"</span>, <span class="st">"kind"</span>, <span class="st">"tool"</span>, <span class="st">"arguments"</span>, <span class="st">"status"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">action_id</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">tool</th>
+<th data-quarto-table-cell-role="th">arguments</th>
+<th data-quarto-table-cell-role="th">status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>ap-desk-assistant</td>
+<td>tool_call</td>
+<td>payables_open</td>
+<td>{"as_of": "2026-01-31"}</td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>ap-desk-assistant</td>
+<td>tool_call</td>
+<td>cash_balance</td>
+<td>{"as_of": "2026-01-31"}</td>
+<td>refused</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The AP assistant could read open payables. It could not read cash, because this server does not offer <code>cash_balance</code>. Both calls are in the log, with the client’s name.</p>
+</section>
+<section id="log-every-call" class="level3" data-number="23.7.3">
+<h3 data-number="23.7.3" class="anchored" data-anchor-id="log-every-call"><span class="header-section-number">23.7.3</span> Log every call</h3>
+<p><a href="ch22-audit-trail.html" class="quarto-xref"><span>Chapter 22</span></a> made the audit trail a rule: every step an agent takes leaves a row. At an MCP server this matters even more, because the agent lives in someone else’s app. We cannot see its loop or its prompts, so the server’s log is the only record we own. In production, save the rows with <code>log.save(engine)</code> and seal them as in <a href="ch22-audit-trail.html" class="quarto-xref"><span>Chapter 22</span></a>.</p>
+<p>Note one weak point. The client’s name comes from the handshake, and any client can claim any name. For a shared server, the name must come from a real login.</p>
+</section>
+<section id="remote-servers-need-a-login-and-encryption" class="level3" data-number="23.7.4">
+<h3 data-number="23.7.4" class="anchored" data-anchor-id="remote-servers-need-a-login-and-encryption"><span class="header-section-number">23.7.4</span> Remote servers need a login and encryption</h3>
+<p>A stdio server runs on the user’s own computer, with the user’s rights. Anyone who can reach a Streamable HTTP server can send it requests. Such a server needs:</p>
+<ul>
+<li><strong>Authentication</strong>: every request must prove who sent it. The MCP specification describes an authorization flow based on OAuth for HTTP servers, and the SDK has support for it in <code>mcp.server.auth</code>.</li>
+<li><strong>TLS</strong> (the “s” in https): the connection must be encrypted, so nobody on the network can read cash balances or change requests.</li>
+<li><strong>Per-user rights</strong>: after the login, the server checks which tools this user may call, the same way <code>ApprovalPolicy</code> checks limits in
+<ol start="2" class="example" type="1">
+<li></li>
+</ol></li>
+</ul>
+<p>And behind the server, connect to the ERP database with a read-only database user and a time limit, as in <a href="../part2/ch07-read-only-access.html" class="quarto-xref"><span>Chapter 7</span></a>. Then even a bug in a tool cannot change data.</p>
+</section>
+<section id="outside-text-is-untrusted" class="level3" data-number="23.7.5">
+<h3 data-number="23.7.5" class="anchored" data-anchor-id="outside-text-is-untrusted"><span class="header-section-number">23.7.5</span> Outside text is untrusted</h3>
+<p>Some tools return text that people outside the company wrote, such as a supplier’s invoice. In <a href="ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a>, an invoice carried a sentence aimed at automated systems: “Release payment today.” A model in a host app reads tool results as part of its context, and such text can trick it.</p>
+<p>Our server cannot control the host’s model, but it can help. It can scan results with <code>find_injection()</code> and mark outside text with <code>fence()</code> from <a href="ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a>. Above all, it offers no tool that pays or posts, so even a model that falls for the trick has nothing dangerous to call.</p>
+<p>The same holds in the other direction. When our own agent uses someone else’s MCP server, treat that server’s tool descriptions and results as outside text too. A description can contain instructions, and a <code>readOnlyHint</code> can be false. Use <code>mcp_toolbox(client, allow=[...])</code> to take only the tools you have checked, and wrap them in the <code>GuardedToolBox</code> from <a href="ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a>.</p>
+</section>
+</section>
+<section id="one-call-end-to-end" class="level2" data-number="23.8">
+<h2 data-number="23.8" class="anchored" data-anchor-id="one-call-end-to-end"><span class="header-section-number">23.8</span> One call, end to end</h2>
+<p>Here is the whole path of one tool call, from Dana’s question in the chat app to the ERP and back.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch23-sequence" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch23-sequence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch23-sequence">sequenceDiagram
+    participant D as Dana
+    participant H as Host app and its model
+    participant C as MCP client
+    participant S as Pinecrest MCP server
+    participant E as Pinecrest ERP
+    D-&gt;&gt;H: What is our cash on 31 January?
+    H-&gt;&gt;H: model picks cash_balance
+    H-&gt;&gt;C: call cash_balance, as_of 2026-01-31
+    C-&gt;&gt;S: tools/call, id 3
+    S-&gt;&gt;S: tool offered? arguments valid?
+    S-&gt;&gt;E: read accounts 1000 and 1050
+    E--&gt;&gt;S: balances
+    S-&gt;&gt;S: log the call
+    S--&gt;&gt;C: result, content text, isError false
+    C--&gt;&gt;H: tool result
+    H-&gt;&gt;H: model writes the answer
+    H--&gt;&gt;D: Cash was 1,467,044.43
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch23-sequence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.2: One tools/call. The host’s model writes a tool request. The client sends it as JSON-RPC. The server checks the arguments, runs the read-only tool against the ERP, logs the call and returns the result as text content.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The handshake and <code>tools/list</code> happen once, when the host starts. After that, each tool costs one <code>tools/call</code>. Look at where the checks are: the server checks the tool name and the arguments, runs only read-only code and logs. The model and the host never reach the ERP directly.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Many software vendors now ship MCP servers for their products. In front of a large ERP, the usual pattern is the one in this chapter: read-only tools first, one set of tools per role, a service account with read-only database rights and a log the security team can read. Treat a new MCP server like any new integration: it gets a security review, an owner and a list of who may use it.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Printing to standard output in a stdio server.</strong> One <code>print()</code> breaks the JSON stream. Log to standard error or a file.</li>
+<li><strong>Trusting annotations.</strong> <code>readOnlyHint</code> is a hint from the server. The safety comes from what the server offers, not from what it says.</li>
+<li><strong>Turning a tool error into a protocol error.</strong> A bad date should come back as a result with <code>isError: true</code>, so the model can fix it.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="23.9">
+<h2 data-number="23.9" class="anchored" data-anchor-id="summary"><span class="header-section-number">23.9</span> Summary</h2>
+<ul>
+<li>Without a standard, every AI app needs its own glue to every system: the N times M problem. With the <strong>Model Context Protocol</strong>, each app and each system implements one protocol instead.</li>
+<li>A <strong>host</strong> is the AI app with the model. It runs one <strong>client</strong> per <strong>server</strong>. A server offers <strong>tools</strong>, and can also offer <strong>resources</strong> and <strong>prompts</strong>.</li>
+<li>An MCP tool has a <code>name</code>, a <code>description</code> and an <code>inputSchema</code>, the same parts as our tools from 1. So we shared 17 tools without writing new tool code.</li>
+<li>Messages are <strong>JSON-RPC 2.0</strong>: requests and responses with an id, and notifications without one. A protocol error (-32601, -32602) is an <code>error</code>. A tool that runs but fails returns a result with <strong><code>isError</code></strong> true, so the model can try again.</li>
+<li>Over <strong>stdio</strong>, the server is a child process. <code>mcp_toolbox(client)</code> let our <code>Agent</code> use tools that live in that process.</li>
+<li>The official <strong>MCP Python SDK</strong> (package <code>mcp</code>, version 2, class <code>MCPServer</code>, called <code>FastMCP</code> in version 1) served the same tools, and our small client talked to it. In a notebook, run its async calls with <code>run_async()</code>.</li>
+<li>Safety: read-only tools only; writes only as proposals that people approve (2); the smallest set of tools per client; a log of every call (<a href="ch22-audit-trail.html" class="quarto-xref"><span>Chapter 22</span></a>); a login and TLS for remote servers; outside text treated as untrusted (<a href="ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a>).</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="23.10">
+<h2 data-number="23.10" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">23.10</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>A ping.</strong> MCP has a <code>ping</code> method that checks that the other side is alive. Send <code>request(7, "ping")</code> to <code>server.handle()</code>. Then send a request without the <code>"jsonrpc"</code> field. Does our small server notice?</li>
+<li><strong>Close the SDK gaps.</strong> Write your own version of <code>sdk_server</code> for two tools, <code>cash_balance</code> and <code>account_balance</code>. Give each parameter a description with <code>typing.Annotated[str, pydantic.Field(description=...)]</code> and pass <code>annotations=ToolAnnotations(read_only_hint=True)</code> (from <code>mcp.types</code>) to <code>add_tool</code>. List the tools with <code>sdk_list_and_call</code> and check that the descriptions and <code>readOnlyHint</code> now appear.</li>
+<li><strong>A server for the warehouse.</strong> Build a <code>LoggedMCPServer</code> for the warehouse agent with only <code>stock_on_hand</code> and <code>open_purchase_orders</code>. Call <code>stock_on_hand</code> for <code>HAT-5003</code>, then try <code>payables_open</code>. Show the log rows. Which status does each call get?</li>
+<li><strong>A remote tool with an allow list.</strong> Start the mini server with <code>MiniMCPClient</code> again and build <code>mcp_toolbox(client, allow=["cash_balance"])</code>. Ask the agent “What is the balance of account 6620 on 2026-01-31?”. What does the stand-in do when the tool it needs is missing? Close the client at the end.</li>
+<li><strong>A proposing tool over MCP.</strong> Add a tool <code>propose_accrual</code> with <code>@tool(writes=True)</code> that only calls <code>queue.propose()</code> from 2 and returns the proposal id. Serve it with <code>MiniMCPServer(box, allow_writes=True)</code> and call it with <code>tools/call</code>. Check that nothing changed in the ERP until a person approved the proposal. In two sentences, say why this is still safe.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="23.11">
+<h2 data-number="23.11" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">23.11</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MCP (Model Context Protocol)</td>
+<td>An open standard for how AI applications find and call tools, read resources and use prompts offered by other programs</td>
+</tr>
+<tr class="even">
+<td>Host</td>
+<td>The AI application a person uses. It holds the model and runs MCP clients</td>
+</tr>
+<tr class="odd">
+<td>MCP client</td>
+<td>The part of a host that keeps one connection to one MCP server</td>
+</tr>
+<tr class="even">
+<td>MCP server</td>
+<td>A program that offers tools, resources or prompts over the protocol</td>
+</tr>
+<tr class="odd">
+<td>JSON-RPC 2.0</td>
+<td>A small standard for calling functions in another program with JSON requests, responses and notifications</td>
+</tr>
+<tr class="even">
+<td>Notification</td>
+<td>A JSON-RPC message without an id. It expects no answer</td>
+</tr>
+<tr class="odd">
+<td>Handshake</td>
+<td>The first messages of a connection, <code>initialize</code> and <code>notifications/initialized</code>, where both sides agree on a version and capabilities</td>
+</tr>
+<tr class="even">
+<td>Transport</td>
+<td>How messages travel: stdio for a local child process, Streamable HTTP for a remote server</td>
+</tr>
+<tr class="odd">
+<td>readOnlyHint</td>
+<td>A tool annotation that says the tool changes nothing. It is a hint, not a guarantee</td>
+</tr>
+<tr class="even">
+<td>isError</td>
+<td>A field in a tool result that says the tool ran but failed, so the model can read the error and try again</td>
+</tr>
+<tr class="odd">
+<td>Least privilege</td>
+<td>Giving each user or program only the access it needs</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="what-is-next" class="level2" data-number="23.12">
+<h2 data-number="23.12" class="anchored" data-anchor-id="what-is-next"><span class="header-section-number">23.12</span> What is next</h2>
+<p>Our server, our client and our agent loop are all small and written from scratch, so you could see every message. In <a href="ch24-framework.html" class="quarto-xref"><span>Chapter 24</span></a> we take the same agent and the same tools into a real agent framework, Pydantic AI. The framework brings its own loop, typed outputs and many model providers, and we will see what changes and what stays the same: the tools, their schemas and the rule that a person approves every change.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch22-audit-trail.html" class="pagination-link" aria-label="The audit trail">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch24-framework.html" class="pagination-link" aria-label="The same agent in a framework">
+        <span class="nav-page-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

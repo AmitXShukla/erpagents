@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>6&nbsp; Tools and function calling – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part2/ch07-read-only-access.html" rel="next">
+<link href="../part1/ch05-data-model.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-invoice-nobody-read.html">Part 1: The story and the basics</a></li><li class="breadcrumb-item"><a href="../part1/ch06-tools-function-calling.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#did-we-pay-anyone-twice" id="toc-did-we-pay-anyone-twice" class="nav-link active" data-scroll-target="#did-we-pay-anyone-twice"><span class="header-section-number">6.1</span> “Did we pay anyone twice?”</a></li>
+  <li><a href="#a-tool-is-a-promise" id="toc-a-tool-is-a-promise" class="nav-link" data-scroll-target="#a-tool-is-a-promise"><span class="header-section-number">6.2</span> A tool is a promise</a></li>
+  <li><a href="#function-calling-in-plain-words" id="toc-function-calling-in-plain-words" class="nav-link" data-scroll-target="#function-calling-in-plain-words"><span class="header-section-number">6.3</span> Function calling in plain words</a></li>
+  <li><a href="#the-tool-decorator" id="toc-the-tool-decorator" class="nav-link" data-scroll-target="#the-tool-decorator"><span class="header-section-number">6.4</span> The <code>@tool</code> decorator</a></li>
+  <li><a href="#validation-never-trust-the-arguments" id="toc-validation-never-trust-the-arguments" class="nav-link" data-scroll-target="#validation-never-trust-the-arguments"><span class="header-section-number">6.5</span> Validation: never trust the arguments</a></li>
+  <li><a href="#errors-are-answers" id="toc-errors-are-answers" class="nav-link" data-scroll-target="#errors-are-answers"><span class="header-section-number">6.6</span> Errors are answers</a></li>
+  <li><a href="#keep-the-output-small" id="toc-keep-the-output-small" class="nav-link" data-scroll-target="#keep-the-output-small"><span class="header-section-number">6.7</span> Keep the output small</a></li>
+  <li><a href="#seven-rules-for-good-tools" id="toc-seven-rules-for-good-tools" class="nav-link" data-scroll-target="#seven-rules-for-good-tools"><span class="header-section-number">6.8</span> Seven rules for good tools</a>
+  <ul class="collapse">
+  <li><a href="#a-bad-tool-next-to-a-good-one" id="toc-a-bad-tool-next-to-a-good-one" class="nav-link" data-scroll-target="#a-bad-tool-next-to-a-good-one"><span class="header-section-number">6.8.1</span> A bad tool next to a good one</a></li>
+  </ul></li>
+  <li><a href="#pinecrests-13-tools" id="toc-pinecrests-13-tools" class="nav-link" data-scroll-target="#pinecrests-13-tools"><span class="header-section-number">6.9</span> Pinecrest’s 13 tools</a></li>
+  <li><a href="#tool-chaining" id="toc-tool-chaining" class="nav-link" data-scroll-target="#tool-chaining"><span class="header-section-number">6.10</span> Tool chaining</a></li>
+  <li><a href="#a-new-skill-finding-duplicate-invoices" id="toc-a-new-skill-finding-duplicate-invoices" class="nav-link" data-scroll-target="#a-new-skill-finding-duplicate-invoices"><span class="header-section-number">6.11</span> A new skill: finding duplicate invoices</a>
+  <ul class="collapse">
+  <li><a href="#what-happens-next" id="toc-what-happens-next" class="nav-link" data-scroll-target="#what-happens-next"><span class="header-section-number">6.11.1</span> What happens next</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">6.12</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">6.13</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">6.14</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-invoice-nobody-read.html">Part 1: The story and the basics</a></li><li class="breadcrumb-item"><a href="../part1/ch06-tools-function-calling.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch06" class="quarto-section-identifier"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What a tool is, and why we treat it as a promise.</li>
+<li>How function calling works: the model writes a request, and our code runs it.</li>
+<li>How the <code>@tool</code> decorator turns a Python function into a JSON Schema, and how it checks the model’s arguments.</li>
+<li>Seven rules for good tools, and what happens when a tool is badly named.</li>
+<li>How to give an agent a new skill: a tool that finds supplier invoices entered twice.</li>
+</ul>
+<section id="did-we-pay-anyone-twice" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="did-we-pay-anyone-twice"><span class="header-section-number">6.1</span> “Did we pay anyone twice?”</h2>
+<p>It is Monday, 2 February 2026, at Pinecrest Outfitters. Luis Ortega, the accounts payable clerk, is getting ready for the next payment run. A <strong>payment run</strong> is a batch of supplier payments that the company sends on one day. Before money leaves the bank, Luis wants to know one thing:</p>
+<blockquote class="blockquote">
+<p>“Are there any duplicate supplier invoices?”</p>
+</blockquote>
+<p>A <strong>duplicate invoice</strong> is the same bill from a supplier, entered into the ERP twice. If nobody notices, the company pays it twice. In a large ERP with thousands of invoices a month, this is one of the most common ways money leaks out.</p>
+<p>Luis types the question into the agent from <a href="ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>. The agent has the 13 read-only tools that Pinecrest’s ERP offers. Let us see what it does.</p>
+<div id="1f3fcb0b" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, get_model</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.erp_tools <span class="im">import</span> erp_toolbox</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()          <span class="co"># the sample company, end of January 2026</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>box <span class="op">=</span> erp_toolbox(erp)           <span class="co"># 13 read-only tools</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch06"</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(model, box)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>before <span class="op">=</span> agent.run(<span class="st">"Are there any duplicate supplier invoices?"</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>before.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Are there any duplicate supplier invoices?
+[tool call] supplier_invoices()
+[tool result] {"rows": [{"voucher_id": "VCH-260001", "supplier_id": "SUP-0001", "supplier": "Summit Shelter Co.",  ...
+[answer] Here is what I found.
+- supplier invoices: 9 rows. The first 5:
+  - voucher id VCH-260001, supplier id SUP-0001, supplier Summit Shelter Co., invoice no 14417, invoice date 2026-01-20
+  - voucher id VCH-260002, supplier id SUP-0002, supplier Northfork Down Works, invoice no 24434, invoice date 2026-01-19
+  - voucher id VCH-260003, supplier id SUP-0003, supplier Cascade Rainwear, invoice no 34451, invoice date 2026-01-20
+  - voucher id VCH-260004, supplier id SUP-0004, supplier Granite Trail Footwear, invoice no 44468, invoice date 2026-01-23
+  - voucher id VCH-260005, supplier id SUP-0005, supplier Alpine Camp Kitchen, invoice no 54485, invoice date 2026-01-18</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its suppliers and its staff are not real. We generate one month of business, January 2026, with the real code of books 1 to 3: web and wholesale orders, five purchase orders, nine supplier invoices and four supplier payments. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<p>The output above comes from the book’s stand-in model (<a href="ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>), not from a real language model. The stand-in picked <code>supplier_invoices</code>, because the question shares the words “supplier” and “invoice” with that tool. It listed the vouchers. A <strong>voucher</strong> is the ERP’s record of one supplier invoice (book 2). But a list of nine vouchers is not an answer. Luis would still have to compare every row by hand.</p>
+<p>A real model would do better with the words. It might say that no tool checks for duplicates, or it might read the list and try to compare the rows itself. That is risky. A model that compares rows in its head can miss a pair or invent one. The safe fix is the same for every model: we write a tool that does the check in Python, and we let the model call it.</p>
+<p>That is the job of this chapter. By the end, the agent answers Luis’s question with two voucher ids.</p>
+</section>
+<section id="a-tool-is-a-promise" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="a-tool-is-a-promise"><span class="header-section-number">6.2</span> A tool is a promise</h2>
+<p>A <strong>tool</strong> is a Python function that an agent is allowed to call. You met one in <a href="ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>, where we wrote its description by hand. Now we look at tools closely.</p>
+<p>Think of a tool as a promise between our code and the model. The model cannot see our code. It sees only four things, and our code must keep each promise:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>The model sees</th>
+<th>The promise</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A clear <strong>name</strong></td>
+<td><code>cash_balance</code> does exactly what its name says</td>
+</tr>
+<tr class="even">
+<td>A <strong>description</strong></td>
+<td>It says what the tool returns and when to use it</td>
+</tr>
+<tr class="odd">
+<td>Typed <strong>inputs</strong></td>
+<td><code>as_of</code> is a date, <code>account</code> is a four-digit text</td>
+</tr>
+<tr class="even">
+<td>A small <strong>output</strong></td>
+<td>A few rows of JSON, not a whole table</td>
+</tr>
+</tbody>
+</table>
+<p>If a promise is broken, the agent fails. A vague name means the model never picks the tool. A wrong type means the call crashes. A huge output means the model drowns in rows. The rest of this chapter is about keeping these four promises.</p>
+</section>
+<section id="function-calling-in-plain-words" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="function-calling-in-plain-words"><span class="header-section-number">6.3</span> Function calling in plain words</h2>
+<p>Here is the most important fact about tools. <strong>The model never runs code.</strong> A language model only writes text. When it wants a tool, it writes a short request in JSON: the tool’s name and its arguments. Our code reads that request, runs the function, and sends the result back as JSON text. Then the model writes the next message.</p>
+<p>This way of working is called <strong>function calling</strong> (some APIs call it “tool use”). Most model APIs support it, local and hosted. The details of the JSON differ a little between providers, and the classes in <code>erp_agents.llm</code> hide those differences from us.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">sequenceDiagram
+    participant L as Luis
+    participant A as Agent loop, our code
+    participant M as Model
+    participant T as ToolBox, our code
+    L-&gt;&gt;A: question
+    A-&gt;&gt;M: messages and tool schemas
+    M--&gt;&gt;A: tool call as JSON, name and arguments
+    A-&gt;&gt;T: call name with arguments
+    T-&gt;&gt;T: validate arguments
+    T-&gt;&gt;T: run the Python function
+    T--&gt;&gt;A: result as JSON, or an error
+    A-&gt;&gt;M: messages plus the tool result
+    M--&gt;&gt;A: plain text answer
+    A--&gt;&gt;L: answer
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>The diagram shows one function call. The model writes JSON. Our code checks it, runs the function and turns the result into JSON. The model reads the result and writes an answer, or asks for another tool.</p>
+<p>Let us look at the real messages from Luis’s run. The third message is the model’s request, and the fourth is our code’s reply.</p>
+<div id="4bd43653" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>request, result <span class="op">=</span> before.messages[<span class="dv">2</span>], before.messages[<span class="dv">3</span>]</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(request, indent<span class="op">=</span><span class="dv">2</span>))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>({k: (v[:<span class="dv">80</span>] <span class="op">+</span> <span class="st">" ..."</span>) <span class="cf">if</span> k <span class="op">==</span> <span class="st">"content"</span> <span class="cf">else</span> v <span class="cf">for</span> k, v <span class="kw">in</span> result.items()})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{
+  "role": "assistant",
+  "content": "",
+  "tool_calls": [
+    {
+      "id": "call_1",
+      "name": "supplier_invoices",
+      "arguments": {}
+    }
+  ]
+}
+{'role': 'tool', 'tool_call_id': 'call_1', 'name': 'supplier_invoices', 'content': '{"rows": [{"voucher_id": "VCH-260001", "supplier_id": "SUP-0001", "supplier": "S ...'}</code></pre>
+</div>
+</div>
+<p>The request has a <code>tool_calls</code> list. Each call has an <code>id</code>, a <code>name</code> and <code>arguments</code>. Our reply has the role <code>tool</code>, the same id, and the result as JSON text in <code>content</code>. The id ties the result to the request, which matters when a model asks for two tools at once. This message came from the stand-in, but a real model’s request has the same shape once our provider class has converted it.</p>
+<p>Notice who does what. The model only chooses: which tool, which arguments. Our code does everything that touches data. This split is the base of every safety rule in this book. A model can write any request it likes, but our code decides what actually runs.</p>
+</section>
+<section id="the-tool-decorator" class="level2" data-number="6.4">
+<h2 data-number="6.4" class="anchored" data-anchor-id="the-tool-decorator"><span class="header-section-number">6.4</span> The <code>@tool</code> decorator</h2>
+<p>To choose a tool, the model needs a description of every tool it may call. That description is written in <strong>JSON Schema</strong>, a standard way to describe the shape of JSON data: which fields exist, what type each one has and which ones are required.</p>
+<p>Writing JSON Schema by hand is boring, and it drifts away from the code. Someone changes the function and forgets the schema. So the <code>@tool</code> decorator from <code>erp_agents</code> builds the schema from two things the function already has: its <strong>type hints</strong> and its <strong>docstring</strong>. A docstring is the text in triple quotes at the top of a function. We use the Google style, where an <code>Args:</code> section lists each parameter.</p>
+<p>Here is a small tool. It works out when a supplier invoice must be paid.</p>
+<div id="f8eaaf16" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date, timedelta</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> tool</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> due_date(invoice_date: date, terms_days: <span class="bu">int</span> <span class="op">=</span> <span class="dv">30</span>) <span class="op">-&gt;</span> date:</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""The date a supplier invoice must be paid, from its invoice date and payment terms.</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co">        invoice_date: The date on the supplier's invoice, like 2026-01-19.</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="co">        terms_days: Days the supplier gives us to pay, like 30 for net 30.</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> terms_days <span class="op">&lt;</span> <span class="dv">0</span>:</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"terms_days cannot be negative."</span>)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> invoice_date <span class="op">+</span> timedelta(days<span class="op">=</span>terms_days)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(due_date.schema(), indent<span class="op">=</span><span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{
+  "name": "due_date",
+  "description": "The date a supplier invoice must be paid, from its invoice date and payment terms.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "invoice_date": {
+        "format": "date",
+        "type": "string",
+        "description": "The date on the supplier's invoice, like 2026-01-19."
+      },
+      "terms_days": {
+        "default": 30,
+        "type": "integer",
+        "description": "Days the supplier gives us to pay, like 30 for net 30."
+      }
+    },
+    "required": [
+      "invoice_date"
+    ]
+  }
+}</code></pre>
+</div>
+</div>
+<p>This JSON is exactly what the model reads about <code>due_date</code>. Let us go through it part by part.</p>
+<ul>
+<li><code>name</code>: the function’s name. The model writes this name in its request.</li>
+<li><code>description</code>: the first paragraph of the docstring, joined into one line. Everything before <code>Args:</code> becomes the description.</li>
+<li><code>parameters</code>: the JSON Schema of the arguments. It always has <code>"type": "object"</code>, because the arguments travel as one JSON object.</li>
+<li><code>properties</code>: one entry per parameter.</li>
+<li><code>type</code>: the JSON type. JSON has no date type, so a <code>date</code> hint becomes <code>"type": "string"</code> with <code>"format": "date"</code>. The format tells the model to write a date as text in ISO form, <code>YYYY-MM-DD</code>. An <code>int</code> hint becomes <code>"type": "integer"</code>.</li>
+<li><code>description</code> inside a property: the line for that parameter from the <code>Args:</code> section. Example values, like <code>2026-01-19</code>, help the model write the right format.</li>
+<li><code>default</code>: <code>terms_days</code> has the default 30 in Python, so the schema says so, and the model may leave it out.</li>
+<li><code>required</code>: the parameters without a default. Here the model must give <code>invoice_date</code>.</li>
+</ul>
+<p>So the docstring is not only for people. It is the text the model reads to decide whether and how to call the tool. Write it with the same care as the code.</p>
+<p>The provider classes wrap this schema in the format of their API. Here is the <code>tools</code> part of a request for Ollama, built with <code>request_body()</code>. Nothing is sent. We only build the JSON to look at it.</p>
+<div id="4fcba5f4" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> OllamaModel</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>body <span class="op">=</span> OllamaModel(<span class="st">"qwen3"</span>).request_body(</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    [{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"When is invoice 24434 due?"</span>}], [due_date.schema()])</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(body[<span class="st">"tools"</span>], indent<span class="op">=</span><span class="dv">2</span>)[:<span class="dv">420</span>], <span class="st">"..."</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[
+  {
+    "type": "function",
+    "function": {
+      "name": "due_date",
+      "description": "The date a supplier invoice must be paid, from its invoice date and payment terms.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "invoice_date": {
+            "format": "date",
+            "type": "string",
+            "description": "The date on the supplier's invoice, like 2026-01-19 ...</code></pre>
+</div>
+</div>
+<p>The schema is the same. Ollama only puts it inside <code>{"type": "function", "function": ...}</code>. The OpenAI-compatible format does the same, and the Anthropic format calls the parameters <code>input_schema</code>. That is why we keep one schema in our code and let each provider class convert it.</p>
+</section>
+<section id="validation-never-trust-the-arguments" class="level2" data-number="6.5">
+<h2 data-number="6.5" class="anchored" data-anchor-id="validation-never-trust-the-arguments"><span class="header-section-number">6.5</span> Validation: never trust the arguments</h2>
+<p>A model writes text, and text can be wrong. It may write <code>"yesterday"</code> where we asked for a date, or <code>"thirty"</code> where we asked for a number. So before a tool runs, our code checks the arguments. This step is called <strong>validation</strong>. The decorator uses pydantic, a Python library for checking data, to build a small checker from the type hints.</p>
+<p><code>Tool.validate()</code> checks the arguments and converts them to Python types. The text <code>"2026-01-31"</code> becomes a real <code>date</code>, and the missing <code>terms_days</code> gets its default.</p>
+<div id="3fd674d5" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(due_date.validate({<span class="st">"invoice_date"</span>: <span class="st">"2026-01-31"</span>}))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'invoice_date': datetime.date(2026, 1, 31), 'terms_days': 30}</code></pre>
+</div>
+</div>
+<p>Usually we do not call <code>validate()</code> ourselves. The agent calls tools through a <code>ToolBox</code>, and <code>ToolBox.call()</code> validates every call before it runs the function. Here is a good call and two bad ones.</p>
+<div id="b077fd19" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> ToolBox</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>small_box <span class="op">=</span> ToolBox([due_date])</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(small_box.call(<span class="st">"due_date"</span>, {<span class="st">"invoice_date"</span>: <span class="st">"2026-01-19"</span>, <span class="st">"terms_days"</span>: <span class="dv">30</span>}))</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(small_box.call(<span class="st">"due_date"</span>, {<span class="st">"invoice_date"</span>: <span class="st">"yesterday"</span>}), indent<span class="op">=</span><span class="dv">2</span>))</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(small_box.call(<span class="st">"due_date"</span>, {<span class="st">"invoice_date"</span>: <span class="st">"2026-01-19"</span>, <span class="st">"terms_days"</span>: <span class="st">"thirty"</span>}))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>2026-02-18
+{
+  "error": "The arguments are not valid.",
+  "problems": [
+    "invoice_date: Input should be a valid date or datetime, input is too short"
+  ]
+}
+{'error': 'The arguments are not valid.', 'problems': ['terms_days: Input should be a valid integer, unable to parse string as an integer']}</code></pre>
+</div>
+</div>
+<p>Northfork Down Works dated its invoice 19 January and gives 30 days, so it is due on 18 February. The bad calls did not crash. Each came back as a dictionary with an <code>error</code> and a <code>problems</code> list. Each problem names the argument and says what is wrong with it.</p>
+</section>
+<section id="errors-are-answers" class="level2" data-number="6.6">
+<h2 data-number="6.6" class="anchored" data-anchor-id="errors-are-answers"><span class="header-section-number">6.6</span> Errors are answers</h2>
+<p><code>ToolBox.call()</code> never raises an exception. Two more kinds of mistake also come back as data: a tool name that does not exist, and an exception inside the tool.</p>
+<div id="a5696429" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(small_box.call(<span class="st">"pay_invoice"</span>, {<span class="st">"voucher_id"</span>: <span class="st">"VCH-260102"</span>}))</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(small_box.call(<span class="st">"due_date"</span>, {<span class="st">"invoice_date"</span>: <span class="st">"2026-01-19"</span>, <span class="st">"terms_days"</span>: <span class="op">-</span><span class="dv">5</span>}))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'error': "There is no tool called 'pay_invoice'.", 'known_tools': ['due_date']}
+{'error': 'ValueError: terms_days cannot be negative.'}</code></pre>
+</div>
+</div>
+<p>A model may invent a tool name, like <code>pay_invoice</code>. The answer lists the tools that do exist. A tool may also fail on purpose. <code>due_date</code> raises a <code>ValueError</code> for negative terms, and the message comes back as <code>{"error": "ValueError: ..."}</code>.</p>
+<p>Why not just let the program crash? Because the agent is a loop, and a crash ends the loop with nothing. An error message is information. The agent loop puts it into the conversation like any other tool result. A real model can read it and act: fix the date and try again, pick another tool, or tell the user plainly what went wrong. The stand-in model is simpler. It repeats the error in its answer. Either way, Luis sees what happened instead of a stack trace.</p>
+<p>Write error messages for a reader. “No customer CUS-W099.” is useful. “KeyError: ‘CUS-W099’” is not. The Pinecrest tools raise clear <code>ValueError</code> messages for this reason.</p>
+</section>
+<section id="keep-the-output-small" class="level2" data-number="6.7">
+<h2 data-number="6.7" class="anchored" data-anchor-id="keep-the-output-small"><span class="header-section-number">6.7</span> Keep the output small</h2>
+<p>A model reads every character of a tool result. Long results cost money with a hosted model, and time with a local one. They can also push the question itself out of the model’s view. Chapter 27 measures this cost.</p>
+<p>So <code>ToolBox.call()</code> passes every result through <code>to_jsonable()</code>. This function turns ERP values into plain JSON: a <code>Decimal</code> becomes a number with two decimals, a <code>date</code> becomes ISO text, and a pandas DataFrame becomes a list of rows. A DataFrame with more than 50 rows is cut, and the result says so. Let us try it on Pinecrest’s inventory table, with one row per product and fulfillment center.</p>
+<div id="a9d4c821" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> as_text, to_jsonable</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.llm <span class="im">import</span> estimate_tokens</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>stock <span class="op">=</span> erp.o2c.inventory_frame()</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>small <span class="op">=</span> to_jsonable(stock)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"rows in the table:"</span>, <span class="bu">len</span>(stock))</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"rows sent:"</span>, <span class="bu">len</span>(small[<span class="st">"rows"</span>]), <span class="st">"| row_count:"</span>, small[<span class="st">"row_count"</span>])</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"note:"</span>, small[<span class="st">"note"</span>])</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"characters sent:"</span>, <span class="bu">len</span>(as_text(small)), <span class="st">"| about"</span>, estimate_tokens(as_text(small)), <span class="st">"tokens"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>rows in the table: 84
+rows sent: 50 | row_count: 84
+note: Only the first 50 of 84 rows are shown.
+characters sent: 5357 | about 1339 tokens</code></pre>
+</div>
+</div>
+<p>The model gets 50 rows, the true <code>row_count</code> and a <code>note</code>. The note matters. Without it, a model might add up 50 rows and call that the total. With it, the model knows the list is incomplete.</p>
+<p>Even 50 rows is a lot of text. A <strong>token</strong> is the unit a model reads, about four characters of English text. The best fix is in the tool itself. A good tool returns the few rows that answer the question, not a whole table to search through. <code>stock_on_hand(sku)</code> returns two rows for one product. That is the right size.</p>
+</section>
+<section id="seven-rules-for-good-tools" class="level2" data-number="6.8">
+<h2 data-number="6.8" class="anchored" data-anchor-id="seven-rules-for-good-tools"><span class="header-section-number">6.8</span> Seven rules for good tools</h2>
+<p>The model picks a tool by reading names and descriptions. So most tool design is about words. These seven rules come from the Pinecrest tools.</p>
+<ol type="1">
+<li><strong>One job per tool.</strong> <code>cash_balance</code> returns cash. It does not also return receivables “while it is there”. A tool with one job is easy to describe, easy to pick and easy to test.</li>
+<li><strong>Names are a verb and a noun, or a clear noun phrase.</strong> <code>find_supplier</code>, <code>match_exceptions</code>, <code>open_purchase_orders</code>. A reader can guess what each one returns. <code>data</code>, <code>query</code> and <code>get_stuff</code> tell the model nothing.</li>
+<li><strong>Descriptions say what, when, and give an example.</strong> <code>payables_open</code> says “Supplier invoices that are posted and not yet paid on a date, with due dates”. Its <code>as_of</code> parameter says “like 2026-01-31”. The example shows the model the exact format.</li>
+<li><strong>Ids and names are different things.</strong> People say “Westline Parcel”. The ERP stores <code>SUP-0007</code>. So we have a lookup tool, <code>find_supplier</code>, that turns a name into an id, and data tools like <code>supplier_invoices</code> that take the id. Ids are exact. Names can be spelled many ways.</li>
+<li><strong>Read-only by default.</strong> Every tool in this chapter only reads. A <code>Tool</code> has a <code>writes</code> flag that is <code>False</code> unless we set <code>@tool(writes=True)</code>. Part 3 uses that flag for tools that change data, and even those only create proposals that a person approves.</li>
+<li><strong>Amounts with currency, dates in ISO form.</strong> <code>to_jsonable</code> writes dates as <code>2026-01-31</code>, never as <code>1/31/26</code>, which reads differently in different countries. Pinecrest works in US dollars, and the agent’s system prompt says so. A company with several currencies should return a <code>currency</code> field next to every amount.</li>
+<li><strong>Few required parameters.</strong> <code>supplier_invoices(supplier_id=None)</code> works with no arguments at all. A tool that needs six arguments gives the model six chances to get one wrong.</li>
+</ol>
+<section id="a-bad-tool-next-to-a-good-one" class="level3" data-number="6.8.1">
+<h3 data-number="6.8.1" class="anchored" data-anchor-id="a-bad-tool-next-to-a-good-one"><span class="header-section-number">6.8.1</span> A bad tool next to a good one</h3>
+<p>Let us break rule 2 and rule 3 on purpose. Here is a stock tool with a vague name, a vague description and a parameter called <code>x</code>. The code inside is the same as the good <code>stock_on_hand</code> tool.</p>
+<div id="179fc8e9" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> StandInModel</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_stuff(x: <span class="bu">str</span>) <span class="op">-&gt;</span> pd.DataFrame:</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Gets stuff.</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="co">        x: The thing.</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    inv <span class="op">=</span> erp.o2c.inventory_frame()</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> inv[inv.sku <span class="op">==</span> x]</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>bad_box <span class="op">=</span> ToolBox([t <span class="cf">for</span> t <span class="kw">in</span> box.tools.values() <span class="cf">if</span> t.name <span class="op">!=</span> <span class="st">"stock_on_hand"</span>] <span class="op">+</span> [get_stuff])</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>question <span class="op">=</span> <span class="st">"How many units of TNT-1001 are in stock?"</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>Agent(StandInModel(), bad_box).run(question).show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] How many units of TNT-1001 are in stock?
+[answer] I could not match your question to any of my tools (cash_balance, account_balance, trial_balance, sales_summary, find_customer, customer_balance, receivables_aging, find_supplier, payables_open, supplier_invoices, match_exceptions, open_purchase_orders, get_stuff), so I cannot answer it.</code></pre>
+</div>
+</div>
+<p>With <code>get_stuff</code> in place of <code>stock_on_hand</code>, the stand-in finds no tool for a simple stock question. Here it is again with the good tool, and the score the stand-in gives each tool.</p>
+<div id="bf954545" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>Agent(StandInModel(), box).run(question).show()</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> {t.name: StandInModel().score(question, t.schema())</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>          <span class="cf">for</span> t <span class="kw">in</span> (get_stuff, box[<span class="st">"stock_on_hand"</span>])}</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(scores)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] How many units of TNT-1001 are in stock?
+[tool call] stock_on_hand(sku='TNT-1001')
+[tool result] {"rows": [{"sku": "TNT-1001", "location": "DEN", "on_hand": 257, "reserved": 0, "available": 257, "v ...
+[answer] Here is what I found.
+- stock on hand: 2 rows.
+  - sku TNT-1001, location DEN, on hand 257, reserved 0, available 257
+  - sku TNT-1001, location RNO, on hand 190, reserved 0, available 190
+{'get_stuff': 0, 'stock_on_hand': 6}</code></pre>
+</div>
+</div>
+<p>The stand-in scores a tool by the words it shares with the question. Words in the name and keywords count 3, other description words count 1, and a tool needs at least 2. “Stock” and “units” give <code>stock_on_hand</code> a score of 6. “Gets stuff” shares nothing with the question, so it scores 0.</p>
+<p>Even if Luis uses the tool’s own words, the bad tool fails a second time:</p>
+<div id="23f08f6d" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>Agent(StandInModel(), bad_box).run(<span class="st">"Get stuff for TNT-1001"</span>).show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Get stuff for TNT-1001
+[answer] I could not match your question to any of my tools (cash_balance, account_balance, trial_balance, sales_summary, find_customer, customer_balance, receivables_aging, find_supplier, payables_open, supplier_invoices, match_exceptions, open_purchase_orders, get_stuff), so I cannot answer it.</code></pre>
+</div>
+</div>
+<p>This time the stand-in picked <code>get_stuff</code>, but it could not fill <code>x</code>. Its patterns know that a parameter called <code>sku</code> wants a product code. They know nothing about <code>x</code>, so the required argument stayed empty and the call was dropped.</p>
+<p>The stand-in is a word counter, so this is easy to see. A real language model is far better with words. It knows that “in stock” and “on the shelf” mean the same thing. But it depends on names and descriptions in the same way. It has nothing else to go on. Faced with <code>get_stuff(x)</code> and the description “Gets stuff”, a real model must guess whether to use the tool and what to put in <code>x</code>. Clear words make the right choice likely for any model.</p>
+</section>
+</section>
+<section id="pinecrests-13-tools" class="level2" data-number="6.9">
+<h2 data-number="6.9" class="anchored" data-anchor-id="pinecrests-13-tools"><span class="header-section-number">6.9</span> Pinecrest’s 13 tools</h2>
+<p><code>erp_toolbox(erp)</code> gives the agent 13 tools over the ledger (book 1), procure to pay (book 2) and order to cash (book 3). We do not type the table below by hand. We build it from the <code>ToolBox</code>, so it always matches the code.</p>
+<div id="50a01ec1" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.max_colwidth"</span>, <span class="va">None</span>)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> describe_tools(box: ToolBox) <span class="op">-&gt;</span> pd.DataFrame:</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> []</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t <span class="kw">in</span> box.tools.values():</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>        params <span class="op">=</span> t.parameters[<span class="st">"properties"</span>]</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>        required <span class="op">=</span> t.parameters.get(<span class="st">"required"</span>, [])</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>        rows.append({<span class="st">"tool"</span>: t.name,</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"what it reads"</span>: t.description.split(<span class="st">". "</span>)[<span class="dv">0</span>].rstrip(<span class="st">"."</span>),</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"parameters"</span>: <span class="st">", "</span>.join(p <span class="cf">if</span> p <span class="kw">in</span> required <span class="cf">else</span> <span class="ss">f"</span><span class="sc">{</span>p<span class="sc">}</span><span class="ss"> (optional)"</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>                                             <span class="cf">for</span> p <span class="kw">in</span> params) <span class="kw">or</span> <span class="st">"none"</span>,</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"writes"</span>: t.writes})</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.DataFrame(rows)</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>describe_tools(box)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">tool</th>
+<th data-quarto-table-cell-role="th">what it reads</th>
+<th data-quarto-table-cell-role="th">parameters</th>
+<th data-quarto-table-cell-role="th">writes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>cash_balance</td>
+<td>Cash in the operating bank account (1000) and card money not yet paid out by the card processor (1050) on a date</td>
+<td>as_of</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>account_balance</td>
+<td>The balance of one general ledger account on a date, in the account's normal direction</td>
+<td>account, as_of</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>trial_balance</td>
+<td>The trial balance: every account with its total debits and credits on a date</td>
+<td>as_of</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>sales_summary</td>
+<td>Customer invoices between two dates, by sales channel (web and wholesale): count, merchandise, shipping, tax and total</td>
+<td>start, end</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>find_customer</td>
+<td>Find wholesale customers whose name contains the given text (not case sensitive)</td>
+<td>name</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>customer_balance</td>
+<td>What one customer owes us on a date: open invoices and how late they are</td>
+<td>customer_id, as_of</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>receivables_aging</td>
+<td>Accounts receivable aging: what each customer owes, split by how many days past due</td>
+<td>as_of</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>find_supplier</td>
+<td>Find suppliers whose name contains the given text (not case sensitive)</td>
+<td>name</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>payables_open</td>
+<td>Supplier invoices that are posted and not yet paid on a date, with due dates</td>
+<td>as_of</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>supplier_invoices</td>
+<td>Supplier invoices (vouchers) with their status: posted, exception, partially_paid or paid</td>
+<td>supplier_id (optional)</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>match_exceptions</td>
+<td>Supplier invoices that failed the three-way match (price or quantity), one row per problem line</td>
+<td>none</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">11</td>
+<td>stock_on_hand</td>
+<td>Units of one product on the shelf, reserved for orders and available, in each fulfillment center</td>
+<td>sku</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">12</td>
+<td>open_purchase_orders</td>
+<td>Purchase orders that are not fully received, with ordered and received quantities</td>
+<td>supplier_id (optional)</td>
+<td>False</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Look at the patterns. The ledger tools take a date (<code>as_of</code>). Two tools are lookups (<code>find_customer</code>, <code>find_supplier</code>) that take a part of a name. The other customer and supplier tools take an id. Three tools have no required parameters at all. And the <code>writes</code> column is <code>False</code> for every tool. Nothing in this toolbox can change Pinecrest’s data.</p>
+</section>
+<section id="tool-chaining" class="level2" data-number="6.10">
+<h2 data-number="6.10" class="anchored" data-anchor-id="tool-chaining"><span class="header-section-number">6.10</span> Tool chaining</h2>
+<p>Rule 4 splits names from ids. So how does the agent answer a question that uses a name? Luis asks for Westline Parcel’s invoices. The tool <code>supplier_invoices</code> wants a <code>supplier_id</code>, and the question does not contain one.</p>
+<div id="05de54c9" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>chain <span class="op">=</span> agent.run(<span class="st">"List invoices from Westline Parcel"</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>chain.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] List invoices from Westline Parcel
+[tool call] find_supplier(name='Westline Parcel')
+[tool result] [{"supplier_id": "SUP-0007", "name": "Westline Parcel", "category": "Carrier", "terms_days": 15, "st ...
+[tool call] supplier_invoices(supplier_id='SUP-0007')
+[tool result] {"rows": [{"voucher_id": "VCH-260102", "supplier_id": "SUP-0007", "supplier": "Westline Parcel", "in ...
+[answer] Here is what I found.
+- find supplier: 1 row.
+  - supplier id SUP-0007, name Westline Parcel, category Carrier, terms days 15, status active
+- supplier invoices: 2 rows.
+  - voucher id VCH-260102, supplier id SUP-0007, supplier Westline Parcel, invoice no WP-122025, invoice date 2026-01-06
+  - voucher id VCH-260104, supplier id SUP-0007, supplier Westline Parcel, invoice no WP122025, invoice date 2026-01-21</code></pre>
+</div>
+</div>
+<p>The agent made two calls in a row. First <code>find_supplier</code> turned the name “Westline Parcel” into the id <code>SUP-0007</code>. Then <code>supplier_invoices</code> used that id. Using the result of one tool as the input of the next is called <strong>tool chaining</strong>.</p>
+<p>Here is how the stand-in did it. It saw that <code>supplier_invoices</code> needs a <code>supplier_id</code>, and that the question has a capitalized name instead. It looked for a lookup tool, one whose name starts with <code>find_</code>, <code>search_</code> or <code>list_</code>, that shares a word with the missing parameter. <code>find_supplier</code> matched. After the first result came back, it found the key <code>supplier_id</code> in that result and called the real tool.</p>
+<p>A real model chains tools by reading. The parameter description says “Only this supplier, like SUP-0007”, so the model can tell that a name will not do. The <code>find_supplier</code> description says it finds suppliers by name. A model connects the two and asks for them one after the other. The agent loop from <a href="ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a> makes this possible. It sends each result back to the model, so the model can decide on the next step.</p>
+<p>Look closely at the two invoices in the result. Same supplier. Invoice numbers <code>WP-122025</code> and <code>WP122025</code>. That looks like Luis’s answer, but the agent only found it because we asked about Westline. We need a tool that finds such pairs for every supplier.</p>
+</section>
+<section id="a-new-skill-finding-duplicate-invoices" class="level2" data-number="6.11">
+<h2 data-number="6.11" class="anchored" data-anchor-id="a-new-skill-finding-duplicate-invoices"><span class="header-section-number">6.11</span> A new skill: finding duplicate invoices</h2>
+<p>Book 2 already has a duplicate check. <code>find_duplicate()</code> looks for another voucher with the same supplier and the same invoice number. Let us ask it about the second Westline voucher.</p>
+<div id="fab035ad" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>second <span class="op">=</span> erp.p2p.invoices[<span class="st">"VCH-260104"</span>]</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(second.invoice_no, <span class="st">"-&gt;"</span>, erp.p2p.find_duplicate(second))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>WP122025 -&gt; None</code></pre>
+</div>
+</div>
+<p>It found nothing. Book 2’s check ignores spaces and upper or lower case, but not dashes. <code>WP-122025</code> and <code>WP122025</code> are different texts, so the second bill went through and was paid.</p>
+<p>Our new tool will be stricter. Two vouchers are <strong>duplicate candidates</strong> when they have the same supplier, the same total, and the same invoice number after we remove every character that is not a letter or a digit and write the rest in upper case. We call them candidates because a person still decides. Some suppliers do send two real bills for the same amount.</p>
+<div id="c413eb6c" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> clean_invoice_no(invoice_no: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Keep letters and digits only, in upper case: 'wp-122 025' -&gt; 'WP122025'."""</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> re.sub(<span class="vs">r"[^A-Za-z0-9]"</span>, <span class="st">""</span>, invoice_no).upper()</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(clean_invoice_no(<span class="st">"WP-122025"</span>), clean_invoice_no(<span class="st">"WP122025"</span>), clean_invoice_no(<span class="st">"wp 122-025"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>WP122025 WP122025 WP122025</code></pre>
+</div>
+</div>
+<p>Now the tool. Its docstring follows rule 3: it says what the tool returns, when to use it, and gives an example. We also give it <strong>keywords</strong>, extra words that people use for this problem, like “twice” and “same”.</p>
+<div id="6cdf42b7" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>paid_by <span class="op">=</span> {p.invoice.voucher_id: p.payment_id <span class="cf">for</span> p <span class="kw">in</span> erp.p2p.payments.values()}</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"duplicate"</span>, <span class="st">"twice"</span>, <span class="st">"same"</span>, <span class="st">"double"</span>, <span class="st">"supplier"</span>, <span class="st">"invoice"</span>))</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> duplicate_candidates() <span class="op">-&gt;</span> pd.DataFrame:</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Supplier invoices (vouchers) that may be entered twice: same supplier, same total and the same invoice number once spaces, dashes and other marks are removed. Use it before a payment run or when someone asks about double billing. For example WP-122025 and WP122025 count as the same number."""</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> [{<span class="st">"voucher_id"</span>: v.voucher_id, <span class="st">"supplier"</span>: v.supplier.name,</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>             <span class="st">"invoice_no"</span>: v.invoice_no, <span class="st">"total"</span>: <span class="bu">float</span>(v.total), <span class="st">"status"</span>: v.status,</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>             <span class="st">"invoice_date"</span>: v.invoice_date, <span class="st">"payment_id"</span>: paid_by.get(v.voucher_id, <span class="st">""</span>),</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>             <span class="st">"currency"</span>: <span class="st">"USD"</span>, <span class="st">"supplier_id"</span>: v.supplier.supplier_id,</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>             <span class="st">"clean_no"</span>: clean_invoice_no(v.invoice_no)}</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> v <span class="kw">in</span> erp.p2p.invoices.values()]</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> pd.DataFrame(rows)</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>    key <span class="op">=</span> [<span class="st">"supplier_id"</span>, <span class="st">"clean_no"</span>, <span class="st">"total"</span>]</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>    pairs <span class="op">=</span> df[df.duplicated(key, keep<span class="op">=</span><span class="va">False</span>)]</span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pairs.sort_values(key <span class="op">+</span> [<span class="st">"invoice_date"</span>]).drop(columns<span class="op">=</span><span class="st">"clean_no"</span>).reset_index(drop<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a>found <span class="op">=</span> duplicate_candidates()</span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">list</span>(found.voucher_id) <span class="op">==</span> [<span class="st">"VCH-260102"</span>, <span class="st">"VCH-260104"</span>]</span>
+<span id="cb30-19"><a href="#cb30-19" aria-hidden="true" tabindex="-1"></a>found</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">voucher_id</th>
+<th data-quarto-table-cell-role="th">supplier</th>
+<th data-quarto-table-cell-role="th">invoice_no</th>
+<th data-quarto-table-cell-role="th">total</th>
+<th data-quarto-table-cell-role="th">status</th>
+<th data-quarto-table-cell-role="th">invoice_date</th>
+<th data-quarto-table-cell-role="th">payment_id</th>
+<th data-quarto-table-cell-role="th">currency</th>
+<th data-quarto-table-cell-role="th">supplier_id</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>VCH-260102</td>
+<td>Westline Parcel</td>
+<td>WP-122025</td>
+<td>41260.35</td>
+<td>paid</td>
+<td>2026-01-06</td>
+<td>RUN-0116-002</td>
+<td>USD</td>
+<td>SUP-0007</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>VCH-260104</td>
+<td>Westline Parcel</td>
+<td>WP122025</td>
+<td>41260.35</td>
+<td>paid</td>
+<td>2026-01-21</td>
+<td>RUN-0130-002</td>
+<td>USD</td>
+<td>SUP-0007</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>We tested the tool on its own first, with a plain Python call and an <code>assert</code>. Always test a tool before you give it to an agent. If the tool is wrong, no model can fix it.</p>
+<p>The column order is on purpose. The voucher, the supplier, the invoice number, the total and the status come first, because those are what Luis needs to see. The stand-in’s answer shows only the first five columns of each row. The <code>currency</code> column follows rule 6.</p>
+<p>Keywords end up in the description that the model reads. You can see them at the end of the schema:</p>
+<div id="753ea2a5" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>desc <span class="op">=</span> duplicate_candidates.schema()[<span class="st">"description"</span>]</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(desc[desc.index(<span class="st">"Keywords:"</span>):])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Keywords: duplicate, twice, same, double, supplier, invoice.</code></pre>
+</div>
+</div>
+<p>For the stand-in, keywords count as much as words in the tool’s name. A real model reads them as part of the description. For both, they list the words people really use: Luis says “duplicate”, Dana might say “entered twice”.</p>
+<p>Now we add the tool to the toolbox and check the scores before we ask.</p>
+<div id="62f4e787" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>box.add(duplicate_candidates)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>luis_question <span class="op">=</span> <span class="st">"Are there any duplicate supplier invoices?"</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> {t[<span class="st">"name"</span>]: StandInModel().score(luis_question, t) <span class="cf">for</span> t <span class="kw">in</span> box.schemas()}</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">sorted</span>(((s, n) <span class="cf">for</span> n, s <span class="kw">in</span> scores.items() <span class="cf">if</span> s <span class="op">&gt;=</span> <span class="dv">2</span>), reverse<span class="op">=</span><span class="va">True</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[(9, 'duplicate_candidates'), (6, 'supplier_invoices'), (4, 'payables_open'), (3, 'find_supplier'), (2, 'match_exceptions')]</code></pre>
+</div>
+</div>
+<p><code>duplicate_candidates</code> scores 9: “duplicate”, “supplier” and “invoice” each count 3. <code>supplier_invoices</code>, the tool that won at the start of the chapter, scores 6. So the new tool wins. Now Luis asks again.</p>
+<div id="dd8bbb51" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>after <span class="op">=</span> agent.run(luis_question)</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>after.show()</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"tools called:"</span>, [s.tool <span class="cf">for</span> s <span class="kw">in</span> after.tool_calls])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Are there any duplicate supplier invoices?
+[tool call] duplicate_candidates()
+[tool result] {"rows": [{"voucher_id": "VCH-260102", "supplier": "Westline Parcel", "invoice_no": "WP-122025", "to ...
+[answer] Here is what I found.
+- duplicate candidates: 2 rows.
+  - voucher id VCH-260102, supplier Westline Parcel, invoice no WP-122025, total $41,260.35, status paid
+  - voucher id VCH-260104, supplier Westline Parcel, invoice no WP122025, total $41,260.35, status paid
+tools called: ['duplicate_candidates']</code></pre>
+</div>
+</div>
+<p>This is the stand-in again, with its plain “Here is what I found.” answer. But now the answer is useful. Westline Parcel’s December carrier bill was entered twice: <code>VCH-260102</code> on 6 January and <code>VCH-260104</code> on 21 January, each $41,260.35. The status shows that both vouchers are paid. The <code>payment_id</code> column in the tool result shows two different payment runs, <code>RUN-0116</code> and <code>RUN-0130</code>.</p>
+<p>A real model would write this as a short sentence, and it would likely add the dates and the payment ids from the result. The important part is the same for both. The numbers come from a tool that we wrote and tested, not from the model’s memory.</p>
+<p>Other wordings work too:</p>
+<div id="f2d981c1" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> q <span class="kw">in</span> [<span class="st">"Was any supplier invoice entered twice?"</span>,</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>          <span class="st">"Did a supplier bill us twice for the same invoice?"</span>]:</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(q, <span class="st">"-&gt;"</span>, [s.tool <span class="cf">for</span> s <span class="kw">in</span> agent.run(q).tool_calls])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Was any supplier invoice entered twice? -&gt; ['duplicate_candidates']
+Did a supplier bill us twice for the same invoice? -&gt; ['duplicate_candidates']</code></pre>
+</div>
+</div>
+<section id="what-happens-next" class="level3" data-number="6.11.1">
+<h3 data-number="6.11.1" class="anchored" data-anchor-id="what-happens-next"><span class="header-section-number">6.11.1</span> What happens next</h3>
+<p>The agent found the problem. It did not fix it, and it should not. The money has already gone to Westline. What a person does next is ordinary accounts payable work. Luis checks both vouchers against the carrier’s statement. If it is the same bill, Luis asks Westline Parcel for a credit of $41,260.35, or a refund, and records it in the ERP. Dana, the controller, may also want book 2’s duplicate check fixed, so the next dash does not get through.</p>
+<p>Chapter 13 shows how an agent can prepare a step like this as a proposal that a person approves. Chapter 15 builds the full duplicate and fraud alert agent, which runs checks like this one before every payment run.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Large ERPs ship with a duplicate invoice check, and most companies tune it: which fields to compare, whether to ignore dashes and leading zeros, how close two amounts must be. Some companies also pay specialists to search past payments for duplicates that the built-in check missed. A tool like <code>duplicate_candidates</code> is a good first tool for an agent. It only reads, it answers a question people really ask, and every row it returns is easy for a person to check.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Descriptions that only make sense to the author.</strong> “Returns AP open items per BU” is clear to an ERP team and unclear to a model. Write for a reader who has never seen your ERP.</li>
+<li><strong>Hiding errors.</strong> Returning an empty list when a customer id does not exist tells the model “this customer owes nothing”. Raise a clear error instead.</li>
+<li><strong>Returning whole tables.</strong> Filter in the tool. Send the rows that answer the question.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="6.12">
+<h2 data-number="6.12" class="anchored" data-anchor-id="summary"><span class="header-section-number">6.12</span> Summary</h2>
+<ul>
+<li>A tool is a Python function that an agent may call. Its name, description, typed inputs and small output are a promise to the model.</li>
+<li>In function calling the model never runs code. It writes a JSON request with a tool name and arguments, and our code runs the tool and sends back the result as JSON.</li>
+<li>The <code>@tool</code> decorator builds the JSON Schema from type hints and a Google-style docstring. The first paragraph becomes the description, and the <code>Args:</code> lines describe the parameters.</li>
+<li><code>ToolBox.call()</code> validates arguments, turning <code>"2026-01-31"</code> into a date and rejecting <code>"yesterday"</code> with a <code>problems</code> list.</li>
+<li>Unknown tools, bad arguments and exceptions come back as <code>{"error": ...}</code>, so the model can try again or explain.</li>
+<li><code>to_jsonable()</code> cuts DataFrames to 50 rows and adds <code>row_count</code> and a <code>note</code>. Small outputs cost less and confuse the model less.</li>
+<li>Good tools have one job, clear names, descriptions with examples, separate lookup tools for ids, read-only behavior, ISO dates and few required parameters.</li>
+<li>Tool chaining uses one tool’s result as the next tool’s input, like <code>find_supplier</code> followed by <code>supplier_invoices</code>.</li>
+<li>Our new <code>duplicate_candidates</code> tool found the Westline Parcel bill that was entered and paid twice.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="6.13">
+<h2 data-number="6.13" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">6.13</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>A backorder tool.</strong> <code>erp.o2c.backorders()</code> returns order lines that wait for stock. Write a tool <code>backordered_lines()</code> around it, with a clear docstring and keywords. Add it to <code>box</code> and ask “Which orders are waiting for stock?”. Does the stand-in pick your tool? If not, look at the scores and improve the words.</li>
+<li><strong>Fail on purpose.</strong> Call <code>box.call("account_balance", {"account":    "9999", "as_of": "2026-01-31"})</code>. Then ask the agent “What is the balance of account 9999 on 2026-01-31?” and read how the error reaches the answer.</li>
+<li><strong>Improve a description.</strong> Remove the keywords from <code>duplicate_candidates</code> (build it again with <code>@tool</code> and no keywords) and ask Luis’s question again. Which tool wins now? Then try to make it win again by changing only the description.</li>
+<li><strong>Look at the wire format.</strong> Build <code>OllamaModel("qwen3").request_body(...)</code> for Luis’s question with all 14 tools. Count its characters with <code>len(json.dumps(...))</code>. How much of the request is tool descriptions?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="6.14">
+<h2 data-number="6.14" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">6.14</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Tool</td>
+<td>A Python function that an agent is allowed to call</td>
+</tr>
+<tr class="even">
+<td>Function calling</td>
+<td>The model writes a request (tool name and arguments in JSON), and our code runs the function</td>
+</tr>
+<tr class="odd">
+<td>JSON Schema</td>
+<td>A standard way to describe the shape of JSON data: fields, types and which fields are required</td>
+</tr>
+<tr class="even">
+<td>Docstring</td>
+<td>The text in triple quotes at the top of a function. <code>@tool</code> turns it into the tool’s description</td>
+</tr>
+<tr class="odd">
+<td>Validation</td>
+<td>Checking and converting the model’s arguments before the tool runs</td>
+</tr>
+<tr class="even">
+<td>Tool chaining</td>
+<td>Using the result of one tool as the input of the next, like a name lookup before an id lookup</td>
+</tr>
+<tr class="odd">
+<td>Read-only tool</td>
+<td>A tool that only reads data and changes nothing (<code>writes=False</code>)</td>
+</tr>
+<tr class="even">
+<td>Duplicate invoice</td>
+<td>The same supplier bill entered into the ERP twice</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch05-data-model.html" class="pagination-link" aria-label="The data the agents see">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part2/ch07-read-only-access.html" class="pagination-link" aria-label="Read-only access to the ERP database">
+        <span class="nav-page-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>8&nbsp; A text-to-SQL finance assistant – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part2/ch09-asking-the-ledger.html" rel="next">
+<link href="../part2/ch07-read-only-access.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch07-read-only-access.html">Part 2: Reading the ERP safely</a></li><li class="breadcrumb-item"><a href="../part2/ch08-text-to-sql.html"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#questions-nobody-built-a-tool-for" id="toc-questions-nobody-built-a-tool-for" class="nav-link active" data-scroll-target="#questions-nobody-built-a-tool-for"><span class="header-section-number">8.1</span> Questions nobody built a tool for</a></li>
+  <li><a href="#how-text-to-sql-works" id="toc-how-text-to-sql-works" class="nav-link" data-scroll-target="#how-text-to-sql-works"><span class="header-section-number">8.2</span> How text-to-SQL works</a></li>
+  <li><a href="#opening-the-reporting-database" id="toc-opening-the-reporting-database" class="nav-link" data-scroll-target="#opening-the-reporting-database"><span class="header-section-number">8.3</span> Opening the reporting database</a></li>
+  <li><a href="#writing-the-system-prompt-part-by-part" id="toc-writing-the-system-prompt-part-by-part" class="nav-link" data-scroll-target="#writing-the-system-prompt-part-by-part"><span class="header-section-number">8.4</span> Writing the system prompt, part by part</a>
+  <ul class="collapse">
+  <li><a href="#part-1-the-job" id="toc-part-1-the-job" class="nav-link" data-scroll-target="#part-1-the-job"><span class="header-section-number">8.4.1</span> Part 1: the job</a></li>
+  <li><a href="#part-2-the-rules" id="toc-part-2-the-rules" class="nav-link" data-scroll-target="#part-2-the-rules"><span class="header-section-number">8.4.2</span> Part 2: the rules</a></li>
+  <li><a href="#part-3-the-schema-card" id="toc-part-3-the-schema-card" class="nav-link" data-scroll-target="#part-3-the-schema-card"><span class="header-section-number">8.4.3</span> Part 3: the schema card</a></li>
+  <li><a href="#part-4-few-shot-examples" id="toc-part-4-few-shot-examples" class="nav-link" data-scroll-target="#part-4-few-shot-examples"><span class="header-section-number">8.4.4</span> Part 4: few-shot examples</a></li>
+  <li><a href="#putting-it-together" id="toc-putting-it-together" class="nav-link" data-scroll-target="#putting-it-together"><span class="header-section-number">8.4.5</span> Putting it together</a></li>
+  </ul></li>
+  <li><a href="#what-the-stand-in-does-with-this-prompt" id="toc-what-the-stand-in-does-with-this-prompt" class="nav-link" data-scroll-target="#what-the-stand-in-does-with-this-prompt"><span class="header-section-number">8.5</span> What the stand-in does with this prompt</a></li>
+  <li><a href="#pinecrests-sql-cookbook" id="toc-pinecrests-sql-cookbook" class="nav-link" data-scroll-target="#pinecrests-sql-cookbook"><span class="header-section-number">8.6</span> Pinecrest’s SQL cookbook</a>
+  <ul class="collapse">
+  <li><a href="#every-example-must-run" id="toc-every-example-must-run" class="nav-link" data-scroll-target="#every-example-must-run"><span class="header-section-number">8.6.1</span> Every example must run</a></li>
+  </ul></li>
+  <li><a href="#dana-asks" id="toc-dana-asks" class="nav-link" data-scroll-target="#dana-asks"><span class="header-section-number">8.7</span> Dana asks</a>
+  <ul class="collapse">
+  <li><a href="#the-same-question-with-other-dates-and-ids" id="toc-the-same-question-with-other-dates-and-ids" class="nav-link" data-scroll-target="#the-same-question-with-other-dates-and-ids"><span class="header-section-number">8.7.1</span> The same question with other dates and ids</a></li>
+  <li><a href="#a-question-with-no-example" id="toc-a-question-with-no-example" class="nav-link" data-scroll-target="#a-question-with-no-example"><span class="header-section-number">8.7.2</span> A question with no example</a></li>
+  <li><a href="#when-a-close-example-is-the-wrong-example" id="toc-when-a-close-example-is-the-wrong-example" class="nav-link" data-scroll-target="#when-a-close-example-is-the-wrong-example"><span class="header-section-number">8.7.3</span> When a close example is the wrong example</a></li>
+  </ul></li>
+  <li><a href="#check-the-sql-before-you-trust-the-answer" id="toc-check-the-sql-before-you-trust-the-answer" class="nav-link" data-scroll-target="#check-the-sql-before-you-trust-the-answer"><span class="header-section-number">8.8</span> Check the SQL before you trust the answer</a></li>
+  <li><a href="#one-question-two-dialects" id="toc-one-question-two-dialects" class="nav-link" data-scroll-target="#one-question-two-dialects"><span class="header-section-number">8.9</span> One question, two dialects</a></li>
+  <li><a href="#what-text-to-sql-gets-wrong" id="toc-what-text-to-sql-gets-wrong" class="nav-link" data-scroll-target="#what-text-to-sql-gets-wrong"><span class="header-section-number">8.10</span> What text-to-SQL gets wrong</a></li>
+  <li><a href="#a-fixed-tool-or-text-to-sql" id="toc-a-fixed-tool-or-text-to-sql" class="nav-link" data-scroll-target="#a-fixed-tool-or-text-to-sql"><span class="header-section-number">8.11</span> A fixed tool or text-to-SQL?</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">8.12</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">8.13</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">8.14</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch07-read-only-access.html">Part 2: Reading the ERP safely</a></li><li class="breadcrumb-item"><a href="../part2/ch08-text-to-sql.html"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch08" class="quarto-section-identifier"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What text-to-SQL is, and how a model turns a question into a query.</li>
+<li>How to build the instructions for a text-to-SQL agent: the job, the rules, a schema card and few-shot examples.</li>
+<li>How to write a small cookbook of example queries that run on both SQLite and Postgres.</li>
+<li>How the agent can be wrong, and how to check its SQL before you trust the answer.</li>
+<li>When a fixed tool is better than text-to-SQL, and when it is not.</li>
+</ul>
+<section id="questions-nobody-built-a-tool-for" class="level2" data-number="8.1">
+<h2 data-number="8.1" class="anchored" data-anchor-id="questions-nobody-built-a-tool-for"><span class="header-section-number">8.1</span> Questions nobody built a tool for</h2>
+<p>It is Monday, 2 February 2026, at Pinecrest Outfitters. Dana Brooks, the controller, is getting ready for the January close. Dana has the agent from Part 1, with its 13 read-only tools. Today Dana has questions that none of those tools answer:</p>
+<blockquote class="blockquote">
+<p>“How many invoices did each supplier send in January 2026?”</p>
+<p>“Which supplier invoices are not paid yet?”</p>
+<p>“What did we spend on each supplier?”</p>
+</blockquote>
+<p>Each one is a short SQL query on the reporting database from <a href="ch07-read-only-access.html" class="quarto-xref"><span>Chapter 7</span></a>. But nobody wrote a tool for them, and Dana will have new questions tomorrow. Writing a tool for every question, as in <a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a>, does not scale. A finance team asks hundreds of small questions a month, and most are asked only once.</p>
+<p><strong>Text-to-SQL</strong> is a different approach. A language model turns the question into a SQL query. Our code checks the query and runs it on a read-only database. Then the model reads the rows and writes the answer. The model writes the query, but it never touches the data. Our code decides what runs.</p>
+<p>In this chapter we build that assistant for Dana, and we look closely at how it can go wrong.</p>
+</section>
+<section id="how-text-to-sql-works" class="level2" data-number="8.2">
+<h2 data-number="8.2" class="anchored" data-anchor-id="how-text-to-sql-works"><span class="header-section-number">8.2</span> How text-to-SQL works</h2>
+<p>A model cannot see the database. It only sees the text we send. So before it can write a useful query, it needs three things from us:</p>
+<ol type="1">
+<li><strong>The schema.</strong> Which tables exist, which columns they have, and what each table holds. Without it the model guesses table names.</li>
+<li><strong>Examples.</strong> A few questions with the SQL that answers them. They show the model our naming, our joins and our habits.</li>
+<li><strong>Rules.</strong> Only SELECT, how to filter dates, which SQL functions to avoid. Rules turn good habits into instructions.</li>
+</ol>
+<p>All three go into the system prompt. The model then calls one tool, <code>run_sql</code>, with the query as its argument. Here is the whole flow.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">sequenceDiagram
+    participant D as Dana
+    participant A as Agent loop, our code
+    participant M as Model
+    participant G as SQL guard, our code
+    participant DB as Reporting database, read-only
+    D-&gt;&gt;A: question
+    A-&gt;&gt;M: system prompt with schema, rules and examples, plus the question
+    M--&gt;&gt;A: tool call run_sql with one SELECT
+    A-&gt;&gt;G: check the SQL
+    G--&gt;&gt;A: safe SQL with a LIMIT, or an error
+    A-&gt;&gt;DB: run the safe SQL
+    DB--&gt;&gt;A: rows
+    A-&gt;&gt;M: rows as JSON
+    M--&gt;&gt;A: answer in plain words
+    A--&gt;&gt;D: answer
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Two parts of this diagram come from <a href="ch07-read-only-access.html" class="quarto-xref"><span>Chapter 7</span></a>: the <strong>SQL guard</strong>, which accepts only one SELECT on allowed tables, and the read-only connection. We reuse both here and do not explain them again. This chapter is about the left side of the diagram: what we tell the model, and what we do with the query it sends back.</p>
+</section>
+<section id="opening-the-reporting-database" class="level2" data-number="8.3">
+<h2 data-number="8.3" class="anchored" data-anchor-id="opening-the-reporting-database"><span class="header-section-number">8.3</span> Opening the reporting database</h2>
+<p>We build Pinecrest, make sure the reporting database holds its data, and open it read-only. <code>sql_tools()</code> gives us the three tools from <a href="ch07-read-only-access.html" class="quarto-xref"><span>Chapter 7</span></a>: <code>list_tables</code>, <code>describe_table</code> and <code>run_sql</code>.</p>
+<div id="e2c64001" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> textwrap</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, StandInModel, get_model</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.db <span class="im">import</span> (SQLGuard, dialect_of, ensure_exported, get_engine,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                           readonly_engine, run_select, schema_card, sql_tools)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.llm <span class="im">import</span> estimate_tokens</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()                 <span class="co"># the sample company, end of January 2026</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>ensure_exported(get_engine(), erp)      <span class="co"># loads the data only if it is missing</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>ro <span class="op">=</span> readonly_engine()                  <span class="co"># the agent's connection: it cannot change data</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>guard <span class="op">=</span> SQLGuard(dialect<span class="op">=</span>dialect_of(ro))</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> sql_tools(ro, guard)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"database:"</span>, dialect_of(ro), <span class="st">"| tools:"</span>, [t.name <span class="cf">for</span> t <span class="kw">in</span> tools])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>database: postgres | tools: ['list_tables', 'describe_table', 'run_sql']</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers and suppliers are not real. We generate one month of business, January 2026, with the real code of books 1 to 3, and copy it into 19 reporting tables. The book runs every query on SQLite and on Postgres. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+</section>
+<section id="writing-the-system-prompt-part-by-part" class="level2" data-number="8.4">
+<h2 data-number="8.4" class="anchored" data-anchor-id="writing-the-system-prompt-part-by-part"><span class="header-section-number">8.4</span> Writing the system prompt, part by part</h2>
+<p>The system prompt of a text-to-SQL agent is longer than the prompts in Part 1. We build it in four parts, so you can see what each part does and what it costs.</p>
+<section id="part-1-the-job" class="level3" data-number="8.4.1">
+<h3 data-number="8.4.1" class="anchored" data-anchor-id="part-1-the-job"><span class="header-section-number">8.4.1</span> Part 1: the job</h3>
+<p>The first part says who the assistant is and how it works.</p>
+<div id="5badbe68" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>JOB <span class="op">=</span> (<span class="st">"You are a careful finance assistant for Pinecrest Outfitters, an online outdoor gear store. "</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>       <span class="st">"You answer questions by writing one SQL query for the reporting database and calling the "</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>       <span class="st">"run_sql tool. Then you explain the rows in short, plain sentences, with amounts in US dollars."</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="part-2-the-rules" class="level3" data-number="8.4.2">
+<h3 data-number="8.4.2" class="anchored" data-anchor-id="part-2-the-rules"><span class="header-section-number">8.4.2</span> Part 2: the rules</h3>
+<p>The rules turn our SQL habits into instructions. Each rule prevents a mistake that text-to-SQL systems often make.</p>
+<div id="540b122e" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>RULES <span class="op">=</span> <span class="st">"""Rules for every query:</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="st">- Write exactly one SELECT statement. Never change data.</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="st">- Use only the tables and columns listed below. A column that is not listed does not exist.</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="st">- Name every column you select. Never write SELECT *.</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="st">- Filter dates with BETWEEN 'YYYY-MM-DD' AND 'YYYY-MM-DD'. Both days are included.</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="st">- The query must run on SQLite and on PostgreSQL: no strftime, EXTRACT, DATE_TRUNC, ILIKE or :: casts.</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="st">- Supplier invoices are in voucher_header. Customer invoices are in invoice_header.</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="st">- Count documents in header tables, not in line tables.</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="st">- If the question is unclear, say what is unclear instead of guessing."""</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Look at the two rules near the end. They are not about SQL syntax. They are about Pinecrest. The word “invoice” means two things in an ERP: a bill we receive from a supplier, and a bill we send to a customer. In the reporting database they live in different tables. A rule like this is cheap, and it prevents a whole class of wrong answers. We will see that class of mistake later in this chapter.</p>
+<p>The rule about <strong>dialects</strong> matters too. A dialect is the version of SQL that one database understands. Most SQL is the same everywhere, but date functions, text functions and casts differ. Our book runs on SQLite and on Postgres, so the model must write SQL that both accept.</p>
+</section>
+<section id="part-3-the-schema-card" class="level3" data-number="8.4.3">
+<h3 data-number="8.4.3" class="anchored" data-anchor-id="part-3-the-schema-card"><span class="header-section-number">8.4.3</span> Part 3: the schema card</h3>
+<p>A <strong>schema card</strong> is a short text description of the tables, written for a model. <code>schema_card()</code> from <code>erp_agents.db</code> builds it from the database itself, with one line per table: the table’s description and its columns with their types. Because it is read from the database, it never drifts away from the real tables.</p>
+<div id="2b628188" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>SCHEMA <span class="op">=</span> schema_card(ro)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> line <span class="kw">in</span> SCHEMA.splitlines()[<span class="dv">16</span>:<span class="dv">18</span>]:</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(textwrap.fill(line, <span class="dv">100</span>, subsequent_indent<span class="op">=</span><span class="st">"    "</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>- voucher_header: Supplier invoices (vouchers): voucher_id, the supplier's invoice_no, invoice_date,
+    supplier_id, po_id, total, due date, status. Columns: voucher_id text, invoice_no text,
+    invoice_date date, supplier_id text, po_id text, merchandise double precision, freight double
+    precision, tax double precision, total double precision, due_date date, status text, entry_id
+    double precision.
+- voucher_line: Supplier invoice lines: po_line, qty, unit price, amount. Columns: voucher_id text,
+    line_no bigint, po_line double precision, qty double precision, unit_price double precision,
+    amount double precision.</code></pre>
+</div>
+</div>
+<p>These are two of the 19 lines. Each line tells the model what a table holds in plain words, and which columns it may use. The description “the supplier’s invoice_no” is important. It tells the model that <code>voucher_id</code> is Pinecrest’s own number and <code>invoice_no</code> is the number printed on the supplier’s bill. A column name alone does not say that.</p>
+</section>
+<section id="part-4-few-shot-examples" class="level3" data-number="8.4.4">
+<h3 data-number="8.4.4" class="anchored" data-anchor-id="part-4-few-shot-examples"><span class="header-section-number">8.4.4</span> Part 4: few-shot examples</h3>
+<p>A <strong>few-shot example</strong> is a sample question with its correct answer, placed in the prompt. A model copies the style of what it sees. With three or four good examples, it learns our table aliases, our joins and our date filters faster than from any rule. “Few-shot” means a few examples. “Zero-shot” means none.</p>
+<p>We write each example as two lines, a question and its SQL, with a blank line between examples. Here are the three examples that answer Dana’s questions. We collect more in the next section.</p>
+<div id="deb6f450" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>DANA_EXAMPLES <span class="op">=</span> [</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"How many invoices did each supplier send between 2026-01-01 and 2026-01-31?"</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>     <span class="st">"""SELECT s.supplier_id, s.name, COUNT(v.voucher_id) AS invoices</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="st">FROM voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE v.invoice_date BETWEEN '2026-01-01' AND '2026-01-31'</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="st">GROUP BY s.supplier_id, s.name ORDER BY s.supplier_id"""</span>),</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Which supplier invoices are not paid yet?"</span>,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>     <span class="st">"""SELECT v.voucher_id, s.name AS supplier, v.invoice_no, v.due_date, v.total, v.status</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="st">FROM voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE v.status &lt;&gt; 'paid' ORDER BY v.due_date, v.voucher_id"""</span>),</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"What did we spend on each supplier between 2026-01-01 and 2026-01-31?"</span>,</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>     <span class="st">"""SELECT s.supplier_id, s.name, SUM(v.total) AS spend</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="st">FROM voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE v.invoice_date BETWEEN '2026-01-01' AND '2026-01-31'</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="st">GROUP BY s.supplier_id, s.name ORDER BY spend DESC"""</span>),</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Every example follows the rules. It names its columns, joins on ids, filters dates with <code>BETWEEN</code> and orders the rows, so the result comes back in the same order every time. The ordering of “not paid yet” has a second key, <code>v.voucher_id</code>, because two vouchers share a due date. Without it, SQLite and Postgres could list them in different orders.</p>
+</section>
+<section id="putting-it-together" class="level3" data-number="8.4.5">
+<h3 data-number="8.4.5" class="anchored" data-anchor-id="putting-it-together"><span class="header-section-number">8.4.5</span> Putting it together</h3>
+<p>Now we join the four parts into one prompt, and estimate its size in <strong>tokens</strong>, the units a model reads (about four characters of English each, see <a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a>).</p>
+<div id="0ba67a32" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> examples_text(pairs):</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"</span><span class="ch">\n\n</span><span class="st">"</span>.join(<span class="ss">f"Question: </span><span class="sc">{</span>q<span class="sc">}</span><span class="ch">\n</span><span class="ss">SQL: </span><span class="sc">{</span>sql<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> q, sql <span class="kw">in</span> pairs)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_prompt(pairs):</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"</span><span class="ch">\n\n</span><span class="st">"</span>.join([JOB, RULES, <span class="st">"Tables:</span><span class="ch">\n</span><span class="st">"</span> <span class="op">+</span> SCHEMA, <span class="st">"Examples:</span><span class="ch">\n\n</span><span class="st">"</span> <span class="op">+</span> examples_text(pairs),</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>                        <span class="st">"Use an example only when it asks the same thing as the user's question."</span>])</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>parts <span class="op">=</span> {<span class="st">"job"</span>: JOB, <span class="st">"rules"</span>: RULES, <span class="st">"schema card"</span>: SCHEMA, <span class="st">"examples"</span>: examples_text(DANA_EXAMPLES)}</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>sizes <span class="op">=</span> pd.DataFrame({<span class="st">"part"</span>: <span class="bu">list</span>(parts), <span class="st">"tokens (estimate)"</span>: [estimate_tokens(t) <span class="cf">for</span> t <span class="kw">in</span> parts.values()]})</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(sizes.to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"whole prompt:"</span>, estimate_tokens(build_prompt(DANA_EXAMPLES)), <span class="st">"tokens"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       part  tokens (estimate)
+        job                 68
+      rules                155
+schema card               1309
+   examples                232
+whole prompt: 1790 tokens</code></pre>
+</div>
+</div>
+<p>The schema card is by far the largest part. That is normal. A real ERP has thousands of tables, and nobody puts all of them in a prompt. Large systems pick the tables that fit the question first, or give the model <code>list_tables</code> and <code>describe_table</code> and let it look up what it needs. Our 19 tables fit easily, so we send all of them.</p>
+<p>The prompt ends with a closing sentence after the last example, set off by a blank line, so it is clear where the last example’s SQL ends.</p>
+</section>
+</section>
+<section id="what-the-stand-in-does-with-this-prompt" class="level2" data-number="8.5">
+<h2 data-number="8.5" class="anchored" data-anchor-id="what-the-stand-in-does-with-this-prompt"><span class="header-section-number">8.5</span> What the stand-in does with this prompt</h2>
+<p>The book’s stand-in model (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>) cannot write SQL. When a tool has a parameter named <code>sql</code>, it finds the example whose question shares the most words with Dana’s question, copies that example’s SQL, and swaps in the dates, ids and names from Dana’s question. It ignores the job, the rules and the schema card completely.</p>
+<p>So the stand-in is few-shot prompting and nothing else, which makes it a useful teacher: you see exactly how much the examples carry. A real model reads all four parts and writes new SQL. It can answer questions no example covers, and it can also be wrong in new ways.</p>
+</section>
+<section id="pinecrests-sql-cookbook" class="level2" data-number="8.6">
+<h2 data-number="8.6" class="anchored" data-anchor-id="pinecrests-sql-cookbook"><span class="header-section-number">8.6</span> Pinecrest’s SQL cookbook</h2>
+<p>A good set of examples is worth more than a long list of rules. We call it a <strong>cookbook</strong>: a collection of tested question and SQL pairs that cover the questions a team asks most. Here are seven more examples for Pinecrest’s finance team, next to Dana’s three. The first two are about suppliers and purchase orders.</p>
+<div id="0a7244bb" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>SUPPLIER_EXAMPLES <span class="op">=</span> [</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"How much did we pay each supplier between 2026-01-01 and 2026-01-31?"</span>,</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>     <span class="st">"""SELECT s.supplier_id, s.name, COUNT(p.payment_id) AS payments, SUM(p.amount) AS paid</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="st">FROM supplier_payment p JOIN supplier s ON s.supplier_id = p.supplier_id</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE p.payment_date BETWEEN '2026-01-01' AND '2026-01-31'</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="st">GROUP BY s.supplier_id, s.name ORDER BY paid DESC"""</span>),</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Which purchase order lines for supplier SUP-0003 are not fully received?"</span>,</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>     <span class="st">"""SELECT h.po_id, l.line_no, l.item_id, l.location, l.qty, l.qty_received</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="st">FROM po_header h JOIN po_line l ON l.po_id = h.po_id</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE h.supplier_id = 'SUP-0003' AND l.qty_received &lt; l.qty</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="st">ORDER BY h.po_id, l.line_no"""</span>),</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>“Spend” and “paid” are different questions. Spend counts the supplier invoices we received in the period. Paid counts the money that left the bank in payment runs. Finance teams use both words, so the cookbook keeps both, with the difference written into the SQL.</p>
+<p>The other five cover sales, the ledger and customers.</p>
+<div id="cf0ecb43" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>SALES_EXAMPLES <span class="op">=</span> [</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"What were sales by channel between 2026-01-01 and 2026-01-31?"</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>     <span class="st">"""SELECT o.channel, COUNT(i.invoice_id) AS invoices, SUM(i.merchandise) AS merchandise, SUM(i.total) AS total</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="st">FROM invoice_header i JOIN order_header o ON o.order_id = i.order_id</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE i.invoice_date BETWEEN '2026-01-01' AND '2026-01-31' GROUP BY o.channel ORDER BY o.channel"""</span>),</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"What were the top 5 products by revenue between 2026-01-01 and 2026-01-31?"</span>,</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>     <span class="st">"""SELECT l.sku, p.name, CAST(SUM(l.qty) AS INTEGER) AS units, SUM(l.amount) AS revenue</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="st">FROM invoice_line l JOIN invoice_header i ON i.invoice_id = l.invoice_id JOIN product p ON p.sku = l.sku</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE i.invoice_date BETWEEN '2026-01-01' AND '2026-01-31'</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="st">GROUP BY l.sku, p.name ORDER BY revenue DESC LIMIT 5"""</span>),</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Which journal lines posted to account 6620 between 2026-01-01 and 2026-01-31?"</span>,</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>     <span class="st">"""SELECT entry_id, entry_date, source, reference, debit, credit FROM journal_line</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE account = '6620' AND entry_date BETWEEN '2026-01-01' AND '2026-01-31' AND source &lt;&gt; 'CLOSE'</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="st">ORDER BY entry_date, entry_id"""</span>),</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"How much of its credit limit has each wholesale customer used?"</span>,</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>     <span class="st">"""SELECT c.customer_id, c.name, c.credit_limit, SUM(i.balance_due) AS balance_due,</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a><span class="st">       100.0 * SUM(i.balance_due) / c.credit_limit AS pct_used</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="st">FROM customer c JOIN invoice_header i ON i.customer_id = c.customer_id</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE c.channel = 'wholesale' AND i.balance_due &gt; 0</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="st">GROUP BY c.customer_id, c.name, c.credit_limit ORDER BY pct_used DESC"""</span>),</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Which customer invoices were past due on 2026-01-31?"</span>,</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>     <span class="st">"""SELECT i.invoice_id, i.customer_id, c.name, i.due_date, i.balance_due</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a><span class="st">FROM invoice_header i JOIN customer c ON c.customer_id = i.customer_id</span></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE i.balance_due &gt; 0 AND i.due_date &lt; '2026-01-31' ORDER BY i.due_date"""</span>),</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>COOKBOOK <span class="op">=</span> DANA_EXAMPLES <span class="op">+</span> SUPPLIER_EXAMPLES <span class="op">+</span> SALES_EXAMPLES</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>A few details in these queries are deliberate, and each one is a lesson about finance data:</p>
+<ul>
+<li>The journal line query leaves out <code>source = 'CLOSE'</code>. A closing entry (book 1) moves a period’s revenue and expenses to retained earnings. Pinecrest’s only closing entry is dated 31 December 2025, so January is not affected. But the same query for December, or for a whole year, would mix the close into the activity without the filter.</li>
+<li><code>CAST(SUM(l.qty) AS INTEGER)</code> makes the units a whole number on both databases. Postgres returns a sum of whole numbers as a decimal.</li>
+<li>The credit query multiplies by <code>100.0</code>, not <code>100</code>. In SQL, a whole number divided by a whole number can drop the fraction.</li>
+<li>Sales count invoices from <code>invoice_header</code>, not lines from <code>invoice_line</code>. One invoice has many lines.</li>
+</ul>
+<section id="every-example-must-run" class="level3" data-number="8.6.1">
+<h3 data-number="8.6.1" class="anchored" data-anchor-id="every-example-must-run"><span class="header-section-number">8.6.1</span> Every example must run</h3>
+<p>An example that does not run teaches the model to write SQL that does not run. So before any example goes into a prompt, we run it. Running a query to see that it works and returns sensible rows is called an <strong>execution check</strong>. We run each cookbook query through the guard on the read-only connection, and count the rows.</p>
+<div id="0a19319b" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>check <span class="op">=</span> pd.DataFrame([{<span class="st">"question"</span>: q, <span class="st">"rows"</span>: <span class="bu">len</span>(run_select(ro, sql, guard))} <span class="cf">for</span> q, sql <span class="kw">in</span> COOKBOOK])</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"database:"</span>, dialect_of(ro))</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.max_colwidth"</span>, <span class="va">None</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>check</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>database: postgres</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">rows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>How many invoices did each supplier send between 2026-01-01 and 2026-01-31?</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Which supplier invoices are not paid yet?</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>What did we spend on each supplier between 2026-01-01 and 2026-01-31?</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>How much did we pay each supplier between 2026-01-01 and 2026-01-31?</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Which purchase order lines for supplier SUP-0003 are not fully received?</td>
+<td>10</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>What were sales by channel between 2026-01-01 and 2026-01-31?</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>What were the top 5 products by revenue between 2026-01-01 and 2026-01-31?</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>Which journal lines posted to account 6620 between 2026-01-01 and 2026-01-31?</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>How much of its credit limit has each wholesale customer used?</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>Which customer invoices were past due on 2026-01-31?</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>All ten queries run and return rows. The book runs this cell on SQLite and on Postgres, and the counts are the same on both. One count is a small surprise: eight suppliers sent invoices in January, but Pinecrest buys merchandise from five. The other three are Westline Parcel (the carrier), Front Range Box and Tape (packaging) and Arapahoe Industrial Properties (rent). They send invoices without purchase orders.</p>
+<p>An execution check proves that a query runs. It does not prove that the query is right. For that, a person reads each example once, and checks its result against a number they trust. Chapter 26 turns this into a test suite.</p>
+</section>
+</section>
+<section id="dana-asks" class="level2" data-number="8.7">
+<h2 data-number="8.7" class="anchored" data-anchor-id="dana-asks"><span class="header-section-number">8.7</span> Dana asks</h2>
+<p>Now we build the agent. It gets the three SQL tools and a system prompt with all ten examples. We use <code>get_model(cassette="ch08")</code>, so the book runs with the stand-in, and your own model if you set one up in <a href="../part1/ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a>.</p>
+<div id="ddcc47ae" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>SYSTEM <span class="op">=</span> build_prompt(COOKBOOK)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"system prompt:"</span>, estimate_tokens(SYSTEM), <span class="st">"tokens"</span>)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch08"</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(model, tools, system<span class="op">=</span>SYSTEM, name<span class="op">=</span><span class="st">"sql_assistant"</span>, user<span class="op">=</span><span class="st">"Dana Brooks"</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> agent.run(<span class="st">"How many invoices did each supplier send in January 2026?"</span>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>first.show(width<span class="op">=</span><span class="dv">120</span>)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(first.tool_calls[<span class="dv">0</span>].result[<span class="st">"rows"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>system prompt: 2390 tokens
+[question] How many invoices did each supplier send in January 2026?
+[tool call] run_sql(sql="SELECT s.supplier_id, s.name, COUNT(v.voucher_id) AS invoices FROM voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id WHERE v.invoice_date BETWEEN '2026-01-01' AND '2026-01-31' GROUP BY s.supplier_id, s.name ORDER BY s.supplier_id")
+[tool result] {"rows": [{"supplier_id": "SUP-0001", "name": "Summit Shelter Co.", "invoices": 1}, {"supplier_id": "SUP-0002", "name":  ...
+[answer] Here is what I found.
+- run sql: 8 rows. The first 5:
+  - supplier id SUP-0001, name Summit Shelter Co., invoices 1
+  - supplier id SUP-0002, name Northfork Down Works, invoices 1
+  - supplier id SUP-0003, name Cascade Rainwear, invoices 1
+  - supplier id SUP-0004, name Granite Trail Footwear, invoices 1
+  - supplier id SUP-0005, name Alpine Camp Kitchen, invoices 1</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">supplier_id</th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">invoices</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>SUP-0001</td>
+<td>Summit Shelter Co.</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>SUP-0002</td>
+<td>Northfork Down Works</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>SUP-0003</td>
+<td>Cascade Rainwear</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>SUP-0004</td>
+<td>Granite Trail Footwear</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>SUP-0005</td>
+<td>Alpine Camp Kitchen</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>SUP-0006</td>
+<td>Front Range Box and Tape</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>SUP-0007</td>
+<td>Westline Parcel</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>SUP-0008</td>
+<td>Arapahoe Industrial Properties</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The output above comes from the stand-in, not from a real model. It matched Dana’s question to the first example, because they share the words “invoice”, “each”, “supplier”, “send” and “2026”. Dana wrote “January 2026”, so the stand-in turned the month into its first and last day, <code>'2026-01-01'</code> and <code>'2026-01-31'</code>. Those happen to be the example’s own dates. The guard checked the query, and the database returned eight rows. The stand-in’s answer repeats only the first five, so we also print the rows from the tool call: one invoice per supplier, except Westline Parcel with two. The duplicate Westline bill from <a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a> is hiding in that count.</p>
+<p>A real model would answer in a sentence, like “Eight suppliers sent invoices in January; Westline Parcel sent two, the others one each.” It would write the SQL itself, from the schema card and the examples.</p>
+<p>Here are Dana’s other two questions. This time we print only the SQL that the agent ran and the number of rows it got back. The SQL comes from <code>result.tool_calls</code>, the list of steps from <a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>.</p>
+<div id="5e257095" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ask(question):</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> agent.run(question)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> step <span class="kw">in</span> result.tool_calls:</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"SQL:"</span>, textwrap.fill(step.arguments.get(<span class="st">"sql"</span>, <span class="st">""</span>), <span class="dv">96</span>, subsequent_indent<span class="op">=</span><span class="st">"     "</span>))</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>        rows <span class="op">=</span> step.result.get(<span class="st">"row_count"</span>, <span class="bu">len</span>(step.result.get(<span class="st">"rows"</span>, []))) <span class="cf">if</span> <span class="bu">isinstance</span>(step.result, <span class="bu">dict</span>) <span class="cf">else</span> <span class="dv">0</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"rows:"</span>, rows, <span class="st">"| error:"</span>, step.result.get(<span class="st">"error"</span>, <span class="st">"none"</span>) <span class="cf">if</span> <span class="bu">isinstance</span>(step.result, <span class="bu">dict</span>) <span class="cf">else</span> <span class="st">"none"</span>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> result.tool_calls:</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"answer:"</span>, result.answer)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> result</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>unpaid <span class="op">=</span> ask(<span class="st">"Which supplier invoices are not paid yet?"</span>)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>spend <span class="op">=</span> ask(<span class="st">"What did we spend on each supplier?"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SQL: SELECT v.voucher_id, s.name AS supplier, v.invoice_no, v.due_date, v.total, v.status FROM
+     voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id WHERE v.status &lt;&gt; 'paid'
+     ORDER BY v.due_date, v.voucher_id
+rows: 5 | error: none
+SQL: SELECT s.supplier_id, s.name, SUM(v.total) AS spend FROM voucher_header v JOIN supplier s ON
+     s.supplier_id = v.supplier_id WHERE v.invoice_date BETWEEN '2026-01-01' AND '2026-01-31'
+     GROUP BY s.supplier_id, s.name ORDER BY spend DESC
+rows: 8 | error: none</code></pre>
+</div>
+</div>
+<p>Both questions matched their examples. In the second one Dana gave no period, so the stand-in kept the example’s dates, January 2026. That is a reasonable default, but nobody chose it on purpose. A real model faces the same gap: it might pick the current month, all time, or ask. Either way, a good answer says which period it used.</p>
+<section id="the-same-question-with-other-dates-and-ids" class="level3" data-number="8.7.1">
+<h3 data-number="8.7.1" class="anchored" data-anchor-id="the-same-question-with-other-dates-and-ids"><span class="header-section-number">8.7.1</span> The same question with other dates and ids</h3>
+<p>The value of an example is that it covers a family of questions. Here are two questions that match examples but use different values.</p>
+<div id="efb0529a" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>half <span class="op">=</span> ask(<span class="st">"How many invoices did each supplier send between 2026-01-01 and 2026-01-15?"</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>northfork <span class="op">=</span> ask(<span class="st">"Which purchase order lines for supplier SUP-0002 are not fully received?"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SQL: SELECT s.supplier_id, s.name, COUNT(v.voucher_id) AS invoices FROM voucher_header v JOIN
+     supplier s ON s.supplier_id = v.supplier_id WHERE v.invoice_date BETWEEN '2026-01-01' AND
+     '2026-01-15' GROUP BY s.supplier_id, s.name ORDER BY s.supplier_id
+rows: 3 | error: none
+SQL: SELECT h.po_id, l.line_no, l.item_id, l.location, l.qty, l.qty_received FROM po_header h JOIN
+     po_line l ON l.po_id = h.po_id WHERE h.supplier_id = 'SUP-0002' AND l.qty_received &lt; l.qty
+     ORDER BY h.po_id, l.line_no
+rows: 0 | error: none</code></pre>
+</div>
+</div>
+<p>In the first query the stand-in swapped <code>'2026-01-31'</code> for <code>'2026-01-15'</code>. Only three suppliers billed in the first half of the month: the rent, the packaging and the first Westline bill. In the second query it swapped <code>SUP-0003</code> for <code>SUP-0002</code>, Northfork Down Works. The query ran and returned no rows, because Northfork’s purchase order is fully received. “No rows” is a correct answer here. Remember that Cascade Rainwear, <code>SUP-0003</code>, still has Reno lines open.</p>
+</section>
+<section id="a-question-with-no-example" class="level3" data-number="8.7.2">
+<h3 data-number="8.7.2" class="anchored" data-anchor-id="a-question-with-no-example"><span class="header-section-number">8.7.2</span> A question with no example</h3>
+<p>Next, Dana asks something that no example covers.</p>
+<div id="53e68e84" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>state <span class="op">=</span> ask(<span class="st">"What is the average order value by ship-to state?"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>answer: I could not find an example query close to your question. I am the stand-in model, and I cannot write new SQL.</code></pre>
+</div>
+</div>
+<p>The stand-in found no example that shares at least two words with the question, and it said so: it cannot write new SQL. This is the honest limit of copying examples.</p>
+<p>A real model would try. It would find <code>ship_to_state</code> and <code>merchandise</code> in the schema card and write a new query with <code>AVG</code> and <code>GROUP BY</code>. It might be right. It might also make a choice that Dana did not mean: merchandise or invoice total, with or without open orders. Nobody has checked a new query yet, so it deserves more doubt than one from the cookbook.</p>
+</section>
+<section id="when-a-close-example-is-the-wrong-example" class="level3" data-number="8.7.3">
+<h3 data-number="8.7.3" class="anchored" data-anchor-id="when-a-close-example-is-the-wrong-example"><span class="header-section-number">8.7.3</span> When a close example is the wrong example</h3>
+<p>Now Dana asks about the other kind of invoice.</p>
+<div id="f9ba6105" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>customer <span class="op">=</span> ask(<span class="st">"Which customer invoices are not paid yet?"</span>)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(customer.answer.splitlines()[<span class="dv">2</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SQL: SELECT v.voucher_id, s.name AS supplier, v.invoice_no, v.due_date, v.total, v.status FROM
+     voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id WHERE v.status &lt;&gt; 'paid'
+     ORDER BY v.due_date, v.voucher_id
+rows: 5 | error: none
+  - voucher id VCH-260005, supplier Alpine Camp Kitchen, invoice no 54485, due date 2026-02-17, total $23,220.00</code></pre>
+</div>
+</div>
+<p>This answer is wrong, and nothing in the output says so. Dana asked about customer invoices, money that customers owe Pinecrest. The agent returned supplier vouchers, money that Pinecrest owes. The stand-in picked the example “Which supplier invoices are not paid yet?”, because it shares three words with the question: “invoice”, “paid” and “yet”. The customer example, “Which customer invoices were past due”, shares only two. The query ran, the guard was happy, and the answer looks plausible.</p>
+<p>The rule in our prompt, “Customer invoices are in invoice_header”, is exactly what prevents this. The stand-in ignores rules, so it fell into the trap. A real model reads the rule, so it is far less likely to make this mistake. But real models make the same kind of error in other places: a query that runs, uses real tables and answers a slightly different question. The table at the end of this chapter lists the common ones.</p>
+<p>Here is a second trap that comes from copying.</p>
+<div id="c26d4a14" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>rent <span class="op">=</span> ask(<span class="st">"Which journal lines posted to account 6100 in January 2026?"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SQL: SELECT entry_id, entry_date, source, reference, debit, credit FROM journal_line WHERE account =
+     '6620' AND entry_date BETWEEN '2026-01-01' AND '2026-01-31' AND source &lt;&gt; 'CLOSE' ORDER BY
+     entry_date, entry_id
+rows: 2 | error: none</code></pre>
+</div>
+</div>
+<p>Dana asked about account 6100, Rent. The stand-in swaps dates, ids and names, but not account numbers, so the query still says <code>account = '6620'</code>. The two rows are the Westline shipping bills, not the rent. Again the query ran and the guard passed it. These two examples are the reason chapter 26 tests text-to-SQL with a set of questions and known answers, for any model.</p>
+</section>
+</section>
+<section id="check-the-sql-before-you-trust-the-answer" class="level2" data-number="8.8">
+<h2 data-number="8.8" class="anchored" data-anchor-id="check-the-sql-before-you-trust-the-answer"><span class="header-section-number">8.8</span> Check the SQL before you trust the answer</h2>
+<p>A text-to-SQL answer is only as good as its query. So the first habit is simple: always look at the SQL. Our agent keeps every tool call in <code>result.tool_calls</code>, with the arguments the model sent and the result our code returned. Here is the query behind Dana’s “not paid yet” answer, and what the guard does with it.</p>
+<div id="1217aeb5" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>sql <span class="op">=</span> unpaid.tool_calls[<span class="dv">0</span>].arguments[<span class="st">"sql"</span>]</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(textwrap.fill(guard.check(sql), <span class="dv">96</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SELECT v.voucher_id, s.name AS supplier, v.invoice_no, v.due_date, v.total, v.status FROM
+voucher_header AS v JOIN supplier AS s ON s.supplier_id = v.supplier_id WHERE v.status &lt;&gt; 'paid'
+ORDER BY v.due_date, v.voucher_id LIMIT 200</code></pre>
+</div>
+</div>
+<p>The guard parsed the query, found one SELECT on two allowed tables, and added <code>LIMIT 200</code>. This is the exact statement that ran. The guard answers one question: is this query safe to run? It cannot answer the second question: is this the right query?</p>
+<p>For that, we compare the answer with a number we already trust. Part 1 gave us a fixed tool, <code>payables_open</code>, that lists open supplier invoices from book 2’s own code. The ledger gives a third number, the balance of Accounts Payable, account 2000.</p>
+<div id="744bc606" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.erp_tools <span class="im">import</span> erp_toolbox</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>box <span class="op">=</span> erp_toolbox(erp)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>sql_rows <span class="op">=</span> pd.DataFrame(unpaid.tool_calls[<span class="dv">0</span>].result[<span class="st">"rows"</span>])</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>tool_rows <span class="op">=</span> pd.DataFrame(box.call(<span class="st">"payables_open"</span>, {<span class="st">"as_of"</span>: <span class="st">"2026-01-31"</span>})[<span class="st">"rows"</span>])</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>ap <span class="op">=</span> box.call(<span class="st">"account_balance"</span>, {<span class="st">"account"</span>: <span class="st">"2000"</span>, <span class="st">"as_of"</span>: <span class="st">"2026-01-31"</span>})</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"text-to-SQL, not paid:  </span><span class="sc">{</span><span class="bu">len</span>(sql_rows)<span class="sc">}</span><span class="ss"> vouchers, </span><span class="sc">{</span>sql_rows<span class="sc">.</span>total<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"payables_open tool:     </span><span class="sc">{</span><span class="bu">len</span>(tool_rows)<span class="sc">}</span><span class="ss"> vouchers, </span><span class="sc">{</span>tool_rows<span class="sc">.</span>open_amount<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"ledger account 2000:               </span><span class="sc">{</span>ap[<span class="st">'balance'</span>]<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"only in the SQL answer:"</span>, <span class="bu">sorted</span>(<span class="bu">set</span>(sql_rows.voucher_id) <span class="op">-</span> <span class="bu">set</span>(tool_rows.voucher_id)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>text-to-SQL, not paid:  5 vouchers,   227,848.16
+payables_open tool:     3 vouchers,   117,270.00
+ledger account 2000:                 117,270.00
+only in the SQL answer: ['VCH-260002', 'VCH-260003']</code></pre>
+</div>
+</div>
+<p>The numbers do not agree, and the difference is the most useful thing in this chapter. The SQL answer has five vouchers. The tool and the ledger have three, and they agree with each other to the cent. The two extra vouchers are <code>VCH-260002</code> from Northfork and <code>VCH-260003</code> from Cascade. Both have the status <code>exception</code>. They failed the three-way match (book 2): one billed a price above the purchase order, the other billed goods that were not received. An exception voucher is not approved, so it is not posted to Accounts Payable yet.</p>
+<p>So which answer is right? Both, for different questions. “Not paid yet” includes the exceptions. “What do we owe in Accounts Payable” does not. Dana needs to know which one the answer shows, and only a cross-check showed the difference. The SQL was not wrong. It was missing a decision about status that a person must make.</p>
+<p>Three habits come out of this:</p>
+<ol type="1">
+<li><strong>Read the SQL.</strong> Look at the tables, the filters and the dates.</li>
+<li><strong>Run it through the guard.</strong> Safe is the minimum, not the goal.</li>
+<li><strong>Cross-check one number.</strong> Compare it with a fixed tool, a report or the ledger. If two numbers differ, find out why before you use either.</li>
+</ol>
+</section>
+<section id="one-question-two-dialects" class="level2" data-number="8.9">
+<h2 data-number="8.9" class="anchored" data-anchor-id="one-question-two-dialects"><span class="header-section-number">8.9</span> One question, two dialects</h2>
+<p>Our rules tell the model to write SQL that runs on SQLite and on Postgres. Here is why. Suppose a model wants invoices by month and writes the SQLite way, with <code>strftime</code>. The <code>sqlglot</code> library, which the guard uses to read SQL, can translate it to the Postgres dialect.</p>
+<div id="c5a69d43" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sqlglot</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>sqlite_sql <span class="op">=</span> <span class="st">"SELECT strftime('%Y-%m', invoice_date) AS month, COUNT(*) AS invoices FROM voucher_header GROUP BY 1"</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(sqlglot.transpile(sqlite_sql, read<span class="op">=</span><span class="st">"sqlite"</span>, write<span class="op">=</span><span class="st">"postgres"</span>)[<span class="dv">0</span>])</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>portable <span class="op">=</span> <span class="st">"SELECT SUBSTR(CAST(invoice_date AS TEXT), 1, 7) AS month, COUNT(*) AS invoices FROM voucher_header GROUP BY 1"</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(run_select(ro, portable, guard).to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SELECT TO_CHAR(CAST(invoice_date AS TIMESTAMP), 'YYYY-MM') AS month, COUNT(*) AS invoices FROM voucher_header GROUP BY 1
+  month  invoices
+2026-01         9</code></pre>
+</div>
+</div>
+<p>The same question needs <code>strftime</code> on SQLite and <code>TO_CHAR</code> on Postgres, and each fails on the other database. The portable version uses <code>SUBSTR</code> and <code>CAST</code>, which both know. A real project usually has one database: name its dialect in the rules, and test the examples on it.</p>
+</section>
+<section id="what-text-to-sql-gets-wrong" class="level2" data-number="8.10">
+<h2 data-number="8.10" class="anchored" data-anchor-id="what-text-to-sql-gets-wrong"><span class="header-section-number">8.10</span> What text-to-SQL gets wrong</h2>
+<p>Most wrong text-to-SQL answers are not errors. The query runs and returns rows. That is what makes them dangerous. Here are the mistakes that finance teams meet most, and what helps against each one.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Mistake</th>
+<th>Example at Pinecrest</th>
+<th>What helps</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Wrong join or wrong table</td>
+<td>Customer invoices answered from <code>voucher_header</code></td>
+<td>A rule that names the table for each kind of document; schema descriptions in plain words</td>
+</tr>
+<tr class="even">
+<td>Wrong date range</td>
+<td><code>invoice_date &lt; '2026-01-31'</code> drops 31 January</td>
+<td>The rule “BETWEEN, both days included”; examples that all use the same pattern</td>
+</tr>
+<tr class="odd">
+<td>Counting lines instead of documents</td>
+<td><code>COUNT(*)</code> on <code>invoice_line</code> reports lines as invoices</td>
+<td>The rule “count in header tables”; examples with <code>COUNT</code> on headers</td>
+</tr>
+<tr class="even">
+<td>Mixing debits and credits</td>
+<td><code>SUM(debit + credit)</code> on a revenue account doubles the activity</td>
+<td>A ledger example that shows <code>SUM(debit) - SUM(credit)</code>; for balances, a fixed tool (<a href="ch09-asking-the-ledger.html" class="quarto-xref"><span>Chapter 9</span></a>)</td>
+</tr>
+<tr class="odd">
+<td>Missing filter on status</td>
+<td>“Not paid” includes exception vouchers; December journal lines include the <code>CLOSE</code> entry</td>
+<td>Examples that show the status filter; a cross-check against a fixed tool</td>
+</tr>
+<tr class="even">
+<td>Inventing a column</td>
+<td><code>voucher_header.paid_date</code>, which does not exist</td>
+<td>The schema card and the rule “a column that is not listed does not exist”; the database returns an error, and the model can try again</td>
+</tr>
+<tr class="odd">
+<td>Wrong value copied from an example</td>
+<td>Account 6620 kept when the question asks about 6100</td>
+<td>Reading the SQL; question sets with known answers (chapter 26)</td>
+</tr>
+</tbody>
+</table>
+<p>The guard is missing from the right column. It stops unsafe queries, not wrong ones. Even the invented column is caught by the database, not by the guard. Meaning is checked by the cookbook, the rules, the schema card, and in the end by a person who compares the answer with a number they trust.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Many large ERPs ship with a reporting layer: views with friendly names that join the raw tables in the approved way, such as an “open payables” view that already applies the status rules. Text-to-SQL works much better on such views than on raw tables, because the hard decisions are already made. Teams that use text-to-SQL in production often keep a reviewed cookbook of a few hundred questions, and add a new pair every time someone finds a wrong answer.</p>
+</div>
+</div>
+</section>
+<section id="a-fixed-tool-or-text-to-sql" class="level2" data-number="8.11">
+<h2 data-number="8.11" class="anchored" data-anchor-id="a-fixed-tool-or-text-to-sql"><span class="header-section-number">8.11</span> A fixed tool or text-to-SQL?</h2>
+<p>Text-to-SQL does not replace the tools from Part 1. The two work best side by side.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Fixed tool</th>
+<th>Text-to-SQL</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Best for</td>
+<td>Frequent questions, money-critical numbers</td>
+<td>One-off questions, exploring</td>
+</tr>
+<tr class="even">
+<td>Examples at Pinecrest</td>
+<td>Cash balance, open payables, AR aging, trial balance</td>
+<td>Invoices per supplier, top products, credit used</td>
+</tr>
+<tr class="odd">
+<td>Who writes the logic</td>
+<td>A developer, once, with tests</td>
+<td>The model, every time it is asked</td>
+</tr>
+<tr class="even">
+<td>Status and sign rules</td>
+<td>Built in and tested</td>
+<td>Must come from rules and examples</td>
+</tr>
+<tr class="odd">
+<td>Speed and cost</td>
+<td>Fast, small output</td>
+<td>A longer prompt, and sometimes a retry</td>
+</tr>
+<tr class="even">
+<td>Risk of a wrong answer</td>
+<td>Low, once tested</td>
+<td>Higher, check the SQL</td>
+</tr>
+</tbody>
+</table>
+<p>A good pattern is to give the agent both: fixed tools for the questions the business depends on, and <code>run_sql</code> for the rest. When a text-to-SQL question comes up every week, turn its query into a fixed tool with a test, as in <a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a>. Closing numbers, payments and anything that goes to an auditor should come from fixed tools.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Trusting a query because it ran.</strong> A query that runs can still answer a different question. Read it, and cross-check one number.</li>
+<li><strong>Untested examples.</strong> A broken example teaches the model broken SQL. Run every example on the real database before it goes into a prompt.</li>
+<li><strong>No period in the answer.</strong> When the question has no dates, the answer must say which period it used.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="8.12">
+<h2 data-number="8.12" class="anchored" data-anchor-id="summary"><span class="header-section-number">8.12</span> Summary</h2>
+<ul>
+<li>Text-to-SQL lets a model turn a question into a SQL query. Our code checks the query with the SQL guard and runs it on a read-only database, and the model explains the rows.</li>
+<li>The system prompt has four parts: the job, the rules, the schema card and few-shot examples. The schema card is the largest part.</li>
+<li>Rules can encode business knowledge, such as which table holds which kind of invoice, not only SQL syntax.</li>
+<li>A cookbook is a set of tested question and SQL pairs. Every example must pass an execution check on the database the agent uses.</li>
+<li>The stand-in cannot write SQL. It copies the closest example and swaps in dates and ids, which shows how much few-shot examples carry. A real model writes new SQL, and can be right or wrong.</li>
+<li>A query that runs can still be wrong: wrong table, wrong dates, a missing status filter, or a value copied from an example.</li>
+<li>Always read the SQL in <code>result.tool_calls</code>, check it with the guard, and cross-check one number against a fixed tool or the ledger.</li>
+<li>Use fixed tools for frequent and money-critical questions, and text-to-SQL for one-off questions.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="8.13">
+<h2 data-number="8.13" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">8.13</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>Add an example.</strong> Write a cookbook pair for “Which sales orders are on credit hold?” (the status is <code>credit_hold</code> in <code>order_header</code>). Run it with <code>run_select</code>, add it to <code>COOKBOOK</code>, build a new agent and ask “Which sales orders are on credit hold?”. Then ask it in other words. Which wordings still find your example?</li>
+<li><strong>Fix the trap.</strong> Add a second customer example, “Which customer invoices are not paid yet?”, that selects from <code>invoice_header</code> where <code>balance_due &gt; 0</code>. Ask the question again. Does the agent now return customer invoices? Count the shared words to see why.</li>
+<li><strong>Break an example.</strong> Change one example’s SQL to read from a table that is not in the allow-list, or add <code>; DELETE FROM supplier</code> at the end. Ask its question and read the error the guard returns in the tool result.</li>
+<li><strong>Two dialects.</strong> Write “customer invoices by month” once with <code>strftime</code> for SQLite and once with <code>TO_CHAR</code> for Postgres. Then write one version that runs on both, and test it with <code>run_select</code>. If you have Postgres running, set <code>AGENT_DATABASE_URL</code> and run it there too.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="8.14">
+<h2 data-number="8.14" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">8.14</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Text-to-SQL</td>
+<td>A model turns a question into a SQL query; our code checks and runs it, and the model explains the rows</td>
+</tr>
+<tr class="even">
+<td>Schema card</td>
+<td>A short text description of the tables and columns, written for a model and built from the database</td>
+</tr>
+<tr class="odd">
+<td>Few-shot example</td>
+<td>A sample question with its correct answer, placed in the prompt so the model copies its style</td>
+</tr>
+<tr class="even">
+<td>Cookbook</td>
+<td>A collection of tested question and SQL pairs that cover a team’s common questions</td>
+</tr>
+<tr class="odd">
+<td>Dialect</td>
+<td>The version of SQL that one database understands, such as SQLite or PostgreSQL</td>
+</tr>
+<tr class="even">
+<td>Execution check</td>
+<td>Running a query to make sure it works and returns sensible rows before it is trusted or used as an example</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part2/ch07-read-only-access.html" class="pagination-link" aria-label="Read-only access to the ERP database">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part2/ch09-asking-the-ledger.html" class="pagination-link" aria-label="Asking the ledger">
+        <span class="nav-page-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

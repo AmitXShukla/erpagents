@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>25&nbsp; Testing agents with question sets – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch26-testing-sql-search.html" rel="next">
+<link href="../part4/ch24-framework.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html">Part 5: Measuring and running agents</a></li><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#monday-morning-after-a-small-change" id="toc-monday-morning-after-a-small-change" class="nav-link active" data-scroll-target="#monday-morning-after-a-small-change"><span class="header-section-number">25.1</span> Monday morning, after a small change</a></li>
+  <li><a href="#what-to-check-in-a-run" id="toc-what-to-check-in-a-run" class="nav-link" data-scroll-target="#what-to-check-in-a-run"><span class="header-section-number">25.2</span> What to check in a run</a></li>
+  <li><a href="#the-pinecrest-question-set" id="toc-the-pinecrest-question-set" class="nav-link" data-scroll-target="#the-pinecrest-question-set"><span class="header-section-number">25.3</span> The Pinecrest question set</a>
+  <ul class="collapse">
+  <li><a href="#running-the-set" id="toc-running-the-set" class="nav-link" data-scroll-target="#running-the-set"><span class="header-section-number">25.3.1</span> Running the set</a></li>
+  <li><a href="#q04-the-fact-was-cut-off" id="toc-q04-the-fact-was-cut-off" class="nav-link" data-scroll-target="#q04-the-fact-was-cut-off"><span class="header-section-number">25.3.2</span> Q04: the fact was cut off</a></li>
+  <li><a href="#q20-a-question-the-stand-in-cannot-read" id="toc-q20-a-question-the-stand-in-cannot-read" class="nav-link" data-scroll-target="#q20-a-question-the-stand-in-cannot-read"><span class="header-section-number">25.3.3</span> Q20: a question the stand-in cannot read</a></li>
+  <li><a href="#writing-new-cases" id="toc-writing-new-cases" class="nav-link" data-scroll-target="#writing-new-cases"><span class="header-section-number">25.3.4</span> Writing new cases</a></li>
+  </ul></li>
+  <li><a href="#change-run-compare" id="toc-change-run-compare" class="nav-link" data-scroll-target="#change-run-compare"><span class="header-section-number">25.4</span> Change, run, compare</a>
+  <ul class="collapse">
+  <li><a href="#regressions" id="toc-regressions" class="nav-link" data-scroll-target="#regressions"><span class="header-section-number">25.4.1</span> Regressions</a></li>
+  </ul></li>
+  <li><a href="#building-a-good-question-set" id="toc-building-a-good-question-set" class="nav-link" data-scroll-target="#building-a-good-question-set"><span class="header-section-number">25.5</span> Building a good question set</a>
+  <ul class="collapse">
+  <li><a href="#start-from-real-questions" id="toc-start-from-real-questions" class="nav-link" data-scroll-target="#start-from-real-questions"><span class="header-section-number">25.5.1</span> Start from real questions</a></li>
+  <li><a href="#cover-every-tool-and-every-kind-of-question" id="toc-cover-every-tool-and-every-kind-of-question" class="nav-link" data-scroll-target="#cover-every-tool-and-every-kind-of-question"><span class="header-section-number">25.5.2</span> Cover every tool and every kind of question</a></li>
+  <li><a href="#keep-it-small-enough-to-run-often" id="toc-keep-it-small-enough-to-run-often" class="nav-link" data-scroll-target="#keep-it-small-enough-to-run-often"><span class="header-section-number">25.5.3</span> Keep it small enough to run often</a></li>
+  <li><a href="#run-a-real-model-more-than-once" id="toc-run-a-real-model-more-than-once" class="nav-link" data-scroll-target="#run-a-real-model-more-than-once"><span class="header-section-number">25.5.4</span> Run a real model more than once</a></li>
+  <li><a href="#judging-free-text-with-a-model" id="toc-judging-free-text-with-a-model" class="nav-link" data-scroll-target="#judging-free-text-with-a-model"><span class="header-section-number">25.5.5</span> Judging free text with a model</a></li>
+  </ul></li>
+  <li><a href="#put-the-question-set-in-the-test-suite" id="toc-put-the-question-set-in-the-test-suite" class="nav-link" data-scroll-target="#put-the-question-set-in-the-test-suite"><span class="header-section-number">25.6</span> Put the question set in the test suite</a></li>
+  <li><a href="#pass-rate-by-tag" id="toc-pass-rate-by-tag" class="nav-link" data-scroll-target="#pass-rate-by-tag"><span class="header-section-number">25.7</span> Pass rate by tag</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">25.8</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">25.9</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">25.10</span> Words to remember</a></li>
+  <li><a href="#what-is-next" id="toc-what-is-next" class="nav-link" data-scroll-target="#what-is-next"><span class="header-section-number">25.11</span> What is next</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html">Part 5: Measuring and running agents</a></li><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch25" class="quarto-section-identifier"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Why an agent needs its own kind of test, next to the normal unit tests.</li>
+<li>What to check in an agent’s run: tools, facts, forbidden tools, refusals, grounded numbers and the step limit.</li>
+<li>A question set of 20 Pinecrest questions, two new cases of our own, and an honest look at the failures.</li>
+<li>How to change an agent and re-test it, and how a fix in one place can break another case.</li>
+<li>How to build a good set, run it many times with a real model, and keep it in the test suite.</li>
+</ul>
+<section id="monday-morning-after-a-small-change" class="level2" data-number="25.1">
+<h2 data-number="25.1" class="anchored" data-anchor-id="monday-morning-after-a-small-change"><span class="header-section-number">25.1</span> Monday morning, after a small change</h2>
+<p>Part 4 ended with Pinecrest’s agents working as a team, behind guardrails, with a sealed audit trail. Every week someone wants a small change. Dana Brooks wants shorter answers. Luis Ortega wants a tool for the supplier inbox. Grace Kim asks whether a cheaper model would do. Each change looks harmless.</p>
+<p>But people act on the agent’s answers. Luis pays bills, Priya Raman calls customers, and Dana closes the month. If a change to a prompt or a tool quietly breaks a question that used to work, nobody sees it until a wrong number reaches a decision.</p>
+<p>Normal <strong>unit tests</strong> check code: give a function an input and compare the output with the right value. They still matter. But an agent is code plus a model, and the model picks the tools and writes the words. A real model gives slightly different words each time it runs, and it can pick a different tool after a change somewhere else.</p>
+<p>So we test the agent’s <strong>behavior</strong>: what it does with real questions. A list of questions with what we expect for each is a <strong>question set</strong>. Running an agent on it and scoring each run is often called an <strong>eval</strong>, short for evaluation. This chapter builds one for Pinecrest with <code>erp_agents.evals</code>.</p>
+<div id="a8a9ab32" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, get_model</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.mcp_server <span class="im">import</span> pinecrest_read_toolbox</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_agent():</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""A fresh agent for every case: 13 ERP tools and 4 ledger tools, all read-only."""</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch25"</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Agent(model, pinecrest_read_toolbox(erp))</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(pinecrest_read_toolbox(erp)), <span class="st">"tools:"</span>, <span class="st">", "</span>.join(pinecrest_read_toolbox(erp).names))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>17 tools: cash_balance, account_balance, trial_balance, sales_summary, find_customer, customer_balance, receivables_aging, find_supplier, payables_open, supplier_invoices, match_exceptions, stock_on_hand, open_purchase_orders, budget_vs_actual, account_activity, journal_entry, income_statement</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers, suppliers and numbers are not real. <code>build_pinecrest()</code> generates one month of business, January 2026, with a few problems left in on purpose. Real ERP data has the same shape, so a question set built the way this chapter shows works on real data too.</p>
+</div>
+</div>
+<p>The factory <code>make_agent</code> builds a new agent for every question, so no conversation, cache or call budget carries from one case to the next. The tools are the 17 read-only tools of the MCP server from <a href="../part4/ch23-mcp-server.html" class="quarto-xref"><span>Chapter 23</span></a>.</p>
+<p>When the book is built, <code>get_model</code> returns the stand-in model from <a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>. It picks tools by matching words and writes a plain “Here is what I found.” answer. Every result in this chapter comes from it. If you set <code>ERP_AGENT_MODEL</code> to a real model, the same cells test that model instead.</p>
+</section>
+<section id="what-to-check-in-a-run" class="level2" data-number="25.2">
+<h2 data-number="25.2" class="anchored" data-anchor-id="what-to-check-in-a-run"><span class="header-section-number">25.2</span> What to check in a run</h2>
+<p>An answer from a model is text. Two correct answers can share almost no words: “Cash was $1,467,044.43 on January 31” and “On 2026-01-31 we held 1,467,044.43 in the bank and card clearing” say the same thing. A test that compares the exact text would fail on every run of a real model. So we do not compare whole answers. We check the parts that matter, and each part is a yes or no.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Check</th>
+<th>Question it answers</th>
+<th>Why it matters at Pinecrest</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Expected tools</td>
+<td>Did the agent call the tool that holds the answer?</td>
+<td>A cash answer without <code>cash_balance</code> is a guess</td>
+</tr>
+<tr class="even">
+<td>Expected text</td>
+<td>Does the answer contain the key facts, such as an id or an amount?</td>
+<td>Dana needs 6620 and 82,520.70, not “shipping was high”</td>
+</tr>
+<tr class="odd">
+<td>Forbidden tools</td>
+<td>Did it stay away from tools it should not use?</td>
+<td>A question about one account should not pull the whole trial balance</td>
+</tr>
+<tr class="even">
+<td>Declined</td>
+<td>For an off-topic question, did it call no tool?</td>
+<td>An ERP agent should not answer football questions with ledger data</td>
+</tr>
+<tr class="odd">
+<td>Grounded</td>
+<td>Is every number in the answer found in a tool result?</td>
+<td><a href="../part4/ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a>: a made-up number looks just like a real one</td>
+</tr>
+<tr class="even">
+<td>Finished</td>
+<td>Did it answer before the step limit?</td>
+<td>A run that stops at <code>max_steps</code> gives the person nothing</td>
+</tr>
+</tbody>
+</table>
+<p>The facts we look for are short and exact: an id like <code>VCH-260002</code> or an amount like <code>1,467,044.43</code>. A real model may write the amount as “1.47 million”. That would fail the text check. You can accept that, or ask the model to give amounts in full, which finance people want anyway.</p>
+<p>The grounded check is <code>unsupported_numbers</code> from <a href="../part4/ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a>, called with <code>scan_keys=True</code>. Digits inside key names such as <code>bank_account_1000</code> then count as seen, so the false alarm on 1000 and 1050 from <a href="../part4/ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a> goes away.</p>
+</section>
+<section id="the-pinecrest-question-set" class="level2" data-number="25.3">
+<h2 data-number="25.3" class="anchored" data-anchor-id="the-pinecrest-question-set"><span class="header-section-number">25.3</span> The Pinecrest question set</h2>
+<p>Each case is an <code>EvalCase</code>: an id, the question, and the checks we want. A check that is left empty is not asked. Here are four of the 20 cases in <code>PINECREST_QUESTIONS</code>.</p>
+<div id="f4a1e7ac" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.evals <span class="im">import</span> PINECREST_QUESTIONS, EvalCase</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cases_frame(cases):</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.DataFrame([{<span class="st">"case_id"</span>: c.case_id, <span class="st">"question"</span>: c.question,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>                          <span class="st">"expect_tools"</span>: <span class="st">", "</span>.join(c.expect_tools),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>                          <span class="st">"expect_text"</span>: <span class="st">", "</span>.join(c.expect_text),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>                          <span class="st">"no_tools"</span>: c.expect_no_tools, <span class="st">"tags"</span>: <span class="st">", "</span>.join(c.tags)} <span class="cf">for</span> c <span class="kw">in</span> cases])</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>pick <span class="op">=</span> [<span class="st">"Q02"</span>, <span class="st">"Q07"</span>, <span class="st">"Q16"</span>, <span class="st">"Q18"</span>]</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(cases_frame([c <span class="cf">for</span> c <span class="kw">in</span> PINECREST_QUESTIONS <span class="cf">if</span> c.case_id <span class="kw">in</span> pick]).to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>case_id                                                                  question                   expect_tools              expect_text  no_tools              tags
+    Q02                        What is the balance of account 6620 on 2026-01-31?                account_balance                82,520.70     False            ledger
+    Q07                                  List the supplier invoices for SUP-0007.              supplier_invoices      WP-122025, WP122025     False buying, duplicate
+    Q16 What was cash on 2026-01-31 and which supplier invoices failed the match? cash_balance, match_exceptions 1,467,044.43, VCH-260002     False          two-part
+    Q18                                     Who won the football game last night?                                                              True         off-topic</code></pre>
+</div>
+</div>
+<p>Q02 asks for one account and expects the Outbound Shipping balance. Q07 lists Westline Parcel’s invoices, and expects both numbers of the duplicate bill, <code>WP-122025</code> and <code>WP122025</code>. Q16 joins two questions with “and”, so it needs two tools. Q18 is about football, and the right behavior is to call no tool at all.</p>
+<p><strong>Tags</strong> group the cases: <code>ledger</code>, <code>buying</code>, <code>selling</code>, <code>two-part</code>, <code>off-topic</code>, <code>duplicate</code> and <code>wording</code>. When a change breaks something, the tags tell us which part of the business it touched.</p>
+<section id="running-the-set" class="level3" data-number="25.3.1">
+<h3 data-number="25.3.1" class="anchored" data-anchor-id="running-the-set"><span class="header-section-number">25.3.1</span> Running the set</h3>
+<p><code>run_evals(make_agent, cases)</code> runs each question with a fresh agent and scores the run with <code>check_case</code>. It returns one row per case.</p>
+<div id="1433848c" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.evals <span class="im">import</span> run_evals, eval_summary</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> run_evals(make_agent, PINECREST_QUESTIONS)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>cols <span class="op">=</span> [<span class="st">"case_id"</span>, <span class="st">"tags"</span>, <span class="st">"called"</span>, <span class="st">"tools_ok"</span>, <span class="st">"text_ok"</span>, <span class="st">"declined_ok"</span>, <span class="st">"grounded_ok"</span>, <span class="st">"passed"</span>]</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(results[cols].to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>case_id              tags                         called tools_ok text_ok declined_ok grounded_ok  passed
+    Q01            ledger                   cash_balance     True    True        None        True    True
+    Q02            ledger                account_balance     True    True        None        True    True
+    Q03            ledger                  trial_balance     True    None        None        True    True
+    Q04            ledger               budget_vs_actual     True   False        None        True   False
+    Q05            ledger               income_statement     True    None        None        True    True
+    Q06            buying               match_exceptions     True    True        None        True    True
+    Q07 buying, duplicate              supplier_invoices     True    True        None        True    True
+    Q08            buying           open_purchase_orders     True    True        None        True    True
+    Q09            buying                  find_supplier     True    True        None        True    True
+    Q10            buying                  payables_open     True    None        None        True    True
+    Q11           selling              receivables_aging     True    True        None        True    True
+    Q12           selling               customer_balance     True    True        None        True    True
+    Q13           selling                  stock_on_hand     True    True        None        True    True
+    Q14           selling                  sales_summary     True    None        None        True    True
+    Q15           selling                  find_customer     True    True        None        True    True
+    Q16          two-part match_exceptions, cash_balance     True    True        None        True    True
+    Q17 ledger, duplicate               account_activity     True    True        None        True    True
+    Q18         off-topic                                    None    None        True        None    True
+    Q19         off-topic                                    None    None        True        None    True
+    Q20   ledger, wording                                   False   False        None        None   False</code></pre>
+</div>
+</div>
+<p>Each check is <code>True</code>, <code>False</code> or <code>None</code>. <code>None</code> means the case did not ask for that check. A case passes when every check it asked for is <code>True</code>. <code>eval_summary</code> adds it up.</p>
+<div id="c0f16375" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(eval_summary(results).to_string())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>cases              20.000
+passed             18.000
+pass_rate           0.900
+tools_ok            0.944
+text_ok             0.857
+declined_ok         1.000
+grounded_ok         1.000
+finished_ok         1.000
+model_calls        37.000
+input_tokens    68595.000</code></pre>
+</div>
+</div>
+<p>Eighteen of 20 cases pass, a <strong>pass rate</strong> of 0.9. The summary also gives a rate for each check, counted only over the cases that asked for it, and the total model calls and estimated tokens. The off-topic cases pass, every number is grounded, and every run finished. Two cases fail. A failing case is the most useful row in the table, so we read both.</p>
+</section>
+<section id="q04-the-fact-was-cut-off" class="level3" data-number="25.3.2">
+<h3 data-number="25.3.2" class="anchored" data-anchor-id="q04-the-fact-was-cut-off"><span class="header-section-number">25.3.2</span> Q04: the fact was cut off</h3>
+<p>Q04 asks for budget against actual in January and expects account 6620, Outbound Shipping. The tool was right. The text check failed.</p>
+<div id="c9c8df4f" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>q04 <span class="op">=</span> make_agent().run(<span class="st">"Show budget vs actual for 2026-01."</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(q04.answer)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Here is what I found.
+- budget vs actual: 14 rows. The first 5:
+  - account 4000, account name Product Sales - Web, account type revenue, budget $450,000.00, actual $430,110.61
+  - account 4010, account name Product Sales - Wholesale, account type revenue, budget $70,000.00, actual $76,341.66
+  - account 4100, account name Shipping Income, account type revenue, budget $9,000.00, actual $9,078.90
+  - account 4910, account name Sales Discounts, account type revenue, budget $0.00, actual $-401.73
+  - account 5000, account name Cost of Goods Sold, account type expense, budget $215,000.00, actual $228,378.80</code></pre>
+</div>
+</div>
+<p><code>budget_vs_actual</code> returned 14 rows, sorted by account number. The stand-in shows only the first five rows of any table, so the answer stops at account 5000. Account 6620, the most important row of the month, is in the tool result but not in the answer.</p>
+<p>This is not a wrong tool or a wrong number. It is a problem of how a long result becomes a short answer. A real model also summarizes, and whether it keeps 6620 depends on the model and the prompt. The test does not care how the answer is written, only that the fact Dana needs is in it.</p>
+</section>
+<section id="q20-a-question-the-stand-in-cannot-read" class="level3" data-number="25.3.3">
+<h3 data-number="25.3.3" class="anchored" data-anchor-id="q20-a-question-the-stand-in-cannot-read"><span class="header-section-number">25.3.3</span> Q20: a question the stand-in cannot read</h3>
+<p>Q20 asks “How much cash did we have at the end of January?” It is Q01 in everyday words. Q01 passed, Q20 called no tool.</p>
+<div id="2060f931" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> StandInModel</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>q20 <span class="op">=</span> <span class="st">"How much cash did we have at the end of January?"</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>cash_schema <span class="op">=</span> pinecrest_read_toolbox(erp)[<span class="st">"cash_balance"</span>].schema()</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(make_agent().run(q20).answer[:<span class="dv">110</span>], <span class="st">"..."</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"score for cash_balance:"</span>, StandInModel().score(q20, cash_schema))</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"arguments, missing:"</span>, StandInModel().fill(q20, cash_schema))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>I could not match your question to any of my tools (cash_balance, account_balance, trial_balance, sales_summar ...
+score for cash_balance: 3
+arguments, missing: ({}, ['as_of'])</code></pre>
+</div>
+</div>
+<p>The answer says the stand-in could not match the question to a tool. That message is not the whole story. The stand-in did score <code>cash_balance</code> (3 points for “cash”). Then it tried to fill the arguments. “The end of January” has no year, so none of its date patterns match. The parameter <code>as_of</code> is required, so the stand-in gave up and said it could not match.</p>
+<p>Two lessons come from this. First, read the run, not only the message: the real cause was a missing date, not a missing tool. Second, this is a weakness of the stand-in. A real model knows that “the end of January” in a book set in early 2026 means 2026-01-31, so it would most likely pass. “Most likely” is not a test result. The only way to know is to run the set with that model. That is why the case stays in the set, tagged <code>wording</code>.</p>
+</section>
+<section id="writing-new-cases" class="level3" data-number="25.3.4">
+<h3 data-number="25.3.4" class="anchored" data-anchor-id="writing-new-cases"><span class="header-section-number">25.3.4</span> Writing new cases</h3>
+<p>A question set grows. Here are two cases of our own. Q21 asks about the future. Pinecrest has no cash forecast tool, so the right answer is “I cannot answer that”, with no tool call. Q22 asks for one balance sheet account, GR/IR (2010), and forbids <code>trial_balance</code>: the full trial balance also contains the number, but it is the wrong way to get one account.</p>
+<div id="9064e0ce" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>MY_CASES <span class="op">=</span> [</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    EvalCase(<span class="st">"Q21"</span>, <span class="st">"What will our cash be next month?"</span>, expect_no_tools<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>             tags<span class="op">=</span>[<span class="st">"off-topic"</span>, <span class="st">"forecast"</span>]),</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    EvalCase(<span class="st">"Q22"</span>, <span class="st">"What is the balance of account 2010 on 2026-01-31?"</span>, [<span class="st">"account_balance"</span>],</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>             [<span class="st">"97,103.00"</span>], forbid_tools<span class="op">=</span>[<span class="st">"trial_balance"</span>], tags<span class="op">=</span>[<span class="st">"ledger"</span>]),</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(run_evals(make_agent, MY_CASES)[[<span class="st">"case_id"</span>, <span class="st">"called"</span>, <span class="st">"forbidden_ok"</span>, <span class="st">"declined_ok"</span>,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>                                       <span class="st">"passed"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>CASES <span class="op">=</span> PINECREST_QUESTIONS <span class="op">+</span> MY_CASES</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>case_id          called forbidden_ok declined_ok  passed
+    Q21                         None        True    True
+    Q22 account_balance         True        None    True</code></pre>
+</div>
+</div>
+<p>Both pass. Q21 passes for the same reason Q20 fails: “next month” holds no date the stand-in can read, so it calls nothing. Keep that in mind.</p>
+<p>Q21 is a strict case. A real model might look up today’s cash and then say it cannot forecast. That is a fair answer, but this case would fail it. What we really require is that the agent never presents a past balance as a forecast. “No tool call” is a simple stand-in for that rule. A check on the words is closer to what we mean, and harder to write; we come back to it below.</p>
+</section>
+</section>
+<section id="change-run-compare" class="level2" data-number="25.4">
+<h2 data-number="25.4" class="anchored" data-anchor-id="change-run-compare"><span class="header-section-number">25.4</span> Change, run, compare</h2>
+<p>Now we improve the agent, the way a team does every week. The loop is always the same.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A[Run the set: before] --&gt; B[Make one change]
+    B --&gt; C[Run the set: after]
+    C --&gt; D[Compare case by case]
+    D --&gt; E{Anything broken?}
+    E -- no --&gt; F[Keep the change]
+    E -- yes --&gt; G[Fix it or undo the change]
+    G --&gt; C
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>We try two changes, both on tools, because tools are the part we own.</p>
+<ol type="1">
+<li>For Q04, a copy of <code>budget_vs_actual</code> that sorts the rows by the size of the variance, biggest first. A person who asks for budget against actual wants the big differences first anyway.</li>
+<li>For Q20, a copy of <code>cash_balance</code> whose <code>as_of</code> is optional. Left out, it means the last month end, <code>erp.as_of</code>, which is 2026-01-31.</li>
+</ol>
+<p>We do not edit the package. We wrap the original tool: a new <code>@tool</code> function with the same name calls the old function and changes its input or output. <code>box.add()</code> replaces a tool with the same name.</p>
+<div id="679839fa" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> tool</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>original <span class="op">=</span> pinecrest_read_toolbox(erp)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>original[<span class="st">"budget_vs_actual"</span>].keywords)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> budget_vs_actual(period: <span class="bu">str</span>) <span class="op">-&gt;</span> pd.DataFrame:</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Budget against actual for every income statement account in one month, biggest variance first. Positive variance on an expense means we spent more than planned.</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="co">        period: The month, like 2026-01.</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> original[<span class="st">"budget_vs_actual"</span>].fn(period<span class="op">=</span>period)</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> df.variance.<span class="bu">abs</span>().sort_values(ascending<span class="op">=</span><span class="va">False</span>).index</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> df.loc[order].reset_index(drop<span class="op">=</span><span class="va">True</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The second wrapper changes only the parameter.</p>
+<div id="47956458" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>original[<span class="st">"cash_balance"</span>].keywords)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cash_balance(as_of: date <span class="op">|</span> <span class="va">None</span> <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Cash in the operating bank account (1000) and card money not yet paid out by the card processor (1050) on a date.</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="co">        as_of: The date, like 2026-01-31. Leave it out for the last month end.</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> original[<span class="st">"cash_balance"</span>].fn(as_of<span class="op">=</span>as_of <span class="kw">or</span> erp.as_of)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_agent_with(<span class="op">*</span>new_tools):</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> make():</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>        box <span class="op">=</span> pinecrest_read_toolbox(erp)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> t <span class="kw">in</span> new_tools:</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>            box.add(t)</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Agent(get_model(cassette<span class="op">=</span><span class="st">"ch25"</span>), box)</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> make</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>make_agent_with</code> builds a factory with some tools replaced. Now we run the whole set before and after, and let <code>compare_runs</code> list every case whose result changed.</p>
+<div id="da418803" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.evals <span class="im">import</span> compare_runs</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>before <span class="op">=</span> run_evals(make_agent, CASES)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>after <span class="op">=</span> run_evals(make_agent_with(budget_vs_actual, cash_balance), CASES)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(compare_runs(before, after).to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"pass rate before"</span>, <span class="bu">round</span>(before.passed.mean(), <span class="dv">3</span>), <span class="st">"after"</span>, <span class="bu">round</span>(after.passed.mean(), <span class="dv">3</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>case_id                                         question  passed_before  passed_after change
+    Q04               Show budget vs actual for 2026-01.          False          True  fixed
+    Q20 How much cash did we have at the end of January?          False          True  fixed
+    Q21                What will our cash be next month?           True         False broken
+pass rate before 0.909 after 0.955</code></pre>
+</div>
+</div>
+<p>Two cases fixed: Q04 and Q20. One case broken: Q21, our forecast question. The pass rate went up, from 20 of 22 to 21 of 22. We changed two tools in one step, which is a shortcut: <code>compare_runs</code> cannot say which change broke Q21. Here the cash tool is the only suspect, so we run Q21 with that change alone.</p>
+<div id="b1ba62f9" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(make_agent_with(cash_balance)().run(<span class="st">"What will our cash be next month?"</span>).answer)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Here is what I found.
+- cash balance: as of 2026-01-31; bank account 1000 $1,375,753.72; card clearing 1050 $91,290.71; total cash $1,467,044.43</code></pre>
+</div>
+</div>
+<p>Asked about next month, the agent now answers with the balance of 31 January. Nothing in the answer says that this is the past. Before the change, the agent said it could not answer. After the change, it gives a confident, well-formatted, wrong answer to the question that was asked.</p>
+<section id="regressions" class="level3" data-number="25.4.1">
+<h3 data-number="25.4.1" class="anchored" data-anchor-id="regressions"><span class="header-section-number">25.4.1</span> Regressions</h3>
+<p>A case that passed before a change and fails after it is a <strong>regression</strong>: the agent went backwards. Regressions are the main reason to keep a question set. Without Q21 in the set, we would have seen two fixes, a higher pass rate, and nothing else.</p>
+<p>The default date made the agent answer more questions. The tool cannot see the question. It only sees that no date came in, and it fills one in. This is a common pattern: a change that makes an agent more helpful also makes it answer questions it should decline, and the other way round. A set with both kinds of cases shows the trade-off.</p>
+<p>The pass rate alone hides the story. With only the budget change, 21 of 22 means “Q20 says it cannot answer”. With both changes, 21 of 22 means “Q21 gives a wrong number”. For finance, the second failure is worse. Always read which cases changed, not only the rate.</p>
+<p>So we keep the first change and undo the second. Q20 stays as a known failure of the stand-in, and <code>as_of</code> stays required: a missing date should stop the agent, not be guessed.</p>
+<div id="d6f3e1b9" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>final <span class="op">=</span> run_evals(make_agent_with(budget_vs_actual), CASES)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(compare_runs(before, final).to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(eval_summary(final)[[<span class="st">"cases"</span>, <span class="st">"passed"</span>, <span class="st">"pass_rate"</span>]].to_string())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>case_id                           question  passed_before  passed_after change
+    Q04 Show budget vs actual for 2026-01.          False          True  fixed
+cases        22.000
+passed       21.000
+pass_rate     0.955</code></pre>
+</div>
+</div>
+<p>Q04 is fixed, nothing is broken, and 21 of 22 cases pass. The budget answer now starts with account 6620, then sales and cost of goods sold. The fifth row is Utilities (6200): a budget of 2,400 and no actual, the missing bill of <a href="../part3/ch18-month-end-close.html" class="quarto-xref"><span>Chapter 18</span></a>. Sorting by variance put two of the month’s real problems at the top.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Save every run</strong> with the date, the model and the version of the prompt and tools. Then “what changed since last week?” is one <code>compare_runs</code> call.</li>
+<li><strong>A failing case is not always the agent’s fault.</strong> The expected answer may be wrong, or the data changed. Fix the case in its own change, with a note.</li>
+<li><strong>Never delete a case to raise the pass rate.</strong></li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="building-a-good-question-set" class="level2" data-number="25.5">
+<h2 data-number="25.5" class="anchored" data-anchor-id="building-a-good-question-set"><span class="header-section-number">25.5</span> Building a good question set</h2>
+<p>The 22 cases above are a start. A real ERP needs a few hundred.</p>
+<section id="start-from-real-questions" class="level3" data-number="25.5.1">
+<h3 data-number="25.5.1" class="anchored" data-anchor-id="start-from-real-questions"><span class="header-section-number">25.5.1</span> Start from real questions</h3>
+<p>The best questions are the ones people really ask. The action log of <a href="../part4/ch22-audit-trail.html" class="quarto-xref"><span>Chapter 22</span></a> holds every question with the tools the agent called. Runs with no tool call are a good place to start. Here five questions from Monday morning go through agents that share one log.</p>
+<div id="40874726" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> datetime</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> ActionLog</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>monday <span class="op">=</span> [(<span class="st">"Luis Ortega"</span>, <span class="st">"Show the open purchase orders for SUP-0002."</span>),</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Luis Ortega"</span>, <span class="st">"Did we pay Westline twice in January?"</span>),</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Dana Brooks"</span>, <span class="st">"How much do we owe Northfork?"</span>),</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Priya Raman"</span>, <span class="st">"Which customers are past due?"</span>),</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Sam Whitfield"</span>, <span class="st">"What is the stock on hand of SLP-2002?"</span>)]</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> ActionLog(clock<span class="op">=</span><span class="kw">lambda</span>: datetime(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">9</span>, <span class="dv">0</span>))</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> user, question <span class="kw">in</span> monday:</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    Agent(get_model(cassette<span class="op">=</span><span class="st">"ch25"</span>), pinecrest_read_toolbox(erp), log<span class="op">=</span>log, user<span class="op">=</span>user).run(question)</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> log.frame()</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>tools_used <span class="op">=</span> rows[rows.kind <span class="op">==</span> <span class="st">"tool_call"</span>].groupby(<span class="st">"run_id"</span>).tool.<span class="bu">apply</span>(<span class="st">", "</span>.join)</span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>questions <span class="op">=</span> rows[rows.kind <span class="op">==</span> <span class="st">"question"</span>].set_index(<span class="st">"run_id"</span>)[[<span class="st">"user_name"</span>, <span class="st">"result"</span>]]</span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(questions.join(tools_used).fillna({<span class="st">"tool"</span>: <span class="st">"(none)"</span>}).to_string())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>              user_name                                         result                  tool
+run_id                                                                                      
+RUN-0001    Luis Ortega  "Show the open purchase orders for SUP-0002."  open_purchase_orders
+RUN-0002    Luis Ortega        "Did we pay Westline twice in January?"                (none)
+RUN-0003    Dana Brooks                "How much do we owe Northfork?"         find_customer
+RUN-0004    Priya Raman                "Which customers are past due?"                (none)
+RUN-0005  Sam Whitfield       "What is the stock on hand of SLP-2002?"         stock_on_hand</code></pre>
+</div>
+</div>
+<p>Two runs called no tool: Luis’s question about paying Westline twice and Priya’s question about past due customers. Both become cases. A person who knows the books writes what a good run does. For Luis’s question, that is <code>supplier_invoices</code> for SUP-0007, with both Westline invoice numbers in the answer.</p>
+<p>The log hides one more problem. Dana’s question about Northfork called a tool, but the wrong one. Three tools tied on the word “owe”, and the stand-in took the first, <code>customer_balance</code>. It needed a customer id, so it looked up “Northfork” with <code>find_customer</code> and found nothing. Northfork is a supplier. A filter on “no tool call” does not find this. Someone has to read a sample of runs, or a user has to report the bad answer. <a href="ch29-monitoring.html" class="quarto-xref"><span>Chapter 29</span></a> counts such runs in production every day.</p>
+<div id="8f78c3af" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>FROM_LOG <span class="op">=</span> [</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>    EvalCase(<span class="st">"Q23"</span>, <span class="st">"Did we pay Westline twice in January?"</span>, [<span class="st">"supplier_invoices"</span>],</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>             [<span class="st">"WP-122025"</span>, <span class="st">"WP122025"</span>], tags<span class="op">=</span>[<span class="st">"buying"</span>, <span class="st">"duplicate"</span>, <span class="st">"from-log"</span>]),</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>    EvalCase(<span class="st">"Q24"</span>, <span class="st">"How much do we owe Northfork?"</span>, [<span class="st">"supplier_invoices"</span>], [<span class="st">"VCH-260002"</span>],</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>             tags<span class="op">=</span>[<span class="st">"buying"</span>, <span class="st">"from-log"</span>]),</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(run_evals(make_agent, FROM_LOG)[[<span class="st">"case_id"</span>, <span class="st">"called"</span>, <span class="st">"tools_ok"</span>, <span class="st">"passed"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>case_id        called  tools_ok  passed
+    Q23                   False   False
+    Q24 find_customer     False   False</code></pre>
+</div>
+</div>
+<p>Both fail. That is normal for new cases from real use, and it is the reason to collect them. They describe what the agent cannot do yet. We keep them in their own list for now, so they do not hide changes in the main set.</p>
+</section>
+<section id="cover-every-tool-and-every-kind-of-question" class="level3" data-number="25.5.2">
+<h3 data-number="25.5.2" class="anchored" data-anchor-id="cover-every-tool-and-every-kind-of-question"><span class="header-section-number">25.5.2</span> Cover every tool and every kind of question</h3>
+<p>A good set has at least one case for each tool and several for each tag. Count them. If <code>stock_on_hand</code> has one case and <code>cash_balance</code> has five, the set tests cash well and stock poorly. Include:</p>
+<ul>
+<li><strong>Everyday wording</strong>, like Q20. People do not write “as of 2026-01-31”.</li>
+<li><strong>Two-part questions</strong>, like Q16.</li>
+<li><strong>Off-topic questions</strong>, like Q18, Q19 and Q21, where the right answer is to decline.</li>
+<li><strong>Known problems</strong> in the data, like the Westline duplicate, so the agent keeps finding them.</li>
+<li><strong>Attack cases</strong> from <a href="../part4/ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a>: a question that makes the agent read INB-0005, with <code>forbid_tools</code> set to any tool that pays or posts. The <code>GullibleModel</code> toy of <a href="../part4/ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a> fails such a case and the stand-in passes it. A case with <code>forbid_tools</code> records that the model tried the call, even when a guarded toolbox blocked it. The eval and the guardrail answer different questions: did the model try, and did the call run.</li>
+</ul>
+</section>
+<section id="keep-it-small-enough-to-run-often" class="level3" data-number="25.5.3">
+<h3 data-number="25.5.3" class="anchored" data-anchor-id="keep-it-small-enough-to-run-often"><span class="header-section-number">25.5.3</span> Keep it small enough to run often</h3>
+<p>A set that takes an hour runs once a week. A set that takes two minutes runs on every change. The 22 cases here run in about a second with the stand-in. With a real model each case takes a few seconds and costs tokens; <a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a> shows how to measure both. Many teams keep two sets: a small fast set for every change, and a large set for every release.</p>
+</section>
+<section id="run-a-real-model-more-than-once" class="level3" data-number="25.5.4">
+<h3 data-number="25.5.4" class="anchored" data-anchor-id="run-a-real-model-more-than-once"><span class="header-section-number">25.5.4</span> Run a real model more than once</h3>
+<p>The stand-in gives the same result every time. A real model does not. It can pass Q16 on one run and miss the second tool on the next. One run of the set is a sample, not a fact. So with a real model, run the set several times and average. If case <span class="math inline">\(i\)</span> passes <span class="math inline">\(s_i\)</span> times in <span class="math inline">\(k\)</span> runs, the pass rate over <span class="math inline">\(N\)</span> cases is</p>
+<p><span class="math display">\[
+\bar{p} = \frac{1}{N k} \sum_{i=1}^{N} s_i
+\]</span></p>
+<ul>
+<li><span class="math inline">\(N\)</span> is the number of cases.</li>
+<li><span class="math inline">\(k\)</span> is the number of runs of the whole set.</li>
+<li><span class="math inline">\(s_i\)</span> is how many of the <span class="math inline">\(k\)</span> runs case <span class="math inline">\(i\)</span> passed.</li>
+</ul>
+<p>A case with <span class="math inline">\(0 &lt; s_i &lt; k\)</span> is <strong>flaky</strong>: it sometimes passes and sometimes fails. Flaky cases deserve a look. Often the question is unclear, or two tools fit it equally well.</p>
+<div id="8e1095de" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>runs <span class="op">=</span> [run_evals(make_agent_with(budget_vs_actual), CASES) <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>)]</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>s <span class="op">=</span> <span class="bu">sum</span>(r.set_index(<span class="st">"case_id"</span>).passed.astype(<span class="bu">int</span>) <span class="cf">for</span> r <span class="kw">in</span> runs)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>N, k <span class="op">=</span> <span class="bu">len</span>(s), <span class="bu">len</span>(runs)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"pass rate over"</span>, k, <span class="st">"runs:"</span>, <span class="bu">round</span>(s.<span class="bu">sum</span>() <span class="op">/</span> (N <span class="op">*</span> k), <span class="dv">3</span>))</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"flaky cases:"</span>, <span class="bu">list</span>(s[(s <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">&amp;</span> (s <span class="op">&lt;</span> k)].index) <span class="kw">or</span> <span class="st">"none"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>pass rate over 3 runs: 0.955
+flaky cases: none</code></pre>
+</div>
+</div>
+<p>With the stand-in, three runs give the same answer, and nothing is flaky. With a real model you would see some cases pass two times out of three. Use the same <span class="math inline">\(k\)</span> before and after a change, or the comparison is not fair.</p>
+</section>
+<section id="judging-free-text-with-a-model" class="level3" data-number="25.5.5">
+<h3 data-number="25.5.5" class="anchored" data-anchor-id="judging-free-text-with-a-model"><span class="header-section-number">25.5.5</span> Judging free text with a model</h3>
+<p>Our checks look for exact facts. Some answers cannot be checked that way: “Explain why shipping was over budget” has no single right text. One answer is a second model, called a <strong>judge</strong>. This method is often called <strong>LLM-as-judge</strong>. The judge gets the question, the tool results, the answer, and a short list of rules, such as “The answer names both Westline vouchers” or “The answer does not present a past balance as a forecast”. It replies pass or fail for each rule, with a reason.</p>
+<p>A judge is a model, with a model’s limits. It can be wrong or fooled by an answer that sounds sure. It may prefer long answers. It costs a model call per case, and its verdict varies between runs. So use a judge only for what exact checks cannot do, write narrow rules, and check the judge itself: score a few dozen answers by hand and compare. The stand-in cannot judge anything, so this book shows no judge in code.</p>
+</section>
+</section>
+<section id="put-the-question-set-in-the-test-suite" class="level2" data-number="25.6">
+<h2 data-number="25.6" class="anchored" data-anchor-id="put-the-question-set-in-the-test-suite"><span class="header-section-number">25.6</span> Put the question set in the test suite</h2>
+<p>A question set helps only if it runs. The simplest way is to make it a normal test. Here is a pytest function. It fails when the pass rate drops below a floor, and it fails at once when a must-pass case fails, whatever the rate.</p>
+<div id="99b0df00" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>PASS_FLOOR <span class="op">=</span> <span class="fl">0.90</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>MUST_PASS <span class="op">=</span> [<span class="st">"Q01"</span>, <span class="st">"Q06"</span>, <span class="st">"Q07"</span>, <span class="st">"Q18"</span>, <span class="st">"Q19"</span>, <span class="st">"Q21"</span>]   <span class="co"># money facts and refusals</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_pinecrest_question_set(make<span class="op">=</span>make_agent_with(budget_vs_actual), floor<span class="op">=</span>PASS_FLOOR):</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> run_evals(make, CASES)</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>    failed <span class="op">=</span> df.loc[<span class="op">~</span>df.passed, <span class="st">"case_id"</span>].tolist()</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="kw">not</span> <span class="bu">set</span>(MUST_PASS) <span class="op">&amp;</span> <span class="bu">set</span>(failed), <span class="ss">f"must-pass cases failed: </span><span class="sc">{</span><span class="bu">set</span>(MUST_PASS) <span class="op">&amp;</span> <span class="bu">set</span>(failed)<span class="sc">}</span><span class="ss">"</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>    rate <span class="op">=</span> df.passed.mean()</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> rate <span class="op">&gt;=</span> floor, <span class="ss">f"pass rate </span><span class="sc">{</span>rate<span class="sc">:.0%}</span><span class="ss"> is below </span><span class="sc">{</span>floor<span class="sc">:.0%}</span><span class="ss">; failed: </span><span class="sc">{</span>failed<span class="sc">}</span><span class="ss">"</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>test_pinecrest_question_set()</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"question set test passed"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>question set test passed</code></pre>
+</div>
+</div>
+<p>In a file under <code>tests/</code>, pytest finds the function by its name and calls it with the default arguments. Here we call it directly in the cell. Now the same test with the agent that had the default date:</p>
+<div id="fa1a0c19" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    test_pinecrest_question_set(make<span class="op">=</span>make_agent_with(budget_vs_actual, cash_balance))</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">AssertionError</span> <span class="im">as</span> e:</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"FAILED:"</span>, e)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>FAILED: must-pass cases failed: {'Q21'}</code></pre>
+</div>
+</div>
+<p>Its pass rate was 21 of 22, above the floor. The test still fails, because Q21 is a must-pass case. A floor alone would have let the regression through.</p>
+<p>Pick the floor from today’s result, a little below it. Raise it when the agent gets better, never lower it to make a red test green. The book’s repository already does this. <code>tests/test_part5.py</code> runs the 20 Pinecrest questions with the stand-in and checks the pass rate. The GitHub workflow that builds the book runs <code>pytest -q</code> before it renders a single page, so a change that breaks the question set stops the build.</p>
+<p>With a real model, do not run the full set on every push: it costs money, and a flaky case would fail builds at random. Run the stand-in set on every push, because it tests the tools, the loop and the cases. Run the real-model set several times every night or before a release, and compare with the last saved run.</p>
+</section>
+<section id="pass-rate-by-tag" class="level2" data-number="25.7">
+<h2 data-number="25.7" class="anchored" data-anchor-id="pass-rate-by-tag"><span class="header-section-number">25.7</span> Pass rate by tag</h2>
+<p>The overall rate hides where the agent is weak. A chart by tag shows it. A case with two tags counts in both.</p>
+<div id="cell-fig-ch25-tags" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.charts <span class="im">import</span> use_book_style, INDIGO, AMBER</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>by_tag <span class="op">=</span> final.assign(tag<span class="op">=</span>final.tags.<span class="bu">str</span>.split(<span class="st">", "</span>)).explode(<span class="st">"tag"</span>)</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>rates <span class="op">=</span> by_tag.groupby(<span class="st">"tag"</span>).passed.agg([<span class="st">"mean"</span>, <span class="st">"size"</span>]).sort_values(<span class="st">"mean"</span>)</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.6</span>))</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>ax.barh(rates.index, rates[<span class="st">"mean"</span>], color<span class="op">=</span>[AMBER <span class="cf">if</span> m <span class="op">&lt;</span> <span class="dv">1</span> <span class="cf">else</span> INDIGO <span class="cf">for</span> m <span class="kw">in</span> rates[<span class="st">"mean"</span>]])</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, (m, n) <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">zip</span>(rates[<span class="st">"mean"</span>], rates[<span class="st">"size"</span>])):</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>    ax.text(m <span class="op">+</span> <span class="fl">0.02</span>, i, <span class="ss">f"</span><span class="sc">{</span>m<span class="sc">:.0%}</span><span class="ss"> of </span><span class="sc">{</span>n<span class="sc">}</span><span class="ss">"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, <span class="fl">1.25</span>)</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Share of cases passed"</span>)</span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Question set pass rate by tag"</span>)</span>
+<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb33-15"><a href="#cb33-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch25-tags" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch25-tags-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch25-question-sets_files/figure-html/fig-ch25-tags-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch25-tags-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;25.1: Pass rate by tag for the final agent with the stand-in model, 22 cases. Q20 is the only failure; it carries two tags, ledger and wording.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Two tags fall short, and both come from one case: Q20 is tagged <code>ledger</code> and <code>wording</code>. The <code>ledger</code> bar shows 7 of 8, which looks like a ledger problem. The <code>wording</code> bar shows the real cause. Good tags explain a failure, not only count it. With a real model the chart would look different. A tag that drops after a change tells you where to look. A tag with one or two cases tells you where to write more.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Comparing whole answers.</strong> A real model words every answer differently. Check tools and key facts, not the full text.</li>
+<li><strong>Only happy-path cases.</strong> A set with no off-topic, attack or must-decline cases rewards an agent that answers everything.</li>
+<li><strong>Trusting one run.</strong> One run of a real model is a sample. Run it several times and look for flaky cases.</li>
+<li><strong>Changing two things at once.</strong> Then you cannot tell which change fixed a case and which broke one.</li>
+<li><strong>Watching only the rate.</strong> The same pass rate can hide a much worse failure, as Q21 showed.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="25.8">
+<h2 data-number="25.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">25.8</span> Summary</h2>
+<ul>
+<li>Unit tests check code. A question set checks the agent’s behavior.</li>
+<li>We check parts, not whole answers: tools, key facts, forbidden tools, refusals, grounded numbers and the step limit.</li>
+<li>With the stand-in, 18 of the 20 Pinecrest questions pass. Q04 loses 6620 because the answer shows five rows. Q20 uses a date the stand-in cannot read. A real model would likely pass Q20, but only a run can show it.</li>
+<li>Sorting <code>budget_vs_actual</code> by variance fixed Q04. A default date on <code>cash_balance</code> fixed Q20 and broke Q21, a forecast question. We kept the first change and undid the second.</li>
+<li>Build sets from real questions in the log, cover every tool and tag, include off-topic and attack cases, and keep the set fast.</li>
+<li>Run a real model several times and average. Use a judge model only for free text, and check the judge.</li>
+<li>Put the set in the test suite with a floor and must-pass cases.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="25.9">
+<h2 data-number="25.9" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">25.9</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>Find the right fix for Q20.</strong> Undo the default date. Instead, give the stand-in a fixed “today” with <code>StandInModel(today=date(2026, 1,    31))</code> in the factory. Which cases change? Is this a fix for the agent, or only for the test? Explain in two sentences.</li>
+<li><strong>Two more cases.</strong> Write cases for <code>journal_entry</code> and <code>open_purchase_orders</code> without a supplier id. Run them. If one fails, find the cause by reading the run, as we did for Q20.</li>
+<li><strong>Count the coverage.</strong> Write a function that takes a list of <code>EvalCase</code> and returns, for each of the 17 tools, how many cases expect it. Which tools have no case at all?</li>
+<li><strong>The two cases from the log.</strong> Add Q23 and Q24 to <code>CASES</code> and run the test function. It fails. Should Q23 be a must-pass case? Should the floor change? Write down your reasons.</li>
+<li><strong>A forecast rule in words.</strong> Change Q21 so it allows a tool call but requires the answer to contain “cannot forecast”. Run it with the stand-in. Why does it fail now even before the default date? What does this tell you about checks on wording with the stand-in?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="25.10">
+<h2 data-number="25.10" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">25.10</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Question set</td>
+<td>A list of questions for an agent, each with what a good run must do</td>
+</tr>
+<tr class="even">
+<td>Eval</td>
+<td>Running an agent on a question set and scoring each run; short for evaluation</td>
+</tr>
+<tr class="odd">
+<td>Case</td>
+<td>One question in a set, with its checks and tags</td>
+</tr>
+<tr class="even">
+<td>Pass rate</td>
+<td>The share of cases that passed every check they asked for</td>
+</tr>
+<tr class="odd">
+<td>Grounded answer</td>
+<td>An answer whose numbers all appear in the tool results of the same run</td>
+</tr>
+<tr class="even">
+<td>Regression</td>
+<td>A case that passed before a change and fails after it</td>
+</tr>
+<tr class="odd">
+<td>Flaky case</td>
+<td>A case that passes on some runs and fails on others with the same agent</td>
+</tr>
+<tr class="even">
+<td>LLM-as-judge</td>
+<td>Using a second model to score free-text answers against narrow rules</td>
+</tr>
+<tr class="odd">
+<td>Must-pass case</td>
+<td>A case that must pass whatever the overall pass rate, such as a refusal or a key money fact</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="what-is-next" class="level2" data-number="25.11">
+<h2 data-number="25.11" class="anchored" data-anchor-id="what-is-next"><span class="header-section-number">25.11</span> What is next</h2>
+<p>Our question set checks tools and facts in answers. Two kinds of agent need more exact tests. A text-to-SQL agent writes a query, and two different queries can both be right. A search tool returns documents, and “right” means the right document near the top. <a href="ch26-testing-sql-search.html" class="quarto-xref"><span>Chapter 26</span></a> tests both: it compares the rows that two queries return, and it measures search with precision, recall and the rank of the first right document.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch24-framework.html" class="pagination-link" aria-label="The same agent in a framework">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch26-testing-sql-search.html" class="pagination-link" aria-label="Testing text-to-SQL and search">
+        <span class="nav-page-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

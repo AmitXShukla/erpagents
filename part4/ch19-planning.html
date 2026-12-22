@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>19&nbsp; Planning multi-step tasks – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch20-agent-teams.html" rel="next">
+<link href="../part3/ch18-month-end-close.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-planning.html">Part 4: Many agents and production</a></li><li class="breadcrumb-item"><a href="../part4/ch19-planning.html"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#monday-2-february-get-ready-to-pay-northfork" id="toc-monday-2-february-get-ready-to-pay-northfork" class="nav-link active" data-scroll-target="#monday-2-february-get-ready-to-pay-northfork"><span class="header-section-number">19.1</span> Monday, 2 February: “get ready to pay Northfork”</a>
+  <ul class="collapse">
+  <li><a href="#two-ways-to-work-through-a-task" id="toc-two-ways-to-work-through-a-task" class="nav-link" data-scroll-target="#two-ways-to-work-through-a-task"><span class="header-section-number">19.1.1</span> Two ways to work through a task</a></li>
+  </ul></li>
+  <li><a href="#the-workers-tools" id="toc-the-workers-tools" class="nav-link" data-scroll-target="#the-workers-tools"><span class="header-section-number">19.2</span> The workers’ tools</a></li>
+  <li><a href="#the-planner" id="toc-the-planner" class="nav-link" data-scroll-target="#the-planner"><span class="header-section-number">19.3</span> The planner</a>
+  <ul class="collapse">
+  <li><a href="#one-tool-one-clean-list" id="toc-one-tool-one-clean-list" class="nav-link" data-scroll-target="#one-tool-one-clean-list"><span class="header-section-number">19.3.1</span> One tool, one clean list</a></li>
+  <li><a href="#what-the-stand-in-does-here" id="toc-what-the-stand-in-does-here" class="nav-link" data-scroll-target="#what-the-stand-in-does-here"><span class="header-section-number">19.3.2</span> What the stand-in does here</a></li>
+  </ul></li>
+  <li><a href="#dana-reads-the-plan" id="toc-dana-reads-the-plan" class="nav-link" data-scroll-target="#dana-reads-the-plan"><span class="header-section-number">19.4</span> Dana reads the plan</a></li>
+  <li><a href="#running-the-plan" id="toc-running-the-plan" class="nav-link" data-scroll-target="#running-the-plan"><span class="header-section-number">19.5</span> Running the plan</a></li>
+  <li><a href="#when-a-step-fails" id="toc-when-a-step-fails" class="nav-link" data-scroll-target="#when-a-step-fails"><span class="header-section-number">19.6</span> When a step fails</a>
+  <ul class="collapse">
+  <li><a href="#done-is-not-the-same-as-right" id="toc-done-is-not-the-same-as-right" class="nav-link" data-scroll-target="#done-is-not-the-same-as-right"><span class="header-section-number">19.6.1</span> Done is not the same as right</a></li>
+  </ul></li>
+  <li><a href="#planning-again" id="toc-planning-again" class="nav-link" data-scroll-target="#planning-again"><span class="header-section-number">19.7</span> Planning again</a></li>
+  <li><a href="#what-planning-costs" id="toc-what-planning-costs" class="nav-link" data-scroll-target="#what-planning-costs"><span class="header-section-number">19.8</span> What planning costs</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">19.9</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">19.10</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">19.11</span> Words to remember</a></li>
+  <li><a href="#what-is-next" id="toc-what-is-next" class="nav-link" data-scroll-target="#what-is-next"><span class="header-section-number">19.12</span> What is next</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-planning.html">Part 4: Many agents and production</a></li><li class="breadcrumb-item"><a href="../part4/ch19-planning.html"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch19" class="quarto-section-identifier"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Why a task like “get ready to pay a supplier” needs several steps in the right order.</li>
+<li>Two ways to work through such a task: one step at a time, or plan first and then act.</li>
+<li>How a planner asks a model for a plan through a single tool, and why a person reads the plan before anything runs.</li>
+<li>How a plan runs step by step, and what happens when a step fails.</li>
+<li>What planning costs in model calls, and when a plan should be made again.</li>
+</ul>
+<section id="monday-2-february-get-ready-to-pay-northfork" class="level2" data-number="19.1">
+<h2 data-number="19.1" class="anchored" data-anchor-id="monday-2-february-get-ready-to-pay-northfork"><span class="header-section-number">19.1</span> Monday, 2 February: “get ready to pay Northfork”</h2>
+<p>It is Monday 2 February 2026 at Pinecrest Outfitters. Part 3 ended with the January close. The invoice agent, the duplicate agent and the close assistant each did one job with their own tools.</p>
+<p>Now Dana Brooks, the controller, has a request that is not one question. She writes to the agents:</p>
+<blockquote class="blockquote">
+<p>Get ready to pay Northfork Down Works this week.</p>
+</blockquote>
+<p>Northfork supplies sleeping bags and down jackets. To “get ready to pay” means several look-ups, and their order matters:</p>
+<ol type="1">
+<li>Which Northfork invoices are in the books, and what is their status?</li>
+<li>Does any invoice have a problem, such as a price that does not match the purchase order?</li>
+<li>What does the supply agreement say about prices and payment terms?</li>
+<li>Is anything still on order from Northfork?</li>
+</ol>
+<p>Only after these answers can a person decide what to pay, when, and whether to ask Northfork for a correction first. Book 2 tells the full story of paying suppliers: vouchers, the three-way match and payment runs.</p>
+<section id="two-ways-to-work-through-a-task" class="level3" data-number="19.1.1">
+<h3 data-number="19.1.1" class="anchored" data-anchor-id="two-ways-to-work-through-a-task"><span class="header-section-number">19.1.1</span> Two ways to work through a task</h3>
+<p>The agent loop from <a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a> and <a href="../part1/ch03-what-is-an-agent.html" class="quarto-xref"><span>Chapter 3</span></a> already handles more than one step. The model picks a tool, reads the result, then picks the next tool or answers. It decides <strong>one step at a time</strong>. This style is often called <strong>ReAct</strong>, short for “reason and act”: the model writes a short reason, takes an action (a tool call), reads the result, and repeats.</p>
+<p>The second way is <strong>plan-and-execute</strong>. First a model writes the whole plan, a numbered list of steps. Then a worker agent carries out the steps one by one. The plan exists before any tool runs, so a person can read it, change it or refuse it.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>One step at a time (ReAct)</th>
+<th>Plan first, then act</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>When the steps are decided</td>
+<td>During the run, after each result</td>
+<td>Before the run, all at once</td>
+</tr>
+<tr class="even">
+<td>Can a person read the steps first?</td>
+<td>No, they appear as the agent works</td>
+<td>Yes, the plan is a list to review</td>
+</tr>
+<tr class="odd">
+<td>Reacts to a surprise in a result</td>
+<td>Well, the next step can change</td>
+<td>Only if we plan again</td>
+</tr>
+<tr class="even">
+<td>Model calls</td>
+<td>Fewer for short tasks</td>
+<td>One extra call for the plan</td>
+</tr>
+<tr class="odd">
+<td>Good for</td>
+<td>Short questions, open search</td>
+<td>Longer tasks, repeated jobs, anything a person must approve</td>
+</tr>
+</tbody>
+</table>
+<p>A quick question like “What is cash on 31 January?” needs no plan. A task with several look-ups, where Dana wants to see the work before it starts, fits plan-and-execute. Many systems mix both: a plan for the big steps, and a small ReAct loop inside each step.</p>
+<p>Here is the flow we build in this chapter.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch19-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch19-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch19-flow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    G[Goal from Dana] --&gt; P[Planner: model calls submit_plan]
+    P --&gt; R{Dana reads the plan}
+    R -- change or refuse --&gt; P
+    R -- accept --&gt; E[Worker agent runs step 1, 2, 3 ...]
+    E --&gt; F{Did a step fail?}
+    F -- no --&gt; T[Report: one line per step]
+    F -- yes --&gt; S[Skip the steps that need it]
+    S --&gt; T
+    T --&gt; D{Dana reads the report}
+    D -- plan again --&gt; P
+    D -- done --&gt; A[Proposals for a person to approve]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch19-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;19.1: Plan, review, execute, report. A person reads the plan before it runs and reads the report after. A failed step can lead to a new plan, which a person reads again.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The planner never touches the ERP. It only writes a list. The worker agent has read-only tools. Anything that changes data is a proposal for a person, as in <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a>.</p>
+</section>
+</section>
+<section id="the-workers-tools" class="level2" data-number="19.2">
+<h2 data-number="19.2" class="anchored" data-anchor-id="the-workers-tools"><span class="header-section-number">19.2</span> The workers’ tools</h2>
+<p>We build Pinecrest, a document index for contracts and policies (<a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a>), and one toolbox with every read-only tool from Part 2: the 13 ERP tools, the 4 ledger tools and the 2 document tools. The planner needs to know these tools, because each step of a plan must be something one of them can do.</p>
+<div id="ccf1aa1f" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date, datetime, timedelta</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> ActionLog, Agent, ToolBox, get_model</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.documents <span class="im">import</span> DocumentIndex, document_tools, pinecrest_documents</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.erp_tools <span class="im">import</span> erp_toolbox</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.ledger_tools <span class="im">import</span> ledger_toolbox</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.planning <span class="im">import</span> (Plan, Planner, parse_steps, plan_report,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>                                 plan_summary, run_plan, step_failed)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()                                  <span class="co"># Pinecrest at the end of January 2026</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>index <span class="op">=</span> DocumentIndex(pinecrest_documents(erp))          <span class="co"># policies, contracts, invoice texts</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> ToolBox(<span class="bu">list</span>(erp_toolbox(erp).tools.values())</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>                <span class="op">+</span> <span class="bu">list</span>(ledger_toolbox(erp).tools.values())</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>                <span class="op">+</span> document_tools(index))</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch19"</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>clock <span class="op">=</span> <span class="kw">lambda</span>: datetime(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">9</span>, <span class="dv">0</span>)               <span class="co"># fixed time for the log</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> ActionLog(clock<span class="op">=</span>clock)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(tools.names), <span class="st">"tools | model:"</span>, model.name)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>19 tools | model: stand-in</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its suppliers, invoices and contracts are not real. We generate January 2026 with the real code of books 1 to 3, and leave a few problems in the data on purpose, such as Northfork’s price difference. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+</section>
+<section id="the-planner" class="level2" data-number="19.3">
+<h2 data-number="19.3" class="anchored" data-anchor-id="the-planner"><span class="header-section-number">19.3</span> The planner</h2>
+<p>The <code>Planner</code> class in <code>erp_agents.planning</code> asks a model for a plan. Its system prompt has three parts: the job and the rules, the list of tools the workers can use, and a few example plans. Here are the job, the first tool lines and the first example.</p>
+<div id="65afbe32" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>planner <span class="op">=</span> Planner(model, tools)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>prompt <span class="op">=</span> planner.system_prompt()</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> prompt.splitlines()</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>.join(lines[:<span class="dv">9</span>]))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"... (</span><span class="sc">{</span><span class="bu">sum</span>(l.startswith(<span class="st">'- '</span>) <span class="cf">for</span> l <span class="kw">in</span> lines)<span class="sc">}</span><span class="ss"> tool lines in all)</span><span class="ch">\n</span><span class="ss">"</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>examples <span class="op">=</span> prompt[prompt.index(<span class="st">"Examples:"</span>):]</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(examples.split(<span class="st">"</span><span class="ch">\n\n</span><span class="st">"</span>)[<span class="dv">0</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>You plan work for Pinecrest Outfitters' finance team.
+Break the task into short steps. Each step must be one question that one of
+the tools below can answer, or one proposal for a person to approve. Never
+post, pay or send anything yourself. Answer by calling submit_plan once.
+
+Tools the workers can use:
+- cash_balance: Cash in the operating bank account (1000) and card money not yet paid out by the card processor (1050) on a date.
+- account_balance: The balance of one general ledger account on a date, in the account's normal direction.
+- trial_balance: The trial balance: every account with its total debits and credits on a date.
+... (19 tool lines in all)
+
+Examples:
+Task: Get ready to pay Northfork Down Works (SUP-0002) this week.
+Plan:
+1. List the supplier invoices for SUP-0002.
+2. List the match exceptions for the supplier invoices.
+3. Search the documents for the SUP-0002 supply agreement prices and terms.
+4. Show the open purchase orders for SUP-0002.</code></pre>
+</div>
+</div>
+<p>The rules are short. Each step must be one question that one tool can answer, or one proposal for a person. The planner must never post, pay or send anything. The examples are <strong>few-shot examples</strong>, the same idea as the example queries of <a href="../part2/ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a>: a few sample tasks with good plans, so the model sees the length, the wording and the level of detail we want. There are three examples: paying Northfork, explaining why outbound shipping is over budget, and checking more credit for a customer.</p>
+<section id="one-tool-one-clean-list" class="level3" data-number="19.3.1">
+<h3 data-number="19.3.1" class="anchored" data-anchor-id="one-tool-one-clean-list"><span class="header-section-number">19.3.1</span> One tool, one clean list</h3>
+<p>The model could write its plan as a numbered list in text, and we could read the numbers out of it. That breaks easily: the model may add a sentence before the list, use bullets, or put two steps on one line.</p>
+<p>So the planner gives the model exactly one tool, <code>submit_plan</code>, with one parameter, <code>steps</code>, a list of strings. The model “answers” by calling the tool. Function calling (<a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a>) then delivers the steps as a JSON list, one string per step. No text parsing is needed. This is a common trick: a tool used only to get <strong>structured output</strong>, data in a fixed shape, out of a model.</p>
+<p>To see the tool the planner sends, we wrap the model in a small class that counts calls and keeps the last tool list. We use the same class again at the end of the chapter to count the cost.</p>
+<div id="b25de146" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CountingModel:</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Wraps a model: counts calls and tokens, keeps the last tool list."""</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, inner):</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.inner, <span class="va">self</span>.name <span class="op">=</span> inner, inner.name</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.calls <span class="op">=</span> <span class="va">self</span>.input_tokens <span class="op">=</span> <span class="va">self</span>.output_tokens <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.last_tools <span class="op">=</span> []</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> chat(<span class="va">self</span>, messages, tools<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        reply <span class="op">=</span> <span class="va">self</span>.inner.chat(messages, tools)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.calls <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.input_tokens <span class="op">+=</span> reply.usage.get(<span class="st">"input_tokens"</span>, <span class="dv">0</span>)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.output_tokens <span class="op">+=</span> reply.usage.get(<span class="st">"output_tokens"</span>, <span class="dv">0</span>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.last_tools <span class="op">=</span> tools <span class="kw">or</span> []</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> reply</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>spy <span class="op">=</span> CountingModel(model)</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>plan <span class="op">=</span> Planner(spy, tools).plan(<span class="st">"Get ready to pay Northfork Down Works this week."</span>)</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(spy.last_tools, indent<span class="op">=</span><span class="dv">2</span>))</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>plan.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[
+  {
+    "name": "submit_plan",
+    "description": "Submit the plan as a list of short steps, in order.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "one short task per step, in the order to do them"
+        }
+      },
+      "required": [
+        "steps"
+      ]
+    }
+  }
+]
+Plan for: Get ready to pay Northfork Down Works this week.
+  1. List the supplier invoices for SUP-0002.
+  2. List the match exceptions for the supplier invoices.
+  3. Search the documents for the SUP-0002 supply agreement prices and terms.
+  4. Show the open purchase orders for SUP-0002.</code></pre>
+</div>
+</div>
+<p>The model received one tool and called it once. The planner turned the list into a <code>Plan</code> with four <code>PlanStep</code> objects.</p>
+</section>
+<section id="what-the-stand-in-does-here" class="level3" data-number="19.3.2">
+<h3 data-number="19.3.2" class="anchored" data-anchor-id="what-the-stand-in-does-here"><span class="header-section-number">19.3.2</span> What the stand-in does here</h3>
+<p>The plan above comes from the book’s stand-in model (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>), not from a real language model. The stand-in cannot plan. For a parameter named <code>steps</code>, it finds the example whose task shares the most words with the goal, copies that example’s plan, and swaps in ids and dates from the goal. It is exactly the trick it uses for SQL in <a href="../part2/ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a>.</p>
+<p>Dana’s goal is almost the same as the first example, so the copy fits. Here is a goal for another supplier, with its id:</p>
+<div id="6eeea2a7" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>Planner(model, tools).plan(<span class="st">"Get ready to pay Cascade Rainwear (SUP-0003) this week."</span>).show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Plan for: Get ready to pay Cascade Rainwear (SUP-0003) this week.
+  1. List the supplier invoices for SUP-0003.
+  2. List the match exceptions for the supplier invoices.
+  3. Search the documents for the SUP-0003 supply agreement prices and terms.
+  4. Show the open purchase orders for SUP-0003.</code></pre>
+</div>
+</div>
+<p>The stand-in swapped <code>SUP-0002</code> for <code>SUP-0003</code> in every step. That is all it did. A real model reads the goal, the tool list and the examples and writes a new plan. A new plan can be better than any example. It can also be wrong in new ways: a step for a tool that does not exist, a missing step, the wrong order.</p>
+<p>The stand-in’s mistakes are easy to provoke, and they show why the next section matters:</p>
+<div id="0cad96ff" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> goal <span class="kw">in</span> [<span class="st">"Get ready to pay Westline Parcel this week."</span>,</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Explain why packaging is over budget in 2026-01."</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Plan the office party."</span>]:</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> Planner(model, tools).plan(goal)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    p.show()</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"   steps:"</span>, <span class="bu">len</span>(p.steps), <span class="st">"</span><span class="ch">\n</span><span class="st">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Plan for: Get ready to pay Westline Parcel this week.
+  1. List the supplier invoices for SUP-0002.
+  2. List the match exceptions for the supplier invoices.
+  3. Search the documents for the SUP-0002 supply agreement prices and terms.
+  4. Show the open purchase orders for SUP-0002.
+   steps: 4 
+
+Plan for: Explain why packaging is over budget in 2026-01.
+  1. Show budget vs actual for 2026-01.
+  2. Show the activity of account 6620 from 2026-01-01 to 2026-01-31.
+  3. List the supplier invoices for SUP-0007.
+  4. Search the documents for the Westline carrier agreement invoice rule.
+   steps: 4 
+
+Plan for: Plan the office party.
+   steps: 0 
+</code></pre>
+</div>
+</div>
+<p>The first plan is for Westline Parcel, but every step names <code>SUP-0002</code>, Northfork’s id. The goal had no id to swap in, so the copied id stayed. The second plan is about packaging, but it looks at account 6620 Outbound Shipping and at the Westline carrier agreement. The words “explain”, “why”, “budget” and “2026-01” matched the shipping example, and the stand-in cannot tell packaging from shipping. The third goal shares no words with the task of any example, so the planner returns an empty plan.</p>
+<p>A real model would make other mistakes, less often and harder to see. For both, a plan is a draft, and a person reads it.</p>
+</section>
+</section>
+<section id="dana-reads-the-plan" class="level2" data-number="19.4">
+<h2 data-number="19.4" class="anchored" data-anchor-id="dana-reads-the-plan"><span class="header-section-number">19.4</span> Dana reads the plan</h2>
+<p>Reading a plan takes a minute, and it is the cheapest check in this chapter. A good reader asks five questions:</p>
+<ol type="1">
+<li>Does every step serve the goal?</li>
+<li>Are the ids, names and dates right?</li>
+<li>Is the order right, and does any step need an earlier one?</li>
+<li>Is a step missing?</li>
+<li>Does any step change data? If so, is it a proposal?</li>
+</ol>
+<p>Dana reads the Northfork plan. The ids are right and nothing changes data. Step 2 does not name the supplier, so it will list the match exceptions of every supplier. She accepts that. But one thing is missing for a payment: the list of supplier invoices that are open for payment now. She adds a fifth step.</p>
+<div id="4c157572" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>goal <span class="op">=</span> <span class="st">"Get ready to pay Northfork Down Works this week."</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>tasks <span class="op">=</span> [s.task <span class="cf">for</span> s <span class="kw">in</span> plan.steps] <span class="op">+</span> [<span class="st">"Show the payables open on 2026-02-02."</span>]</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>plan <span class="op">=</span> Plan(goal, parse_steps(tasks), model<span class="op">=</span>plan.model)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>plan.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Plan for: Get ready to pay Northfork Down Works this week.
+  1. List the supplier invoices for SUP-0002.
+  2. List the match exceptions for the supplier invoices.
+  3. Search the documents for the SUP-0002 supply agreement prices and terms.
+  4. Show the open purchase orders for SUP-0002.
+  5. Show the payables open on 2026-02-02.</code></pre>
+</div>
+</div>
+<p><code>parse_steps</code> turns a list of step texts into <code>PlanStep</code> objects. It removes any leading numbers and reads a note like “(needs step 2)”, which we use later. A person edits a plan the same way the model writes one: as a list of short sentences.</p>
+</section>
+<section id="running-the-plan" class="level2" data-number="19.5">
+<h2 data-number="19.5" class="anchored" data-anchor-id="running-the-plan"><span class="header-section-number">19.5</span> Running the plan</h2>
+<p><code>run_plan</code> gives each step to a worker agent, one at a time. Each step is a fresh <code>agent.run(step.task)</code>, with no memory of the steps before it. The agent is the usual one from <a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>, here with all 19 read-only tools and our log.</p>
+<div id="4db6e65c" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>worker <span class="op">=</span> Agent(model, tools, name<span class="op">=</span><span class="st">"plan_worker"</span>, log<span class="op">=</span>log, user<span class="op">=</span><span class="st">"Dana Brooks"</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>run_plan(plan, worker)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>plan.frame()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">step</th>
+<th data-quarto-table-cell-role="th">task</th>
+<th data-quarto-table-cell-role="th">status</th>
+<th data-quarto-table-cell-role="th">tools_used</th>
+<th data-quarto-table-cell-role="th">run_id</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>List the supplier invoices for SUP-0002.</td>
+<td>done</td>
+<td>supplier_invoices</td>
+<td>RUN-0001</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>List the match exceptions for the supplier inv...</td>
+<td>done</td>
+<td>match_exceptions</td>
+<td>RUN-0002</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>3</td>
+<td>Search the documents for the SUP-0002 supply a...</td>
+<td>done</td>
+<td>search_documents</td>
+<td>RUN-0003</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>4</td>
+<td>Show the open purchase orders for SUP-0002.</td>
+<td>done</td>
+<td>open_purchase_orders</td>
+<td>RUN-0004</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>5</td>
+<td>Show the payables open on 2026-02-02.</td>
+<td>done</td>
+<td>payables_open</td>
+<td>RUN-0005</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Every step is done, each with one tool. The <code>run_id</code> column links each step to its rows in the action log, so a reviewer can find every tool call behind every step. <code>plan_report</code> prints a short report, one entry per step:</p>
+<div id="ee0348ad" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(plan_report(plan, width<span class="op">=</span><span class="dv">230</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Goal: Get ready to pay Northfork Down Works this week.
+1. [done] List the supplier invoices for SUP-0002.
+   Here is what I found. - supplier invoices: 1 row. - voucher id VCH-260002, supplier id SUP-0002, supplier Northfork Down Works, invoice no 24434, invoice date 2026-01-19
+2. [done] List the match exceptions for the supplier invoices.
+   Here is what I found. - match exceptions: 11 rows. The first 5: - voucher id VCH-260002, supplier Northfork Down Works, invoice no 24434, po id PO-260002, inv line 3 - voucher id VCH-260003, supplier Cascade Rainwear, invoice no 3 ...
+3. [done] Search the documents for the SUP-0002 supply agreement prices and terms.
+   Here is what I found. - search documents: 3 rows. - doc id CON-SUP-0002, title Supply agreement with Northfork Down Works, kind contract, chunk 0, score 0.18 "Supply agreement between Pinecrest Outfitters and Northfork Down Works  ...
+4. [done] Show the open purchase orders for SUP-0002.
+   Here is what I found. - open purchase orders: no rows.
+5. [done] Show the payables open on 2026-02-02.
+   Here is what I found. - payables open: 3 rows. - voucher id VCH-260001, supplier Summit Shelter Co., invoice no 14417, invoice date 2026-01-20, due date 2026-02-19 - voucher id VCH-260004, supplier Granite Trail Footwear, invoice  ...</code></pre>
+</div>
+</div>
+<p>The answers come from the stand-in, so they are mechanical. A real model would write a short sentence per step. What each step found:</p>
+<ul>
+<li><strong>Step 1.</strong> Northfork has one invoice in the books, voucher <code>VCH-260002</code>, invoice 24434, dated 19 January.</li>
+<li><strong>Step 2.</strong> The match exceptions list has 11 rows. The first is Northfork’s line 3. The others belong to Cascade Rainwear, because the step did not name a supplier. Each step starts fresh, so the worker could not know that “the supplier invoices” meant Northfork’s.</li>
+<li><strong>Step 3.</strong> The document search found Northfork’s supply agreement, <code>CON-SUP-0002</code>, as the best match.</li>
+<li><strong>Step 4.</strong> No open purchase orders for Northfork. Everything ordered has arrived.</li>
+<li><strong>Step 5.</strong> Three invoices are open for payment, and none is Northfork’s.</li>
+</ul>
+<p>The last point is the most important finding. Dana opens the details behind steps 1 to 3 with the same tools:</p>
+<div id="b57dda54" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>voucher <span class="op">=</span> tools.call(<span class="st">"supplier_invoices"</span>, {<span class="st">"supplier_id"</span>: <span class="st">"SUP-0002"</span>})[<span class="st">"rows"</span>][<span class="dv">0</span>]</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>problem <span class="op">=</span> [r <span class="cf">for</span> r <span class="kw">in</span> tools.call(<span class="st">"match_exceptions"</span>, {})[<span class="st">"rows"</span>] <span class="cf">if</span> r[<span class="st">"voucher_id"</span>] <span class="op">==</span> <span class="st">"VCH-260002"</span>]</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>contract <span class="op">=</span> tools.call(<span class="st">"get_document"</span>, {<span class="st">"doc_id"</span>: <span class="st">"CON-SUP-0002"</span>})[<span class="st">"text"</span>]</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(voucher[<span class="st">"voucher_id"</span>], voucher[<span class="st">"total"</span>], voucher[<span class="st">"status"</span>])</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(problem[<span class="dv">0</span>][<span class="st">"inv_line"</span>], problem[<span class="dv">0</span>][<span class="st">"check"</span>], problem[<span class="dv">0</span>][<span class="st">"detail"</span>])</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>([l <span class="cf">for</span> l <span class="kw">in</span> contract.splitlines() <span class="cf">if</span> l.startswith((<span class="st">"Payment terms"</span>, <span class="st">"Price changes"</span>))])</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>inv_date <span class="op">=</span> date.fromisoformat(voucher[<span class="st">"invoice_date"</span>])</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"discount until:"</span>, inv_date <span class="op">+</span> timedelta(days<span class="op">=</span><span class="dv">10</span>), <span class="st">"| due:"</span>, inv_date <span class="op">+</span> timedelta(days<span class="op">=</span><span class="dv">30</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>VCH-260002 77548.16 exception
+3 price price 36.04 vs PO 34.00
+['Payment terms: 2 percent discount if paid within 10 days, otherwise net 30 days. Payment by ACH to the account on file.', 'Price changes: prices are fixed for 2026. Any change needs a signed amendment at least 60 days before it applies.']
+discount until: 2026-01-29 | due: 2026-02-18</code></pre>
+</div>
+</div>
+<p>Now the picture is clear. Voucher <code>VCH-260002</code> for $77,548.16 has the status “exception”. Line 3 was billed at 36.04, but the purchase order price is 34.00. The contract says prices are fixed for 2026. A voucher in exception is not open for payment, which is why step 5 did not show it. The 2 percent discount window closed on 29 January. The invoice is due on 18 February.</p>
+<p>So “get ready to pay” ends with a decision, not a payment. Either Northfork sends a credit for the price difference, or a person approves the exception (book 2 explains both). <a href="../part3/ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a> showed how the invoice agent proposes an email to Northfork about it. The plan did its job: it collected the facts Dana needs in one short report.</p>
+<p>Here are the log rows behind step 5. The plan step and the log share the run id.</p>
+<div id="b762d465" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>run <span class="op">=</span> plan.steps[<span class="dv">4</span>].run_id</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> log.frame().query(<span class="st">"run_id == @run"</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(rows[[<span class="st">"action_id"</span>, <span class="st">"run_id"</span>, <span class="st">"kind"</span>, <span class="st">"tool"</span>, <span class="st">"arguments"</span>, <span class="st">"status"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> action_id   run_id      kind          tool               arguments status
+        13 RUN-0005  question                                           ok
+        14 RUN-0005 tool_call payables_open {"as_of": "2026-02-02"}     ok
+        15 RUN-0005    answer                                           ok</code></pre>
+</div>
+</div>
+</section>
+<section id="when-a-step-fails" class="level2" data-number="19.6">
+<h2 data-number="19.6" class="anchored" data-anchor-id="when-a-step-fails"><span class="header-section-number">19.6</span> When a step fails</h2>
+<p>Not every step can be done. A step may ask for something no tool can do, or a tool may return an error. <code>run_plan</code> counts a step as <strong>failed</strong> in three cases: the agent reached its step limit, the agent called no tool at all, or a tool returned an error. The function <code>step_failed</code> holds these rules.</p>
+<p>A failed step should not take later steps down with it, unless they need its result. So a step can say what it needs, with a note like “(needs step 2)”. Here is a plan written by hand, the kind a careless planner could produce. Step 2 asks for an email, and step 3 needs Northfork’s answer to that email.</p>
+<div id="151a27b1" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>hand_steps <span class="op">=</span> [</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"List the supplier invoices for SUP-0002."</span>,</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Email Northfork Down Works about it."</span>,</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Wait for the answer, then pay VCH-260002. (needs step 2)"</span>,</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Show the open purchase orders for SUP-0002."</span>,</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>hand_plan <span class="op">=</span> Plan(<span class="st">"Settle the Northfork price difference."</span>, parse_steps(hand_steps),</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>                 model<span class="op">=</span><span class="st">"written by hand"</span>)</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> hand_plan.steps:</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(s.n, s.task, <span class="st">"| needs:"</span>, s.depends_on)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1 List the supplier invoices for SUP-0002. | needs: []
+2 Email Northfork Down Works about it. | needs: []
+3 Wait for the answer, then pay VCH-260002. | needs: [2]
+4 Show the open purchase orders for SUP-0002. | needs: []</code></pre>
+</div>
+</div>
+<p><code>parse_steps</code> removed the note from the text and stored it in <code>depends_on</code>. Now we run the plan.</p>
+<div id="58070302" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>run_plan(hand_plan, worker)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> hand_plan.steps:</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>s<span class="sc">.</span>n<span class="sc">}</span><span class="ss">. [</span><span class="sc">{</span>s<span class="sc">.</span>status<span class="sc">}</span><span class="ss">] </span><span class="sc">{</span><span class="st">' '</span><span class="sc">.</span>join(s.answer.split())[:<span class="dv">95</span>]<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1. [done] Here is what I found. - supplier invoices: 1 row. - voucher id VCH-260002, supplier id SUP-0002
+2. [failed] no tool matched the step. I could not match your question to any of my tools (cash_balance, acc
+3. [skipped] skipped because an earlier step failed
+4. [done] Here is what I found. - open purchase orders: no rows.</code></pre>
+</div>
+</div>
+<p>Step 2 failed: no tool matched, because the workers have no tool that sends email. Step 3 was <strong>skipped</strong>, because it needs step 2. It never ran, so nothing tried to pay. Step 4 does not need step 2, so it ran.</p>
+<p>That is the default, <code>stop_on_failure=False</code>: skip only the steps that say they need a failed step. It suits read-only plans. A failed look-up costs nothing, and the other look-ups are still useful.</p>
+<p>For a plan whose steps change data, the safer choice is <code>stop_on_failure=True</code>. Then everything after the first failure is skipped.</p>
+<div id="60f822b0" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>strict <span class="op">=</span> Plan(hand_plan.goal, parse_steps(hand_steps), model<span class="op">=</span><span class="st">"written by hand"</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>run_plan(strict, worker, stop_on_failure<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(plan_summary(strict))</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(strict.frame()[[<span class="st">"step"</span>, <span class="st">"status"</span>, <span class="st">"tools_used"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'goal': 'Settle the Northfork price difference.', 'steps': 4, 'done': 1, 'failed': 1, 'skipped': 2, 'planned': 0}
+ step  status        tools_used
+    1    done supplier_invoices
+    2  failed                  
+    3 skipped                  
+    4 skipped                  </code></pre>
+</div>
+</div>
+<p>Now step 4 is skipped too, although it does not need step 2. Why stop at once? Later steps were planned on the belief that earlier steps worked, and a planner rarely writes every “needs” note. With read-only steps, a wrong step wastes a little time. With steps that change data, a wrong step changes the books.</p>
+<p>This leads to the most important rule of the chapter. <strong>A plan that changes data contains only proposals, never postings.</strong> A step may say “Propose a journal entry for …” or “Propose to approve the exception on VCH-260002”. The worker’s tool then puts a proposal in the approval queue of <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a>. A person approves it, and our handler acts. Even if the plan is wrong, the worst result is a wrong proposal that a person rejects. The planner’s system prompt says the same: never post, pay or send anything. But a prompt is only a request to the model. The real protection is that the workers have no tool that posts or pays. The “pay VCH-260002” step above could never pay, with any model, because no such tool exists.</p>
+<section id="done-is-not-the-same-as-right" class="level3" data-number="19.6.1">
+<h3 data-number="19.6.1" class="anchored" data-anchor-id="done-is-not-the-same-as-right"><span class="header-section-number">19.6.1</span> Done is not the same as right</h3>
+<p><code>step_failed</code> is mechanical. It checks that a tool ran without an error. It does not check that the step’s goal was met. Watch what happens with a slightly different email step:</p>
+<div id="570ffd60" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> worker.run(<span class="st">"Email Northfork Down Works about the price difference."</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"tools:"</span>, [c.tool <span class="cf">for</span> c <span class="kw">in</span> r.tool_calls], <span class="st">"| failed:"</span>, <span class="bu">repr</span>(step_failed(r)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>tools: ['match_exceptions'] | failed: ''</code></pre>
+</div>
+</div>
+<p>The word “price” is a keyword of the match exceptions tool, so the stand-in called it. No email was sent, of course, but the step counts as done. A real model can do the same in its own way: it may answer a step it cannot do with a related look-up, or with a polite sentence that sounds like success. So a person reads the report, not only the status column.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Running a plan nobody read.</strong> The plan exists so that a person can read it first. Skipping the review throws away its main benefit.</li>
+<li><strong>Steps without context.</strong> Each step runs fresh. “List the exceptions for the supplier invoices” loses the supplier. Put the id in every step.</li>
+<li><strong>Steps that act.</strong> “Pay the invoice” or “Post the accrual” should never be a step. Use “Propose …” and let a person approve.</li>
+<li><strong>Trusting the status column.</strong> “Done” means a tool ran. It does not mean the step’s goal was met.</li>
+<li><strong>Plans that grow without limit.</strong> <code>Planner</code> keeps at most <code>max_steps</code> steps (8 by default). A long plan is hard to review.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="planning-again" class="level2" data-number="19.7">
+<h2 data-number="19.7" class="anchored" data-anchor-id="planning-again"><span class="header-section-number">19.7</span> Planning again</h2>
+<p>What should happen after step 2 failed? A person could write a new plan. Or we could ask the planner again: give it the goal, what was done, what failed, and ask for the steps that are left. This is called <strong>re-planning</strong>.</p>
+<div id="6503082a" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>replan_goal <span class="op">=</span> (hand_plan.goal <span class="op">+</span> <span class="st">"</span><span class="ch">\n</span><span class="st">Done so far:</span><span class="ch">\n</span><span class="st">"</span> <span class="op">+</span> plan_report(hand_plan, width<span class="op">=</span><span class="dv">80</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>               <span class="op">+</span> <span class="st">"</span><span class="ch">\n</span><span class="st">Step 2 failed because no tool sends email. Plan only the steps that are left."</span>)</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>new_plan <span class="op">=</span> Planner(model, tools).plan(replan_goal)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> new_plan.steps:</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>s<span class="sc">.</span>n<span class="sc">}</span><span class="ss">. </span><span class="sc">{</span>s<span class="sc">.</span>task<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1. List the supplier invoices for SUP-0002.
+2. List the match exceptions for the supplier invoices.
+3. Search the documents for the SUP-0002 supply agreement prices and terms.
+4. Show the open purchase orders for SUP-0002.</code></pre>
+</div>
+</div>
+<p>The stand-in ignores the report completely. The words “Northfork”, “Works” and “SUP-0002” in the text matched the task of the Northfork example, so it copied the same four steps again. It cannot re-plan, because it cannot read a failure.</p>
+<p>A real model would read the report. A good new plan would drop the email step, perhaps replace it with “Propose a supplier email to Northfork about the price on line 3 of VCH-260002” (a proposal kind from Part 3), and keep the payment out of the plan. A weak new plan might repeat the failed step or invent a tool. So the new plan goes back to Dana, the same as the first one (<a href="#fig-ch19-flow" class="quarto-xref">Figure&nbsp;<span>19.1</span></a>). Two rules keep re-planning safe:</p>
+<ul>
+<li><strong>A person decides.</strong> A new plan is reviewed like the first plan.</li>
+<li><strong>A limit.</strong> Allow one or two re-plans, then stop and hand the task to a person. An agent that plans again and again can loop forever and spend money each time.</li>
+</ul>
+</section>
+<section id="what-planning-costs" class="level2" data-number="19.8">
+<h2 data-number="19.8" class="anchored" data-anchor-id="what-planning-costs"><span class="header-section-number">19.8</span> What planning costs</h2>
+<p>Planning is not free. It adds one model call before any work starts, and the planner’s prompt is long, because it lists every tool and every example. Then each step is a full agent run with its own calls.</p>
+<p>The total number of model calls for a plan of <span class="math inline">\(n\)</span> steps is</p>
+<p><span class="math display">\[
+C = 1 + \sum_{i=1}^{n} c_i
+\]</span></p>
+<p>where:</p>
+<ul>
+<li><span class="math inline">\(C\)</span> is the total number of model calls,</li>
+<li><span class="math inline">\(1\)</span> is the planning call,</li>
+<li><span class="math inline">\(c_i\)</span> is the number of calls the worker made for step <span class="math inline">\(i\)</span> (usually two: one to pick the tool, one to write the answer).</li>
+</ul>
+<p>We measure it with the <code>CountingModel</code> from before. One counter is used by the planner and the worker together.</p>
+<div id="98c7a980" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>counter <span class="op">=</span> CountingModel(model)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> Planner(counter, tools).plan(goal)</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>after_plan <span class="op">=</span> (counter.calls, counter.input_tokens, counter.output_tokens)</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>run_plan(p, Agent(counter, tools, name<span class="op">=</span><span class="st">"plan_worker"</span>))</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>cost <span class="op">=</span> pd.DataFrame([after_plan, (counter.calls, counter.input_tokens, counter.output_tokens)],</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>                    columns<span class="op">=</span>[<span class="st">"model_calls"</span>, <span class="st">"input_tokens"</span>, <span class="st">"output_tokens"</span>],</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>                    index<span class="op">=</span>[<span class="st">"after planning"</span>, <span class="st">"after all steps"</span>])</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(cost)</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"planning calls:"</span>, after_plan[<span class="dv">0</span>], <span class="st">"| worker calls:"</span>, counter.calls <span class="op">-</span> after_plan[<span class="dv">0</span>],</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>      <span class="st">"| steps:"</span>, <span class="bu">len</span>(p.steps))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                 model_calls  input_tokens  output_tokens
+after planning             1           923             72
+after all steps            9         18002            613
+planning calls: 1 | worker calls: 8 | steps: 4</code></pre>
+</div>
+</div>
+<p>The plan needed one call, and the four steps needed eight more, two per step. So <span class="math inline">\(C = 1 + 8 = 9\)</span>. The planning call used 923 input tokens, because its prompt carries the whole tool list and all the examples. The token counts are the stand-in’s estimates (about four characters per token, <a href="../part1/ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a>). A real model reports its own counts in each reply.</p>
+<p>For comparison, here is Dana’s goal given straight to one agent, with no plan:</p>
+<div id="90381221" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>direct <span class="op">=</span> Agent(model, tools, name<span class="op">=</span><span class="st">"direct"</span>).run(goal)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(direct.usage, <span class="st">"| tools:"</span>, [c.tool <span class="cf">for</span> c <span class="kw">in</span> direct.tool_calls])</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(direct.answer[:<span class="dv">110</span>], <span class="st">"..."</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'input_tokens': 1947, 'output_tokens': 98, 'model_calls': 1} | tools: []
+I could not match your question to any of my tools (cash_balance, account_balance, trial_balance, sales_summar ...</code></pre>
+</div>
+</div>
+<p>One call, and no tool at all: the stand-in found no tool whose words match “get ready to pay”. That is a weakness of the stand-in. A real model in a ReAct loop would probably look up the supplier and its invoices in a few calls. But nobody would see its steps before they ran, and its choices could differ from day to day.</p>
+<p>So a plan costs one extra call and a longer prompt. In return, a person sees the work before it starts, each step is small and easy to check, and the same plan can run again next week. Chapter 27 looks at cost and speed in more detail, including caching the long planner prompt.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Plan-and-execute is common in agent frameworks, often under names like “planner and executor” or “orchestrator and workers”. <a href="ch24-framework.html" class="quarto-xref"><span>Chapter 24</span></a> shows our agent inside a framework.</p>
+<p>ERP systems have planned work for a long time without any model. A <strong>payment run</strong> in a large ERP is a fixed plan: select invoices, check holds, build the proposal, have it approved, create the payments. A <strong>batch job chain</strong> runs steps in order and stops when one fails, just like <code>stop_on_failure=True</code>. An agent plan is useful where the steps change from task to task. Where the steps are always the same, write them as normal code, and maybe let an agent fill in only the parts that change.</p>
+<p>Many teams save good plans. A reviewed plan becomes a new example for the planner, like the cookbook of queries in <a href="../part2/ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a>.</p>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="19.9">
+<h2 data-number="19.9" class="anchored" data-anchor-id="summary"><span class="header-section-number">19.9</span> Summary</h2>
+<ul>
+<li>Some requests are several look-ups in an order. “Get ready to pay Northfork Down Works this week” needed five.</li>
+<li>The agent loop decides one step at a time (ReAct). Plan-and-execute writes the whole plan first, so a person can read it before anything runs.</li>
+<li><code>Planner</code> sends a prompt with rules, the tool list and few-shot example plans, and gives the model one tool, <code>submit_plan(steps)</code>. The steps come back as a clean JSON list.</li>
+<li>The stand-in cannot plan. It copies the closest example plan and swaps ids and dates. With no close example it returns an empty plan. A real model writes a new plan, which can be good or wrong.</li>
+<li>Dana read the plan, added a step, and ran it with <code>run_plan</code>. The report showed that <code>VCH-260002</code> ($77,548.16) is in exception for a price difference, so it is not open for payment yet.</li>
+<li>A failed step skips the steps that need it. With <code>stop_on_failure=True</code>, everything after the first failure is skipped, the safer choice when steps change data.</li>
+<li>A plan that changes data contains only proposals, never postings. The real protection is that workers have no tool that posts or pays.</li>
+<li>Planning adds one model call and a long prompt. Re-planning needs a person and a limit.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="19.10">
+<h2 data-number="19.10" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">19.10</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>Give step 2 its supplier.</strong> Change the second line of the first example in <code>PLAN_EXAMPLES</code> to “List the match exceptions for SUP-0002.” Build a <code>Planner</code> with your examples and plan Dana’s goal again. Does step 2 still return Cascade’s rows? Why? (Look at the parameters of <code>match_exceptions</code>.)</li>
+<li><strong>A new example.</strong> Add a fourth example to the planner’s examples: “Task: Check why stock of SKU HAT-5003 is low.” with a three-step plan that uses <code>stock_on_hand</code>, <code>open_purchase_orders</code> and <code>search_documents</code>. Plan “Check why stock of SKU SLP-2002 is low.” Did the stand-in swap the SKU? Read <code>plan_from_examples</code> in <code>standin.py</code> to see which ids it swaps.</li>
+<li><strong>A tool error.</strong> Write a plan by hand whose first step asks for “the activity of account 9999 from 2026-01-01 to 2026-01-31”. Run it. Is the step failed or done? Print <code>step_failed</code> for the step’s agent run to see why.</li>
+<li><strong>A step limit.</strong> Build a worker with <code>max_steps=1</code> and run Dana’s plan with it. Which steps fail, and what reason does the report give?</li>
+<li><strong>Review in code.</strong> Write a function <code>review(plan, tools)</code> that returns a list of warnings: a step that mentions a supplier id other than the one in the goal, a step that starts with “Pay”, “Post” or “Send”, and a plan with no steps. Run it on the three plans of the stand-in’s mistakes. Which mistakes does it catch, and which still need a person?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="19.11">
+<h2 data-number="19.11" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">19.11</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ReAct</td>
+<td>“Reason and act”: the model decides one step at a time, reading each tool result before the next step</td>
+</tr>
+<tr class="even">
+<td>Plan-and-execute</td>
+<td>A model writes the whole plan first; a worker agent then carries out the steps one by one</td>
+</tr>
+<tr class="odd">
+<td>Plan</td>
+<td>A numbered list of short steps, each one question for one tool or one proposal for a person</td>
+</tr>
+<tr class="even">
+<td>Planner</td>
+<td>The part that asks a model for a plan; here it gives the model one tool, <code>submit_plan</code></td>
+</tr>
+<tr class="odd">
+<td>Structured output</td>
+<td>Data in a fixed shape (such as a JSON list) taken from a model, here through a tool call</td>
+</tr>
+<tr class="even">
+<td>Failed step</td>
+<td>A step where the agent hit its step limit, called no tool, or got a tool error</td>
+</tr>
+<tr class="odd">
+<td>Skipped step</td>
+<td>A step that did not run because a step it needs failed, or because the plan stopped</td>
+</tr>
+<tr class="even">
+<td>Re-planning</td>
+<td>Asking for a new plan after a step failed, with what was done so far; a person reviews the new plan</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="what-is-next" class="level2" data-number="19.12">
+<h2 data-number="19.12" class="anchored" data-anchor-id="what-is-next"><span class="header-section-number">19.12</span> What is next</h2>
+<p>In this chapter one worker agent carried out every step, with all 19 tools. That works for Pinecrest, but in a large ERP one agent with hundreds of tools picks badly and is hard to control. <a href="ch20-agent-teams.html" class="quarto-xref"><span>Chapter 20</span></a> splits the work into a team: a ledger agent, a buying agent, a selling agent and a documents agent, each with a few tools, and a supervisor that hands each question to the right member.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part3/ch18-month-end-close.html" class="pagination-link" aria-label="The month-end close assistant">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch20-agent-teams.html" class="pagination-link" aria-label="Teams of agents across modules">
+        <span class="nav-page-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>5&nbsp; The data the agents see – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part1/ch06-tools-function-calling.html" rel="next">
+<link href="../part1/ch04-setting-up.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-invoice-nobody-read.html">Part 1: The story and the basics</a></li><li class="breadcrumb-item"><a href="../part1/ch05-data-model.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#did-we-pay-for-boxes-that-never-arrived" id="toc-did-we-pay-for-boxes-that-never-arrived" class="nav-link active" data-scroll-target="#did-we-pay-for-boxes-that-never-arrived"><span class="header-section-number">5.1</span> “Did we pay for boxes that never arrived?”</a></li>
+  <li><a href="#one-company-three-modules-one-ledger" id="toc-one-company-three-modules-one-ledger" class="nav-link" data-scroll-target="#one-company-three-modules-one-ledger"><span class="header-section-number">5.2</span> One company, three modules, one ledger</a></li>
+  <li><a href="#how-the-modules-connect" id="toc-how-the-modules-connect" class="nav-link" data-scroll-target="#how-the-modules-connect"><span class="header-section-number">5.3</span> How the modules connect</a></li>
+  <li><a href="#the-tables-an-agent-can-read" id="toc-the-tables-an-agent-can-read" class="nav-link" data-scroll-target="#the-tables-an-agent-can-read"><span class="header-section-number">5.4</span> The tables an agent can read</a></li>
+  <li><a href="#journal-entries-by-module" id="toc-journal-entries-by-module" class="nav-link" data-scroll-target="#journal-entries-by-module"><span class="header-section-number">5.5</span> Journal entries by module</a></li>
+  <li><a href="#does-it-all-add-up" id="toc-does-it-all-add-up" class="nav-link" data-scroll-target="#does-it-all-add-up"><span class="header-section-number">5.6</span> Does it all add up?</a>
+  <ul class="collapse">
+  <li><a href="#three-reconciliations" id="toc-three-reconciliations" class="nav-link" data-scroll-target="#three-reconciliations"><span class="header-section-number">5.6.1</span> Three reconciliations</a></li>
+  </ul></li>
+  <li><a href="#following-one-purchase-order" id="toc-following-one-purchase-order" class="nav-link" data-scroll-target="#following-one-purchase-order"><span class="header-section-number">5.7</span> Following one purchase order</a>
+  <ul class="collapse">
+  <li><a href="#back-to-the-boxes" id="toc-back-to-the-boxes" class="nav-link" data-scroll-target="#back-to-the-boxes"><span class="header-section-number">5.7.1</span> Back to the boxes</a></li>
+  </ul></li>
+  <li><a href="#the-two-tables-this-book-adds" id="toc-the-two-tables-this-book-adds" class="nav-link" data-scroll-target="#the-two-tables-this-book-adds"><span class="header-section-number">5.8</span> The two tables this book adds</a>
+  <ul class="collapse">
+  <li><a href="#agent_action" id="toc-agent_action" class="nav-link" data-scroll-target="#agent_action"><span class="header-section-number">5.8.1</span> agent_action</a></li>
+  <li><a href="#agent_proposal" id="toc-agent_proposal" class="nav-link" data-scroll-target="#agent_proposal"><span class="header-section-number">5.8.2</span> agent_proposal</a></li>
+  </ul></li>
+  <li><a href="#what-agents-should-and-should-not-read" id="toc-what-agents-should-and-should-not-read" class="nav-link" data-scroll-target="#what-agents-should-and-should-not-read"><span class="header-section-number">5.9</span> What agents should and should not read</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">5.10</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">5.11</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">5.12</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-invoice-nobody-read.html">Part 1: The story and the basics</a></li><li class="breadcrumb-item"><a href="../part1/ch05-data-model.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch05" class="quarto-section-identifier"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Why an agent can only be as good as the data it reads.</li>
+<li>How Pinecrest runs one company with three modules and one ledger, and how we build its January 2026.</li>
+<li>How buying, stock and selling connect, and which accounts each step posts to.</li>
+<li>How to check that the modules and the ledger tell the same story: the trial balance and three reconciliations.</li>
+<li>The two tables this book adds, <code>agent_action</code> and <code>agent_proposal</code>, and what an agent should not read.</li>
+</ul>
+<section id="did-we-pay-for-boxes-that-never-arrived" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="did-we-pay-for-boxes-that-never-arrived"><span class="header-section-number">5.1</span> “Did we pay for boxes that never arrived?”</h2>
+<p>It is Monday, 2 February 2026, at Pinecrest Outfitters. Dana Brooks, the controller, is closing January. Dana types a question for the finance assistant:</p>
+<blockquote class="blockquote">
+<p>“Did we pay for boxes that never arrived?”</p>
+</blockquote>
+<p>The question sounds simple. To answer it, the agent must cross three parts of the business:</p>
+<ol type="1">
+<li><strong>Buying.</strong> Who sold us boxes? Was there a purchase order?</li>
+<li><strong>Stock.</strong> Did the boxes come in? Is there a receipt?</li>
+<li><strong>The ledger.</strong> Was the supplier’s invoice entered and paid? With which journal entries?</li>
+</ol>
+<p>An agent does not know any of this by itself. A language model predicts text. It has never seen Pinecrest’s books. Everything it says about Pinecrest comes from the data that its tools read. If the data is wrong, split across systems that disagree, or missing a link between two steps, the agent’s answer is wrong too. It will often sound just as sure as a right answer.</p>
+<p>So before we build more agents, we look at the data they see. Dana’s question works only because Pinecrest runs <strong>one company, three modules and one ledger</strong>. A receipt in the buying module, the stock in the selling module and the journal entries in the ledger all share ids. The agent can walk from one to the next.</p>
+</section>
+<section id="one-company-three-modules-one-ledger" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="one-company-three-modules-one-ledger"><span class="header-section-number">5.2</span> One company, three modules, one ledger</h2>
+<p>An <strong>ERP</strong> (enterprise resource planning) system is one set of programs and tables that runs the business of a company. It is split into <strong>modules</strong>, one for each part of the business. Pinecrest uses three, one from each earlier book of the series:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Module</th>
+<th>Package</th>
+<th>Book</th>
+<th>What it does at Pinecrest</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>General ledger</td>
+<td><code>erp_gl</code></td>
+<td>book 1</td>
+<td>Keeps every journal entry, the chart of accounts and the trial balance</td>
+</tr>
+<tr class="even">
+<td>Procure to pay</td>
+<td><code>erp_p2p</code></td>
+<td>book 2</td>
+<td>Buys stock from suppliers: purchase orders, receipts, supplier invoices, payments</td>
+</tr>
+<tr class="odd">
+<td>Order to cash</td>
+<td><code>erp_o2c</code></td>
+<td>book 3</td>
+<td>Sells to web shoppers and wholesale shops: orders, stock, shipments, invoices, card payments</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>general ledger</strong> (GL) is the book of all money movements. A <strong>journal entry</strong> records one movement as debits and credits that add up to the same amount. Both other modules send their journal entries to the same ledger. Neither keeps a second set of books.</p>
+<p>The function <code>build_pinecrest()</code> in <code>erp_agents.company</code> builds the company. It does not load a file of finished numbers. It replays the month through the real module code, one business event at a time, in this order:</p>
+<ol type="1">
+<li><strong>Opening balances.</strong> The ledger opens on 1 December 2025 with cash, the stock on the shelves, warehouse equipment and the owners’ capital.</li>
+<li><strong>December.</strong> Three wholesale shops order in December 2025. Each order ships and is billed. Then December is closed, so nothing can be posted to it any more. The three invoices are still open on 1 January.</li>
+<li><strong>Purchase orders.</strong> After the holidays, Sam Whitfield, the buyer, orders new stock: one purchase order for each of the five merchandise suppliers, dated 5 to 8 January. Each order is split 60/40 between the two fulfillment centers, DEN (Commerce City, Colorado) and RNO (Sparks, Nevada).</li>
+<li><strong>January, day by day.</strong> Each day, stock that arrives is received. Waiting orders (backorders) are filled from the new stock. Then the day’s web and wholesale orders are placed, shipped, billed and paid. Every Monday the card processor pays out the card money of the week before.</li>
+<li><strong>Wholesale payments.</strong> Most wholesale shops pay their invoices on time. Two do not.</li>
+<li><strong>Supplier invoices and payments.</strong> Each purchase order gets a supplier invoice. Rent, packaging and the carrier’s bill come in without a purchase order. Two payment runs, on 16 and 30 January, pay what is due.</li>
+<li><strong>Payroll and costs.</strong> Two payrolls, online ads and software subscriptions are booked straight to the ledger.</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers, suppliers and staff are not real. <code>build_pinecrest()</code> generates January 2026 with fixed random seeds, so every reader gets exactly the same company. The data mimics a real month at an online store: a quiet start after the holidays, restocking orders to suppliers, a few items that run out, weekly card payouts, rent and payroll. Web shoppers have made-up names and <code>example.com</code> email addresses. Like a real month, it also has a few loose ends that were left on purpose: a supplier invoice with the wrong price, an invoice for goods that have not arrived, a bill entered twice and customers who pay late. The agents of later chapters find them. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<p>Let us build it. It takes about two seconds.</p>
+<div id="1386fb35" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date, datetime, timedelta</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> erp_o2c</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> erp_p2p</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.width"</span>, <span class="dv">120</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.max_columns"</span>, <span class="dv">12</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(erp.company, <span class="st">"| month closed through"</span>, erp.as_of, <span class="st">"| today is"</span>, erp.today)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>erp.summary()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Pinecrest Outfitters | month closed through 2026-01-31 | today is 2026-02-02</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">item</th>
+<th data-quarto-table-cell-role="th">count</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Sales orders</td>
+<td>2650</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Customer invoices</td>
+<td>2647</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Card payouts</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Purchase orders</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Supplier invoices (vouchers)</td>
+<td>9</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Supplier payments</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>Journal entries</td>
+<td>7959</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p><code>erp</code> is a <code>PinecrestERP</code> object. It holds the three modules as <code>erp.gl</code>, <code>erp.p2p</code> and <code>erp.o2c</code>. The summary counts the main documents. Almost all sales orders come from the web. The few purchase orders and supplier invoices matter just as much, because each one is worth tens of thousands of dollars.</p>
+</section>
+<section id="how-the-modules-connect" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="how-the-modules-connect"><span class="header-section-number">5.3</span> How the modules connect</h2>
+<p>Books 2 and 3 were written as separate systems. Book 2’s hospital bought supplies. Book 3’s store sold gear, and its stock simply appeared on the shelves. In this book the two meet: what Pinecrest buys is what it sells. The meeting point is the <strong>receipt</strong>, the record that says goods arrived at the dock.</p>
+<p>One small function joins the modules. Here it is, from <code>company.py</code>:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> receive_merchandise(erp, receipt):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    erp.p2p.receive(receipt)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> rl <span class="kw">in</span> receipt.lines:</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        pl <span class="op">=</span> receipt.po.line(rl.po_line)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        erp.o2c.receive_stock(pl.item_id, pl.location, <span class="bu">int</span>(rl.qty), unit_cost<span class="op">=</span>pl.unit_price,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>                              on<span class="op">=</span>receipt.receipt_date, post<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> receipt</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>It does two things:</p>
+<ol type="1">
+<li>Procure to pay receives the goods. This posts <strong>one</strong> journal entry: debit 1300 Inventory, credit 2010 GR/IR clearing.</li>
+<li>For each receipt line, order to cash adds the units to its stock at the location of the purchase order line, DEN or RNO. The argument <code>post=False</code> tells it not to post a second journal entry.</li>
+</ol>
+<p>That one flag matters. If both modules posted, the ledger would count the same boxes twice. Inventory would be too high, and every agent that reads account 1300 would report the wrong number. The rule is simple: each event posts once, in the module that owns it.</p>
+<p><strong>GR/IR</strong> means “goods received, invoice received”. It is a clearing account, a place where an amount waits for a short time. When goods arrive, we owe the supplier, but we have no invoice yet. So we credit GR/IR. When the invoice comes in and matches, we move the amount from GR/IR to accounts payable. Book 2, chapter 3 explains GR/IR in full.</p>
+<p>Here is the whole flow. Solid arrows are the business steps. Dotted arrows go to the ledger and show the accounts each step posts to.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+  subgraph P2P["Procure to pay, book 2"]
+    SUP["Supplier"] --&gt; PO["Purchase order"]
+    PO --&gt; RCV["Receipt"]
+    RCV --&gt; VCH["Voucher, the supplier invoice"]
+    VCH --&gt; PAY["Supplier payment"]
+  end
+  subgraph O2C["Order to cash, book 3"]
+    STK["Stock in DEN and RNO"] --&gt; SO["Sales order"]
+    SO --&gt; SHP["Shipment"]
+    SHP --&gt; INV["Customer invoice"]
+    INV --&gt; CPM["Customer payment"]
+    CPM --&gt; PYO["Card payout"]
+  end
+  RCV -- "units, no second entry" --&gt; STK
+  GL[("General ledger, book 1")]
+  RCV -.-&gt;|"Dr 1300 Cr 2010"| GL
+  VCH -.-&gt;|"Dr 2010 Cr 2000"| GL
+  PAY -.-&gt;|"Dr 2000 Cr 1000"| GL
+  SHP -.-&gt;|"Dr 5000 Cr 1300"| GL
+  INV -.-&gt;|"Dr 1100 Cr 4000 or 4010"| GL
+  CPM -.-&gt;|"Dr 1050 or 1000 Cr 1100"| GL
+  PYO -.-&gt;|"Dr 1000 and 6510 Cr 1050"| GL
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>The sales order is the only step with no arrow to the ledger. An order is a promise. No money has moved yet, so it posts nothing.</p>
+<p>The same postings as a table, with every account the code uses:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Module</th>
+<th>Debit</th>
+<th>Credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Receipt</td>
+<td>procure to pay</td>
+<td>1300 Inventory</td>
+<td>2010 GR/IR clearing</td>
+</tr>
+<tr class="even">
+<td>Voucher on a purchase order</td>
+<td>procure to pay</td>
+<td>2010 GR/IR clearing, 6730 Freight in</td>
+<td>2000 Accounts payable</td>
+</tr>
+<tr class="odd">
+<td>Voucher with no purchase order</td>
+<td>procure to pay</td>
+<td>the expense, like 6100 Rent or 6620 Outbound shipping</td>
+<td>2000 Accounts payable</td>
+</tr>
+<tr class="even">
+<td>Supplier payment</td>
+<td>procure to pay</td>
+<td>2000 Accounts payable</td>
+<td>1000 Cash</td>
+</tr>
+<tr class="odd">
+<td>Shipment</td>
+<td>order to cash</td>
+<td>5000 Cost of goods sold</td>
+<td>1300 Inventory</td>
+</tr>
+<tr class="even">
+<td>Customer invoice</td>
+<td>order to cash</td>
+<td>1100 Accounts receivable</td>
+<td>4000 Web sales or 4010 Wholesale sales, 4100 Shipping income, 2200 Sales tax</td>
+</tr>
+<tr class="odd">
+<td>Card payment</td>
+<td>order to cash</td>
+<td>1050 Card payments clearing</td>
+<td>1100 Accounts receivable</td>
+</tr>
+<tr class="even">
+<td>Wholesale payment (ACH)</td>
+<td>order to cash</td>
+<td>1000 Cash</td>
+<td>1100 Accounts receivable</td>
+</tr>
+<tr class="odd">
+<td>Card payout</td>
+<td>order to cash</td>
+<td>1000 Cash, 6510 Card fees</td>
+<td>1050 Card payments clearing</td>
+</tr>
+</tbody>
+</table>
+<p>Read the table as a story of stock. Account 1300 goes up when a receipt comes in from procure to pay. It goes down when a shipment leaves in order to cash. Two modules move one account, and the ledger keeps one balance.</p>
+</section>
+<section id="the-tables-an-agent-can-read" class="level2" data-number="5.4">
+<h2 data-number="5.4" class="anchored" data-anchor-id="the-tables-an-agent-can-read"><span class="header-section-number">5.4</span> The tables an agent can read</h2>
+<p>The diagram above shows the process. An agent reads tables. Here are the main ones, with their keys. <code>PK</code> marks a <strong>primary key</strong>, the column that names one row. <code>FK</code> marks a <strong>foreign key</strong>, a column that holds the key of another table and links the two. The line ends say how many rows sit on each side: <code>||</code> exactly one, <code>o|</code> zero or one, <code>|{</code> one or more, <code>o{</code> zero or more. Each box shows only the main columns.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">erDiagram
+  supplier {
+    string supplier_id PK
+    string name
+    int payment_terms_days
+    string remit_to
+    string status
+  }
+  purchase_order {
+    string po_id PK
+    date po_date
+    string supplier_id FK
+    string buyer
+    string status
+  }
+  po_line {
+    string po_id PK, FK
+    int line_no PK
+    string item_id
+    decimal qty
+    decimal unit_price
+    string location
+    decimal qty_received
+  }
+  receipt {
+    string receipt_id PK
+    date receipt_date
+    string po_id FK
+    int entry_id FK
+  }
+  voucher {
+    string voucher_id PK
+    string invoice_no
+    string supplier_id FK
+    string po_id FK
+    decimal total
+    string status
+    int entry_id FK
+  }
+  payment {
+    string payment_id PK
+    string voucher_id FK
+    decimal amount
+    int entry_id FK
+  }
+  customer {
+    string customer_id PK
+    string name
+    string channel
+    decimal credit_limit
+    string status
+  }
+  sales_order {
+    string order_id PK
+    date order_date
+    string customer_id FK
+    string location
+    string status
+  }
+  order_line {
+    string order_id PK, FK
+    int line_no PK
+    string sku
+    int qty
+    int qty_backordered
+  }
+  shipment {
+    string shipment_id PK
+    string order_id FK
+    string location
+    int entry_id FK
+  }
+  sales_invoice {
+    string invoice_id PK
+    string shipment_id FK
+    string customer_id FK
+    decimal total
+    string status
+    int entry_id FK
+  }
+  customer_payment {
+    string payment_id PK
+    string invoice_id FK
+    string payout_id FK
+    decimal amount
+    int entry_id FK
+  }
+  payout {
+    string payout_id PK
+    date payout_date
+    decimal net
+    int entry_id FK
+  }
+  journal_header {
+    int entry_id PK
+    date entry_date
+    string source
+    string reference
+  }
+  journal_line {
+    int entry_id PK, FK
+    int line_no PK
+    string account FK
+    decimal debit
+    decimal credit
+  }
+  account {
+    string account PK
+    string name
+    string type
+  }
+  agent_action {
+    int action_id PK
+    string run_id
+    datetime ts
+    string agent
+    string kind
+    string tool
+    string status
+  }
+  agent_proposal {
+    string proposal_id PK
+    string run_id
+    string agent
+    string kind
+    string payload
+    string status
+    string decided_by
+  }
+
+  supplier ||--o{ purchase_order : "receives"
+  purchase_order ||--|{ po_line : "has"
+  purchase_order ||--o{ receipt : "received by"
+  purchase_order |o--o{ voucher : "billed by"
+  supplier ||--o{ voucher : "sends"
+  voucher ||--o{ payment : "paid by"
+  customer ||--o{ sales_order : "places"
+  sales_order ||--|{ order_line : "has"
+  sales_order ||--o{ shipment : "shipped by"
+  shipment ||--o| sales_invoice : "billed by"
+  sales_invoice ||--o{ customer_payment : "paid by"
+  payout |o--o{ customer_payment : "deposits"
+  journal_header ||--|{ journal_line : "has"
+  account ||--o{ journal_line : "posted to"
+  receipt |o--|| journal_header : "posts"
+  voucher |o--o| journal_header : "posts"
+  payment |o--|| journal_header : "posts"
+  shipment |o--|| journal_header : "posts"
+  sales_invoice |o--|| journal_header : "posts"
+  customer_payment |o--|| journal_header : "posts"
+  payout |o--|| journal_header : "posts"
+  agent_proposal }o--o{ agent_action : "same run_id"
+  agent_proposal |o--o| journal_header : "result, once approved"
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Three groups of tables sit in the picture. Procure to pay is at the top left, order to cash at the top right and the ledger in the middle. Every step that moves money stores an <code>entry_id</code>, the number of its journal entry. That one column lets an agent jump from a document to the ledger and back. A voucher that failed its match has no <code>entry_id</code> yet, because it has not posted.</p>
+<p>The last two boxes are new in this book. <code>agent_action</code> keeps one row for every step an agent takes. <code>agent_proposal</code> keeps the changes an agent wants to make, waiting for a person to say yes. We look at both at the end of this chapter.</p>
+<p>The diagram uses business names. In the code the same tables have the header and line names of books 2 and 3: <code>po_header</code>, <code>voucher_header</code>, <code>order_header</code>, <code>invoice_header</code> and so on. Let us list them with <code>to_frames()</code>, which turns each module into pandas tables.</p>
+<div id="b9a2dca3" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>o2c_frames <span class="op">=</span> erp_o2c.to_frames(erp.o2c)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>p2p_frames <span class="op">=</span> erp_p2p.to_frames(erp.p2p)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>journal_line <span class="op">=</span> erp.gl.lines_frame()</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> [(<span class="st">"order to cash"</span>, name, <span class="bu">len</span>(df)) <span class="cf">for</span> name, df <span class="kw">in</span> o2c_frames.items() <span class="cf">if</span> <span class="bu">len</span>(df)]</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>rows <span class="op">+=</span> [(<span class="st">"procure to pay"</span>, name, <span class="bu">len</span>(df)) <span class="cf">for</span> name, df <span class="kw">in</span> p2p_frames.items() <span class="cf">if</span> <span class="bu">len</span>(df)]</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>rows <span class="op">+=</span> [(<span class="st">"general ledger"</span>, <span class="st">"journal_line"</span>, <span class="bu">len</span>(journal_line))]</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>tables <span class="op">=</span> pd.DataFrame(rows, columns<span class="op">=</span>[<span class="st">"module"</span>, <span class="st">"table"</span>, <span class="st">"rows"</span>])</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(tables.to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>skipped <span class="op">=</span> [n <span class="cf">for</span> n, df <span class="kw">in</span> {<span class="op">**</span>o2c_frames, <span class="op">**</span>p2p_frames}.items() <span class="cf">if</span> df.empty]</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">Empty this month:"</span>, <span class="st">", "</span>.join(skipped))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        module           table  rows
+ order to cash    customer_log     1
+ order to cash       order_log  5297
+ order to cash        customer  1447
+ order to cash         product    42
+ order to cash    order_header  2650
+ order to cash      order_line  4757
+ order to cash shipment_header  2647
+ order to cash   shipment_line  4742
+ order to cash  invoice_header  2647
+ order to cash    invoice_line  4742
+ order to cash         payment  2639
+ order to cash          payout     4
+procure to pay       po_header     5
+procure to pay         po_line    84
+procure to pay  receipt_header     5
+procure to pay    receipt_line    74
+procure to pay  voucher_header     9
+procure to pay    voucher_line    88
+procure to pay         payment     4
+general ledger    journal_line 19525
+
+Empty this month: authorization, gift_card, deposit, return_header, return_line, credit_memo, refund, chargeback, write_off, requisition_header, requisition_line, msr_header, msr_line</code></pre>
+</div>
+</div>
+<p>Some tables are empty in January: no returns, no gift cards, no requisitions. They exist in the modules, and a later month may fill them. An agent that reads an empty table should say “none”, not guess.</p>
+<p>The <code>journal_line</code> table is by far the largest. It has one row for each debit or credit of each journal entry, and it carries the columns of its header too: <code>entry_id</code>, <code>date</code>, <code>period</code>, <code>source</code>, <code>reference</code> and <code>description</code>.</p>
+</section>
+<section id="journal-entries-by-module" class="level2" data-number="5.5">
+<h2 data-number="5.5" class="anchored" data-anchor-id="journal-entries-by-module"><span class="header-section-number">5.5</span> Journal entries by module</h2>
+<p>Every journal entry carries a <strong>source code</strong>, a short label that says which module or process created it. Source codes let an accountant, or an agent, ask “show me only what accounts payable posted”. Let us count the entries by source code.</p>
+<div id="8982cf29" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>by_source <span class="op">=</span> (journal_line.groupby(<span class="st">"source"</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>             .agg(entries<span class="op">=</span>(<span class="st">"entry_id"</span>, <span class="st">"nunique"</span>), lines<span class="op">=</span>(<span class="st">"line_no"</span>, <span class="st">"size"</span>),</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                  debits<span class="op">=</span>(<span class="st">"debit"</span>, <span class="st">"sum"</span>))</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>             .sort_values(<span class="st">"entries"</span>, ascending<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(by_source.to_string(float_format<span class="op">=</span><span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>.<span class="bu">format</span>))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">Total: </span><span class="sc">{</span>by_source<span class="sc">.</span>entries<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,}</span><span class="ss"> journal entries"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        entries  lines       debits
+source                             
+AR         5290  14003 1,401,283.74
+OM         2647   5294   237,678.80
+AP           11     61   327,136.20
+PO            5    148   214,003.00
+GL            3     10 2,124,670.00
+PY            2      6   105,600.00
+CLOSE         1      3    11,983.40
+
+Total: 7,959 journal entries</code></pre>
+</div>
+</div>
+<p>Here is what each source code means at Pinecrest. We read them from the code that posts each entry, and from the <code>reference</code> column, which holds the document number.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>Posted by</th>
+<th>Documents behind it (reference)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>AR</code></td>
+<td>order to cash, accounts receivable</td>
+<td>customer invoices (<code>INV-</code>), card payments (<code>PMT-</code>), wholesale payments (<code>RCPT-</code>), card payouts (<code>PYO-</code>)</td>
+</tr>
+<tr class="even">
+<td><code>OM</code></td>
+<td>order to cash, order management</td>
+<td>shipments (<code>SHP-</code>): the cost of goods leaves inventory</td>
+</tr>
+<tr class="odd">
+<td><code>AP</code></td>
+<td>procure to pay, accounts payable</td>
+<td>posted supplier invoices and supplier payments (<code>VCH-</code>)</td>
+</tr>
+<tr class="even">
+<td><code>PO</code></td>
+<td>procure to pay, purchasing</td>
+<td>receipts (<code>RCV-</code>)</td>
+</tr>
+<tr class="odd">
+<td><code>PY</code></td>
+<td>payroll</td>
+<td>the two January payrolls (<code>PAY-</code>)</td>
+</tr>
+<tr class="even">
+<td><code>GL</code></td>
+<td>the ledger itself, typed in by a person</td>
+<td>the opening balances, online ads and software</td>
+</tr>
+<tr class="odd">
+<td><code>CLOSE</code></td>
+<td>the ledger’s period close</td>
+<td>the December 2025 close</td>
+</tr>
+</tbody>
+</table>
+<p>We can check the table against the data. The next cell counts the entries by source and by the letters at the start of the reference.</p>
+<div id="cebbbb37" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>prefix <span class="op">=</span> journal_line.reference.<span class="bu">str</span>.extract(<span class="vs">r"^([A-Z]+)"</span>, expand<span class="op">=</span><span class="va">False</span>).fillna(<span class="st">"(none)"</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>journal_line.assign(prefix<span class="op">=</span>prefix).groupby([<span class="st">"source"</span>, <span class="st">"prefix"</span>]).entry_id.nunique()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<pre><code>source  prefix
+AP      VCH         11
+AR      INV       2647
+        PMT       2635
+        PYO          4
+        RCPT         4
+CLOSE   (none)       1
+GL      ADS          1
+        OPEN         1
+        SW           1
+OM      SHP       2647
+PO      RCV          5
+PY      PAY          2
+Name: entry_id, dtype: int64</code></pre>
+</div>
+</div>
+<p><code>AR</code> and <code>OM</code> hold almost everything, because each web order creates a shipment, an invoice and a card payment. The <code>AP</code> count is small: the posted supplier invoices and the supplier payments. Two supplier invoices are missing from it. They failed their match and wait as exceptions, so they have not posted. The <code>CLOSE</code> entry has no reference. It moved December’s revenue and cost into retained earnings when the period was closed.</p>
+</section>
+<section id="does-it-all-add-up" class="level2" data-number="5.6">
+<h2 data-number="5.6" class="anchored" data-anchor-id="does-it-all-add-up"><span class="header-section-number">5.6</span> Does it all add up?</h2>
+<p>An agent that reads a ledger which does not balance will give wrong answers with full confidence. So the first check is the <strong>trial balance</strong>, the list of every account with its total debits and credits. Total debits must equal total credits.</p>
+<div id="822dca06" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>tb <span class="op">=</span> erp.gl.trial_balance(erp.as_of)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(tb.to_string(index<span class="op">=</span><span class="va">False</span>, float_format<span class="op">=</span><span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>.<span class="bu">format</span>))</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>debits, credits <span class="op">=</span> <span class="bu">round</span>(tb.debit.<span class="bu">sum</span>(), <span class="dv">2</span>), <span class="bu">round</span>(tb.credit.<span class="bu">sum</span>(), <span class="dv">2</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">Debits </span><span class="sc">{</span>debits<span class="sc">:,.2f}</span><span class="ss">   Credits </span><span class="sc">{</span>credits<span class="sc">:,.2f}</span><span class="ss">   Balanced: </span><span class="sc">{</span>debits <span class="op">==</span> credits<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>account                        name      type        debit       credit
+   1000       Cash - Operating Bank     asset 1,375,753.72         0.00
+   1050      Card Payments Clearing     asset    91,290.71         0.00
+   1100 Accounts Receivable - Trade     asset    64,495.76         0.00
+   1300     Inventory - Merchandise     asset   356,344.20         0.00
+   1500         Warehouse Equipment     asset   450,000.00         0.00
+   1510    Accumulated Depreciation     asset         0.00   135,000.00
+   2000            Accounts Payable liability         0.00   117,270.00
+   2010              GR/IR Clearing liability         0.00    97,103.00
+   2200           Sales Tax Payable liability         0.00    20,950.52
+   3000         Contributed Capital    equity         0.00 1,530,020.00
+   3100           Retained Earnings    equity         0.00   417,683.40
+   4000         Product Sales - Web   revenue         0.00   430,110.61
+   4010   Product Sales - Wholesale   revenue         0.00    76,341.66
+   4100             Shipping Income   revenue         0.00     9,078.90
+   4910             Sales Discounts   revenue       401.73         0.00
+   5000          Cost of Goods Sold   expense   228,378.80         0.00
+   6000          Salaries and Wages   expense   105,600.00         0.00
+   6100                        Rent   expense    18,500.00         0.00
+   6300   Marketing and Advertising   expense    38,400.00         0.00
+   6510        Card Processing Fees   expense    11,340.07         0.00
+   6600         Office and Software   expense     6,250.00         0.00
+   6620           Outbound Shipping   expense    82,520.70         0.00
+   6630          Packaging Supplies   expense     3,912.40         0.00
+   6730                  Freight In   expense       370.00         0.00
+
+Debits 2,833,558.09   Credits 2,833,558.09   Balanced: True</code></pre>
+</div>
+</div>
+<p>The trial balance balances. We round the totals to cents first, because the table holds floating point numbers, and adding thousands of them can leave a tiny difference far behind the decimal point. Find the accounts from the flow diagram: 1300 Inventory, 2010 GR/IR clearing, 2000 Accounts payable, 1100 Accounts receivable and 1050 Card payments clearing.</p>
+<p>A balanced trial balance is necessary, but it is not enough. It shows that every entry had equal debits and credits. It does not show that the ledger agrees with the documents in the modules. For that we <strong>reconcile</strong>.</p>
+<section id="three-reconciliations" class="level3" data-number="5.6.1">
+<h3 data-number="5.6.1" class="anchored" data-anchor-id="three-reconciliations"><span class="header-section-number">5.6.1</span> Three reconciliations</h3>
+<p>Some ledger accounts are <strong>control accounts</strong>. A control account holds one total, and the detail behind it lives in a module. Account 1100 Accounts receivable holds one number. The detail is the list of open customer invoices. That list is a <strong>sub-ledger</strong>: the detail that must add up to the control account.</p>
+<p>A <strong>reconciliation</strong> compares the two. Pinecrest has three to check:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Control account</th>
+<th>Sub-ledger</th>
+<th>Module</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1100 Accounts receivable</td>
+<td>open customer invoices</td>
+<td>order to cash</td>
+</tr>
+<tr class="even">
+<td>2000 Accounts payable</td>
+<td>posted, unpaid supplier invoices</td>
+<td>procure to pay</td>
+</tr>
+<tr class="odd">
+<td>2010 GR/IR clearing</td>
+<td>goods received that are not yet invoiced and posted</td>
+<td>procure to pay</td>
+</tr>
+</tbody>
+</table>
+<div id="1c12d843" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>ar <span class="op">=</span> erp.o2c.reconcile(erp.as_of)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Accounts receivable 1100:"</span>, {k: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:,.2f}</span><span class="ss">"</span> <span class="cf">for</span> k, v <span class="kw">in</span> ar.items()})</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>()</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(erp.p2p.reconcile(erp.as_of).to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Accounts receivable 1100: {'subledger': '64,495.76', 'general_ledger': '64,495.76', 'difference': '0.00'}
+
+         control account subledger        gl difference
+Accounts payable    2000 117270.00 117270.00       0.00
+  GR/IR clearing    2010  97103.00  97103.00       0.00</code></pre>
+</div>
+</div>
+<p>All three differences are zero. This is the most important result of the chapter for agents. It means the sub-ledger and the ledger tell the same story. An agent can answer “how much do customers owe us?” from account 1100 or from the open invoices, and get the same number. If the two disagreed, the agent’s answer would depend on which tool it happened to call. Two honest tools would give two different answers, and nobody could trust either.</p>
+<p>Look at GR/IR. Its balance is goods that arrived but whose invoices have not posted. At Pinecrest those are the receipts behind the two supplier invoices that wait as match exceptions. The balance is not an error. It is a to-do list, and an agent in chapter 14 works through it.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In a large ERP, accountants run these reconciliations at every month end. Differences do happen: an entry typed straight into a control account, a module that posted to the wrong period, an interface that failed halfway. Many companies block direct entries to control accounts for this reason. Before you point an agent at a real ledger, run the reconciliations first. If they do not tie out, fix the data before you trust any agent’s answer.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="following-one-purchase-order" class="level2" data-number="5.7">
+<h2 data-number="5.7" class="anchored" data-anchor-id="following-one-purchase-order"><span class="header-section-number">5.7</span> Following one purchase order</h2>
+<p>Now we walk one document through the tables, the way an agent’s tools do. We take <code>PO-260001</code>, the order to Summit Shelter Co.&nbsp;for tents and packs.</p>
+<div id="b06543bc" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>po_id <span class="op">=</span> <span class="st">"PO-260001"</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>f <span class="op">=</span> p2p_frames</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(f[<span class="st">"po_header"</span>].query(<span class="st">"po_id == @po_id"</span>).to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> f[<span class="st">"po_line"</span>].query(<span class="st">"po_id == @po_id"</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>()</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(lines.groupby(<span class="st">"location"</span>).agg(lines<span class="op">=</span>(<span class="st">"line_no"</span>, <span class="st">"size"</span>), units<span class="op">=</span>(<span class="st">"qty"</span>, <span class="st">"sum"</span>),</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>                                    amount<span class="op">=</span>(<span class="st">"amount"</span>, <span class="st">"sum"</span>), received<span class="op">=</span>(<span class="st">"qty_received"</span>, <span class="st">"sum"</span>)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    po_id    po_date supplier_id req_id         buyer   status  revision   total
+PO-260001 2026-01-05    SUP-0001        Sam Whitfield received         0 70845.0
+
+          lines  units   amount  received
+location                                 
+DEN           5  528.0  42507.0     528.0
+RNO           5  352.0  28338.0     352.0</code></pre>
+</div>
+</div>
+<p>The order has lines for Denver and for Reno, with the 60/40 split. Every unit has been received. Next, the receipt and the voucher that point back to this order:</p>
+<div id="786b2989" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>rcv <span class="op">=</span> f[<span class="st">"receipt_header"</span>].query(<span class="st">"po_id == @po_id"</span>)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>vch <span class="op">=</span> f[<span class="st">"voucher_header"</span>].query(<span class="st">"po_id == @po_id"</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(rcv.to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>()</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(vch[[<span class="st">"voucher_id"</span>, <span class="st">"invoice_no"</span>, <span class="st">"invoice_date"</span>, <span class="st">"merchandise"</span>, <span class="st">"freight"</span>,</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>           <span class="st">"total"</span>, <span class="st">"due_date"</span>, <span class="st">"status"</span>, <span class="st">"entry_id"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>paid <span class="op">=</span> f[<span class="st">"payment"</span>].query(<span class="st">"voucher_id in @vch.voucher_id"</span>)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">Payments for this voucher:"</span>, <span class="bu">len</span>(paid))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>receipt_id receipt_date     po_id  entry_id
+RCV-260001   2026-01-17 PO-260001      4184
+
+voucher_id invoice_no invoice_date  merchandise  freight   total   due_date status  entry_id
+VCH-260001      14417   2026-01-20      70845.0    185.0 71030.0 2026-02-19 posted    7945.0
+
+Payments for this voucher: 0</code></pre>
+</div>
+</div>
+<p>The receipt and the voucher each carry an <code>entry_id</code>. The voucher is <code>posted</code> and has no payment yet. It is not due until February, so it waits for a later payment run. Last, we follow the two <code>entry_id</code> values into the ledger.</p>
+<div id="ae69c519" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>ids <span class="op">=</span> [<span class="bu">int</span>(rcv.entry_id.iloc[<span class="dv">0</span>]), <span class="bu">int</span>(vch.entry_id.iloc[<span class="dv">0</span>])]</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>cols <span class="op">=</span> [<span class="st">"entry_id"</span>, <span class="st">"date"</span>, <span class="st">"source"</span>, <span class="st">"reference"</span>, <span class="st">"account"</span>, <span class="st">"account_name"</span>]</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>(journal_line[journal_line.entry_id.isin(ids)]</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a> .groupby(cols, as_index<span class="op">=</span><span class="va">False</span>)[[<span class="st">"debit"</span>, <span class="st">"credit"</span>]].<span class="bu">sum</span>())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>4184</td>
+<td>2026-01-17</td>
+<td>PO</td>
+<td>RCV-260001</td>
+<td>1300</td>
+<td>Inventory - Merchandise</td>
+<td>70845.0</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>4184</td>
+<td>2026-01-17</td>
+<td>PO</td>
+<td>RCV-260001</td>
+<td>2010</td>
+<td>GR/IR Clearing</td>
+<td>0.0</td>
+<td>70845.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>7945</td>
+<td>2026-01-20</td>
+<td>AP</td>
+<td>VCH-260001</td>
+<td>2000</td>
+<td>Accounts Payable</td>
+<td>0.0</td>
+<td>71030.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>7945</td>
+<td>2026-01-20</td>
+<td>AP</td>
+<td>VCH-260001</td>
+<td>2010</td>
+<td>GR/IR Clearing</td>
+<td>70845.0</td>
+<td>0.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>7945</td>
+<td>2026-01-20</td>
+<td>AP</td>
+<td>VCH-260001</td>
+<td>6730</td>
+<td>Freight In</td>
+<td>185.0</td>
+<td>0.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>This is the full story of one purchase order in the books:</p>
+<ul>
+<li>The <strong>receipt</strong> (source <code>PO</code>) put the tents and packs into inventory and owed the supplier through GR/IR.</li>
+<li>The <strong>voucher</strong> (source <code>AP</code>) cleared GR/IR, added the freight charge as Freight in, and owed the supplier through accounts payable.</li>
+</ul>
+<p>GR/IR went up by the value of the goods and came back down by the same amount. That is how a matched purchase order should look. The voucher is still open, so it is part of the accounts payable sub-ledger we reconciled above.</p>
+<section id="back-to-the-boxes" class="level3" data-number="5.7.1">
+<h3 data-number="5.7.1" class="anchored" data-anchor-id="back-to-the-boxes"><span class="header-section-number">5.7.1</span> Back to the boxes</h3>
+<p>Now we can answer Dana’s question honestly. Boxes come from Front Range Box and Tape, the packaging supplier. Which supplier invoices have no purchase order?</p>
+<div id="0c8018da" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>v <span class="op">=</span> f[<span class="st">"voucher_header"</span>]</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>no_po <span class="op">=</span> v[v.po_id.isna()][[<span class="st">"voucher_id"</span>, <span class="st">"invoice_no"</span>, <span class="st">"invoice_date"</span>, <span class="st">"supplier_id"</span>,</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>                            <span class="st">"total"</span>, <span class="st">"status"</span>]]</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(no_po.to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>voucher_id  invoice_no invoice_date supplier_id    total status
+VCH-260101 AIP-2026-01   2026-01-01    SUP-0008 18500.00   paid
+VCH-260102   WP-122025   2026-01-06    SUP-0007 41260.35   paid
+VCH-260103   FRB-88412   2026-01-09    SUP-0006  3912.40   paid
+VCH-260104    WP122025   2026-01-21    SUP-0007 41260.35   paid</code></pre>
+</div>
+</div>
+<p>The packaging invoice has no purchase order. So there is no receipt to check it against, and the data alone cannot say whether the boxes arrived. A good agent says exactly that: “This invoice was paid. It had no purchase order and no receipt, so I cannot confirm delivery.” A poor agent invents an answer. The data model tells us which answers are possible before any model is involved. The same list holds the rent and two carrier bills with the same amount, which chapter 15 looks at closely.</p>
+</section>
+</section>
+<section id="the-two-tables-this-book-adds" class="level2" data-number="5.8">
+<h2 data-number="5.8" class="anchored" data-anchor-id="the-two-tables-this-book-adds"><span class="header-section-number">5.8</span> The two tables this book adds</h2>
+<p>Books 1 to 3 recorded what the business did. This book adds a record of what the agents did. It has two tables, both defined in <code>erp_agents.audit</code>:</p>
+<ul>
+<li><code>agent_action</code>: one row for each step of each agent run. A question, a tool call, an answer, a proposal or a decision.</li>
+<li><code>agent_proposal</code>: one row for each change an agent wants to make. It waits until a person approves or rejects it.</li>
+</ul>
+<section id="agent_action" class="level3" data-number="5.8.1">
+<h3 data-number="5.8.1" class="anchored" data-anchor-id="agent_action"><span class="header-section-number">5.8.1</span> agent_action</h3>
+<p>An <code>ActionLog</code> collects the rows. We give the agent a log and the name of the person it works for. To get the same times on every run of this book, we also give the log a clock that starts on the morning of 2 February and moves one second per row. Without it, the log uses the real time.</p>
+<div id="efb2e352" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, ActionLog, ApprovalQueue, get_model</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.erp_tools <span class="im">import</span> erp_toolbox</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> book_clock(start<span class="op">=</span>datetime(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">9</span>, <span class="dv">0</span>)):</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    ticks <span class="op">=</span> <span class="bu">iter</span>(<span class="bu">range</span>(<span class="dv">10_000</span>))</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">lambda</span>: start <span class="op">+</span> timedelta(seconds<span class="op">=</span><span class="bu">next</span>(ticks))</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> ActionLog(clock<span class="op">=</span>book_clock())</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch05"</span>)</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(model, erp_toolbox(erp), name<span class="op">=</span><span class="st">"finance_assistant"</span>, log<span class="op">=</span>log, user<span class="op">=</span><span class="st">"Dana Brooks"</span>)</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> agent.run(<span class="st">"Which supplier invoices from Cascade Rainwear do we have?"</span>)</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>result.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Which supplier invoices from Cascade Rainwear do we have?
+[tool call] find_supplier(name='Cascade Rainwear')
+[tool result] [{"supplier_id": "SUP-0003", "name": "Cascade Rainwear", "category": "Rain and snow", "terms_days":  ...
+[tool call] supplier_invoices(supplier_id='SUP-0003')
+[tool result] {"rows": [{"voucher_id": "VCH-260003", "supplier_id": "SUP-0003", "supplier": "Cascade Rainwear", "i ...
+[answer] Here is what I found.
+- find supplier: 1 row.
+  - supplier id SUP-0003, name Cascade Rainwear, category Rain and snow, terms days 30, status active
+- supplier invoices: 1 row.
+  - voucher id VCH-260003, supplier id SUP-0003, supplier Cascade Rainwear, invoice no 34451, invoice date 2026-01-20</code></pre>
+</div>
+</div>
+<p>When the book is built, this run uses the book’s stand-in model, a small rule-based program, not a real language model. <a href="ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a> shows how to run the same cell with a real model. The stand-in matched the words “supplier” and “Cascade Rainwear”, looked up the supplier id first and then asked for that supplier’s invoices. Its answer is a mechanical list. A real model would write a shorter, more natural answer. It might also mention that the invoice is a match exception, or it might pick a different tool. Whatever the model, the log records what it really did.</p>
+<div id="ad7231c2" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>actions <span class="op">=</span> log.frame()</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>actions.assign(arguments<span class="op">=</span>actions.arguments.<span class="bu">str</span>[:<span class="dv">28</span>], result<span class="op">=</span>actions.result.<span class="bu">str</span>[:<span class="dv">36</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">action_id</th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">ts</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">user_name</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">tool</th>
+<th data-quarto-table-cell-role="th">arguments</th>
+<th data-quarto-table-cell-role="th">result</th>
+<th data-quarto-table-cell-role="th">status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>RUN-0001</td>
+<td>2026-02-02 09:00:00</td>
+<td>finance_assistant</td>
+<td>Dana Brooks</td>
+<td>question</td>
+<td></td>
+<td></td>
+<td>"Which supplier invoices from Cascad</td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>RUN-0001</td>
+<td>2026-02-02 09:00:01</td>
+<td>finance_assistant</td>
+<td></td>
+<td>tool_call</td>
+<td>find_supplier</td>
+<td>{"name": "Cascade Rainwear"}</td>
+<td>[{"supplier_id": "SUP-0003", "name":</td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>3</td>
+<td>RUN-0001</td>
+<td>2026-02-02 09:00:02</td>
+<td>finance_assistant</td>
+<td></td>
+<td>tool_call</td>
+<td>supplier_invoices</td>
+<td>{"supplier_id": "SUP-0003"}</td>
+<td>{"rows": [{"voucher_id": "VCH-260003</td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>4</td>
+<td>RUN-0001</td>
+<td>2026-02-02 09:00:03</td>
+<td>finance_assistant</td>
+<td></td>
+<td>answer</td>
+<td></td>
+<td></td>
+<td>"Here is what I found.\n- find suppl</td>
+<td>ok</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Each column has one job:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>action_id</code></td>
+<td>A running number, one per row</td>
+</tr>
+<tr class="even">
+<td><code>run_id</code></td>
+<td>The run this step belongs to, like <code>RUN-0001</code>. One question is one run</td>
+</tr>
+<tr class="odd">
+<td><code>ts</code></td>
+<td>When the step happened (the timestamp)</td>
+</tr>
+<tr class="even">
+<td><code>agent</code></td>
+<td>The agent’s name</td>
+</tr>
+<tr class="odd">
+<td><code>user_name</code></td>
+<td>The person the agent works for. It is set on the question row</td>
+</tr>
+<tr class="even">
+<td><code>kind</code></td>
+<td><code>question</code>, <code>tool_call</code>, <code>answer</code>, <code>proposal</code> or <code>decision</code></td>
+</tr>
+<tr class="odd">
+<td><code>tool</code></td>
+<td>The tool called, or the kind of proposal</td>
+</tr>
+<tr class="even">
+<td><code>arguments</code></td>
+<td>The tool’s arguments, as JSON text</td>
+</tr>
+<tr class="odd">
+<td><code>result</code></td>
+<td>What came back, as JSON text, cut to 2,000 characters</td>
+</tr>
+<tr class="even">
+<td><code>status</code></td>
+<td><code>ok</code> for a normal step, or another word such as <code>max_steps</code></td>
+</tr>
+</tbody>
+</table>
+<p>With this table you can answer questions about the agent itself. Which tools does it call most? Which questions ended at the step limit? What did it read before it gave Dana that number? Chapter 22 builds the full audit trail on top of it.</p>
+<p>The log lives in memory. <code>save()</code> writes it to a database table. Here we use an in-memory SQLite database, so nothing is written to disk.</p>
+<div id="ac7dfab0" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sqlalchemy <span class="im">import</span> create_engine, inspect</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>engine <span class="op">=</span> create_engine(<span class="st">"sqlite://"</span>)</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Rows saved:"</span>, log.save(engine))</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Tables:"</span>, inspect(engine).get_table_names())</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>pd.read_sql(<span class="st">"SELECT action_id, run_id, ts, kind, tool, status FROM agent_action"</span>, engine)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Rows saved: 4
+Tables: ['agent_action', 'agent_proposal']</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">action_id</th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">ts</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">tool</th>
+<th data-quarto-table-cell-role="th">status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>RUN-0001</td>
+<td>2026-02-02 09:00:00.000000</td>
+<td>question</td>
+<td></td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>RUN-0001</td>
+<td>2026-02-02 09:00:01.000000</td>
+<td>tool_call</td>
+<td>find_supplier</td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>3</td>
+<td>RUN-0001</td>
+<td>2026-02-02 09:00:02.000000</td>
+<td>tool_call</td>
+<td>supplier_invoices</td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>4</td>
+<td>RUN-0001</td>
+<td>2026-02-02 09:00:03.000000</td>
+<td>answer</td>
+<td></td>
+<td>ok</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p><code>save()</code> creates both tables if they are missing. On a real system you would point <code>engine</code> at the company’s database, and the agent’s steps would sit next to the business data, where auditors can read them with plain SQL.</p>
+</section>
+<section id="agent_proposal" class="level3" data-number="5.8.2">
+<h3 data-number="5.8.2" class="anchored" data-anchor-id="agent_proposal"><span class="header-section-number">5.8.2</span> agent_proposal</h3>
+<p>The series rule is that an agent never posts to the ledger or sends anything by itself. It reads, and it proposes. A person approves. Then our own code acts. The <code>ApprovalQueue</code> holds the proposals.</p>
+<p>A queue needs a <strong>handler</strong> for each kind of proposal: a function that carries out an approved proposal. Real handlers come in chapter 13. Here we register a harmless kind, <code>note</code>, whose handler only returns a line of text.</p>
+<div id="f92ff579" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>queue <span class="op">=</span> ApprovalQueue(log, clock<span class="op">=</span>book_clock(datetime(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">9</span>, <span class="dv">30</span>)))</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>queue.register(<span class="st">"note"</span>, <span class="kw">lambda</span> payload: <span class="ss">f"Note for </span><span class="sc">{</span>payload[<span class="st">'to'</span>]<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>payload[<span class="st">'text'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> queue.propose(<span class="st">"finance_assistant"</span>, <span class="st">"note"</span>,</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>                  summary<span class="op">=</span><span class="st">"Remind AP that VCH-260003 waits for the Reno receipt"</span>,</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>                  payload<span class="op">=</span>{<span class="st">"to"</span>: <span class="st">"Luis Ortega"</span>, <span class="st">"text"</span>: <span class="st">"VCH-260003 billed units not yet received."</span>},</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>                  run_id<span class="op">=</span>result.run_id)</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    queue.approve(p.proposal_id, approver<span class="op">=</span><span class="st">"finance_assistant"</span>)</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">PermissionError</span> <span class="im">as</span> e:</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"Refused:"</span>, e)</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>queue.approve(p.proposal_id, approver<span class="op">=</span><span class="st">"Dana Brooks"</span>, note<span class="op">=</span><span class="st">"Fine, send it."</span>)</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>queue.frame().T</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Refused: An agent cannot approve its own proposal.</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">0</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">proposal_id</td>
+<td>PRP-0001</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">run_id</td>
+<td>RUN-0001</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">agent</td>
+<td>finance_assistant</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">kind</td>
+<td>note</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">summary</td>
+<td>Remind AP that VCH-260003 waits for the Reno r...</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">payload</td>
+<td>{"to": "Luis Ortega", "text": "VCH-260003 bill...</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">amount</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">status</td>
+<td>done</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">created_at</td>
+<td>2026-02-02 09:30:00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">decided_by</td>
+<td>Dana Brooks</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">decided_at</td>
+<td>2026-02-02 09:30:01</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">note</td>
+<td>Fine, send it.</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">result</td>
+<td>"Note for Luis Ortega: VCH-260003 billed units...</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The agent tried to approve its own proposal, and the queue refused. Dana approved it, the handler ran, and the status became <code>done</code>. The columns are:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>proposal_id</code></td>
+<td><code>PRP-0001</code>, <code>PRP-0002</code>, …</td>
+</tr>
+<tr class="even">
+<td><code>run_id</code></td>
+<td>The agent run that made the proposal, to join with <code>agent_action</code></td>
+</tr>
+<tr class="odd">
+<td><code>agent</code></td>
+<td>Who proposed it</td>
+</tr>
+<tr class="even">
+<td><code>kind</code></td>
+<td>What kind of change: in later chapters <code>journal_entry</code>, <code>purchase_order</code>, <code>email</code></td>
+</tr>
+<tr class="odd">
+<td><code>summary</code></td>
+<td>One line a person reads before deciding</td>
+</tr>
+<tr class="even">
+<td><code>payload</code></td>
+<td>Everything the handler needs to carry it out, as JSON</td>
+</tr>
+<tr class="odd">
+<td><code>amount</code></td>
+<td>The money involved, if any, so a person can sort by size</td>
+</tr>
+<tr class="even">
+<td><code>status</code></td>
+<td><code>proposed</code>, then <code>approved</code>, <code>rejected</code>, <code>done</code> or <code>failed</code></td>
+</tr>
+<tr class="odd">
+<td><code>created_at</code></td>
+<td>When it was proposed</td>
+</tr>
+<tr class="even">
+<td><code>decided_by</code>, <code>decided_at</code>, <code>note</code></td>
+<td>Who decided, when and why</td>
+</tr>
+<tr class="odd">
+<td><code>result</code></td>
+<td>What the handler returned, for example a journal entry id</td>
+</tr>
+</tbody>
+</table>
+<p>The proposal and the decision also went into the action log, so one <code>run_id</code> ties the question, the tool calls, the proposal and the person’s decision together.</p>
+<div id="42c65fa1" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>log.frame().query(<span class="st">"kind in ['proposal', 'decision']"</span>)[[<span class="st">"action_id"</span>, <span class="st">"run_id"</span>, <span class="st">"agent"</span>, <span class="st">"kind"</span>,</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>                                                       <span class="st">"tool"</span>, <span class="st">"status"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">action_id</th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">tool</th>
+<th data-quarto-table-cell-role="th">status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>5</td>
+<td>RUN-0001</td>
+<td>finance_assistant</td>
+<td>proposal</td>
+<td>note</td>
+<td>proposed</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>6</td>
+<td>RUN-0001</td>
+<td>Dana Brooks</td>
+<td>decision</td>
+<td>note</td>
+<td>done</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="what-agents-should-and-should-not-read" class="level2" data-number="5.9">
+<h2 data-number="5.9" class="anchored" data-anchor-id="what-agents-should-and-should-not-read"><span class="header-section-number">5.9</span> What agents should and should not read</h2>
+<p>The data model shows what an agent <em>can</em> read. It does not say what it <em>should</em> read. Pinecrest’s data holds two kinds of information that need care.</p>
+<p><strong>Personal data.</strong> Web shoppers are people. Their names and email addresses are personal data, and laws in many countries limit who may see them and why. A finance question almost never needs them.</p>
+<p><strong>Bank details.</strong> Each supplier has a <code>remit_to</code>, the bank account we pay into. A wrong or changed bank account is one of the oldest frauds in accounts payable. At Pinecrest the field is already masked.</p>
+<div id="80ec0bc8" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> dataclasses</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>suppliers <span class="op">=</span> pd.DataFrame([dataclasses.asdict(s) <span class="cf">for</span> s <span class="kw">in</span> erp.p2p.suppliers.values()])</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(suppliers[[<span class="st">"supplier_id"</span>, <span class="st">"name"</span>, <span class="st">"payment_terms_days"</span>, <span class="st">"remit_to"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>customer_fields <span class="op">=</span> [fl.name <span class="cf">for</span> fl <span class="kw">in</span> dataclasses.fields(erp_o2c.Customer)]</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">Customer record:"</span>, <span class="st">", "</span>.join(customer_fields))</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"customer table: "</span>, <span class="st">", "</span>.join(o2c_frames[<span class="st">"customer"</span>].columns))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>supplier_id                           name  payment_terms_days     remit_to
+   SUP-0001             Summit Shelter Co.                  30 ACH ****3108
+   SUP-0002           Northfork Down Works                  30 ACH ****7741
+   SUP-0003               Cascade Rainwear                  30 ACH ****2290
+   SUP-0004         Granite Trail Footwear                  45 ACH ****5017
+   SUP-0005            Alpine Camp Kitchen                  30 ACH ****6630
+   SUP-0006       Front Range Box and Tape                  15 ACH ****1184
+   SUP-0007                Westline Parcel                  15 ACH ****9052
+   SUP-0008 Arapahoe Industrial Properties                  10 ACH ****4475
+
+Customer record: customer_id, name, channel, state, city, email, terms_days, credit_limit, tax_exempt, discount_pct, discount_days, status
+customer table:  customer_id, name, channel, state, city, terms_days, credit_limit, tax_exempt, status</code></pre>
+</div>
+</div>
+<p>Two details are worth noticing. The <code>remit_to</code> value shows only the last four digits, like <code>ACH ****3108</code>. And the customer record has an <code>email</code> field, but the <code>customer</code> table from <code>to_frames()</code> leaves it out. The ready-made tools in <code>erp_agents.erp_tools</code> go one step further: <code>find_supplier</code> returns no <code>remit_to</code>, and <code>find_customer</code> searches only wholesale shops, never web shoppers.</p>
+<p>This is the <strong>principle of least access</strong>: give each agent only the data and the tools it needs for its job, and nothing more. A collections agent needs customer balances, not supplier bank details. An invoice agent needs vouchers and purchase orders, not shoppers’ emails. Least access limits the damage when something goes wrong: a model that makes a mistake, a question written to trick the agent, or a log that is shared too widely. Everything an agent reads may end up in its answer and in <code>agent_action.result</code>.</p>
+<p>Chapter 7 builds read-only access to the ERP database, with a separate database user and views that hide personal columns. Chapter 21 adds guardrails that check what goes into a model and what comes out.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Two modules posting the same event.</strong> If buying and selling both post a receipt, inventory doubles. Decide which module owns each event, and pass the others only the units (<code>post=False</code>).</li>
+<li><strong>Trusting a ledger you have not reconciled.</strong> A balanced trial balance can still disagree with its sub-ledgers. Run the reconciliations before you let an agent answer from either.</li>
+<li><strong>Giving the agent every table.</strong> More data does not make a better agent. It makes a riskier one. Start with the fewest tables that answer the questions you expect.</li>
+<li><strong>Logging secrets.</strong> The action log stores tool results. A tool that returns a full bank account puts that account into the log too.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="5.10">
+<h2 data-number="5.10" class="anchored" data-anchor-id="summary"><span class="header-section-number">5.10</span> Summary</h2>
+<ul>
+<li>An agent is only as good as the data it reads. A language model knows nothing about Pinecrest except what its tools return.</li>
+<li>Pinecrest is one company with three modules and one ledger. Procure to pay buys, order to cash sells, and both post to the general ledger.</li>
+<li><code>build_pinecrest()</code> replays January 2026 through the real module code, from the opening balances on 1 December 2025 to payroll on 30 January. A few loose ends were left on purpose.</li>
+<li><code>receive_merchandise()</code> joins the modules. The receipt posts one entry (Dr 1300, Cr 2010), and order to cash adds the units without a second entry.</li>
+<li>Every money step stores an <code>entry_id</code>. Every journal entry has a <strong>source code</strong> that says which module posted it.</li>
+<li>The trial balance balances, and accounts receivable, accounts payable and GR/IR reconcile to their sub-ledgers with zero difference. So the ledger and the modules tell the same story.</li>
+<li>This book adds <code>agent_action</code> (every step of every run) and <code>agent_proposal</code> (changes waiting for a person’s yes).</li>
+<li>Give each agent the least access it needs. Personal data and bank details stay out of reach unless the job needs them.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="5.11">
+<h2 data-number="5.11" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">5.11</span> Try it yourself</h2>
+<ol type="1">
+<li>Follow <code>PO-260003</code> from Cascade Rainwear the same way we followed <code>PO-260001</code>. Which lines were received? Why does its voucher have no <code>entry_id</code>?</li>
+<li>Use <code>journal_line</code> to find the total debits posted to account 1300 by each source code. Which source puts stock in, and which takes it out?</li>
+<li>Ask the agent two more questions with the same <code>ActionLog</code>, for example about open payables and about cash on 31 January 2026. Save the log to SQLite and write a SQL query that counts tool calls by tool.</li>
+<li>Register a second proposal kind in the queue, propose one, and reject it with a note. Look at the new rows in <code>queue.frame()</code> and <code>log.frame()</code>.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="5.12">
+<h2 data-number="5.12" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">5.12</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sub-ledger</td>
+<td>The detailed list behind one ledger account, like the open customer invoices behind accounts receivable</td>
+</tr>
+<tr class="even">
+<td>Control account</td>
+<td>A ledger account that holds only the total of a sub-ledger, like 1100 or 2000</td>
+</tr>
+<tr class="odd">
+<td>Reconciliation</td>
+<td>A check that a control account and its sub-ledger show the same amount</td>
+</tr>
+<tr class="even">
+<td>Source code</td>
+<td>A short label on a journal entry that says which module or process posted it, like <code>AP</code> or <code>OM</code></td>
+</tr>
+<tr class="odd">
+<td>GR/IR</td>
+<td>Goods received, invoice received: a clearing account for goods that arrived before their invoice posted</td>
+</tr>
+<tr class="even">
+<td>agent_action</td>
+<td>The table with one row for every question, tool call, answer, proposal and decision of every agent run</td>
+</tr>
+<tr class="odd">
+<td>agent_proposal</td>
+<td>The table of changes an agent wants to make, each waiting for a person to approve or reject it</td>
+</tr>
+<tr class="even">
+<td>Least access</td>
+<td>Give each agent only the data and tools its job needs, and nothing more</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch04-setting-up.html" class="pagination-link" aria-label="Setting up Python, the packages and a model">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part1/ch06-tools-function-calling.html" class="pagination-link" aria-label="Tools and function calling">
+        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

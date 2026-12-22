@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>4&nbsp; Setting up Python, the packages and a model – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part1/ch05-data-model.html" rel="next">
+<link href="../part1/ch03-what-is-an-agent.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-invoice-nobody-read.html">Part 1: The story and the basics</a></li><li class="breadcrumb-item"><a href="../part1/ch04-setting-up.html"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#monday-morning-before-the-first-question" id="toc-monday-morning-before-the-first-question" class="nav-link active" data-scroll-target="#monday-morning-before-the-first-question"><span class="header-section-number">4.1</span> Monday morning, before the first question</a></li>
+  <li><a href="#what-you-need" id="toc-what-you-need" class="nav-link" data-scroll-target="#what-you-need"><span class="header-section-number">4.2</span> What you need</a></li>
+  <li><a href="#get-the-code" id="toc-get-the-code" class="nav-link" data-scroll-target="#get-the-code"><span class="header-section-number">4.3</span> Get the code</a></li>
+  <li><a href="#install-in-five-commands" id="toc-install-in-five-commands" class="nav-link" data-scroll-target="#install-in-five-commands"><span class="header-section-number">4.4</span> Install in five commands</a></li>
+  <li><a href="#run-the-tests" id="toc-run-the-tests" class="nav-link" data-scroll-target="#run-the-tests"><span class="header-section-number">4.5</span> Run the tests</a></li>
+  <li><a href="#a-tour-of-the-repository" id="toc-a-tour-of-the-repository" class="nav-link" data-scroll-target="#a-tour-of-the-repository"><span class="header-section-number">4.6</span> A tour of the repository</a></li>
+  <li><a href="#check-your-environment" id="toc-check-your-environment" class="nav-link" data-scroll-target="#check-your-environment"><span class="header-section-number">4.7</span> Check your environment</a></li>
+  <li><a href="#build-pinecrests-january" id="toc-build-pinecrests-january" class="nav-link" data-scroll-target="#build-pinecrests-january"><span class="header-section-number">4.8</span> Build Pinecrest’s January</a></li>
+  <li><a href="#choosing-a-model" id="toc-choosing-a-model" class="nav-link" data-scroll-target="#choosing-a-model"><span class="header-section-number">4.9</span> Choosing a model</a>
+  <ul class="collapse">
+  <li><a href="#the-stand-in-the-default" id="toc-the-stand-in-the-default" class="nav-link" data-scroll-target="#the-stand-in-the-default"><span class="header-section-number">4.9.1</span> The stand-in (the default)</a></li>
+  <li><a href="#sec-ch04-ollama" id="toc-sec-ch04-ollama" class="nav-link" data-scroll-target="#sec-ch04-ollama"><span class="header-section-number">4.9.2</span> A local model with Ollama</a></li>
+  <li><a href="#a-hosted-model-through-an-api" id="toc-a-hosted-model-through-an-api" class="nav-link" data-scroll-target="#a-hosted-model-through-an-api"><span class="header-section-number">4.9.3</span> A hosted model through an API</a></li>
+  </ul></li>
+  <li><a href="#one-setting-picks-the-model" id="toc-one-setting-picks-the-model" class="nav-link" data-scroll-target="#one-setting-picks-the-model"><span class="header-section-number">4.10</span> One setting picks the model</a></li>
+  <li><a href="#three-formats-one-reply" id="toc-three-formats-one-reply" class="nav-link" data-scroll-target="#three-formats-one-reply"><span class="header-section-number">4.11</span> Three formats, one Reply</a></li>
+  <li><a href="#sec-ch04-cassettes" id="toc-sec-ch04-cassettes" class="nav-link" data-scroll-target="#sec-ch04-cassettes"><span class="header-section-number">4.12</span> Recordings: record once, play back many times</a></li>
+  <li><a href="#publishing-the-website" id="toc-publishing-the-website" class="nav-link" data-scroll-target="#publishing-the-website"><span class="header-section-number">4.13</span> Publishing the website</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">4.14</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">4.15</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">4.16</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-invoice-nobody-read.html">Part 1: The story and the basics</a></li><li class="breadcrumb-item"><a href="../part1/ch04-setting-up.html"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch04" class="quarto-section-identifier"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>How to get the book’s repository, create a virtual environment, install the four packages and run the tests.</li>
+<li>What lives in each folder of the repository, and how the chapter tags work.</li>
+<li>The three kinds of model you can use: the stand-in, a local model with Ollama, and a hosted model through an API.</li>
+<li>How one setting, <code>ERP_AGENT_MODEL</code>, picks the model for every chapter, and why the agents never see the difference.</li>
+<li>How recordings (cassettes) let the book’s website show a real model’s answers without a key.</li>
+</ul>
+<section id="monday-morning-before-the-first-question" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="monday-morning-before-the-first-question"><span class="header-section-number">4.1</span> Monday morning, before the first question</h2>
+<p>It is Monday 2 February 2026 at Pinecrest Outfitters. Dana Brooks, the controller, wants the January books closed this week. In <a href="ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a> we built a small agent that looks up a number in the ledger. Now a developer on the finance systems team wants to run that agent on their own computer, and later with a real language model.</p>
+<p>Before the first useful question, there is setup. Which Python? Which packages? Which model? Does the model need a key? May finance data go to a server outside the company? None of these questions is hard, but each one can stop you for an afternoon. This chapter answers them in order.</p>
+<p>If you followed books 1, 2 or 3, the first half will look familiar. Book 3, chapter 4, covers the same Python tools. Here we spend more time on the second half: choosing a model.</p>
+</section>
+<section id="what-you-need" class="level2" data-number="4.2">
+<h2 data-number="4.2" class="anchored" data-anchor-id="what-you-need"><span class="header-section-number">4.2</span> What you need</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 18%">
+<col style="width: 53%">
+<col style="width: 28%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tool</th>
+<th>Why you need it</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Python</td>
+<td>Runs all the code in this book</td>
+<td>3.10 or newer</td>
+</tr>
+<tr class="even">
+<td>Git</td>
+<td>Downloads the repository and switches between chapter versions</td>
+<td>Any recent version</td>
+</tr>
+<tr class="odd">
+<td>VS Code</td>
+<td>A code editor, with Python and Jupyter extensions</td>
+<td>Optional</td>
+</tr>
+<tr class="even">
+<td>Quarto</td>
+<td>Builds the book website from the chapter files</td>
+<td>Optional, 1.6 or newer</td>
+</tr>
+<tr class="odd">
+<td>Ollama</td>
+<td>Runs a language model on your own computer</td>
+<td>Optional, from <a href="#sec-ch04-ollama" class="quarto-xref"><span>Section 4.9.2</span></a></td>
+</tr>
+</tbody>
+</table>
+<p>Check your Python version in a <strong>terminal</strong>, the window where you type commands.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">py</span> <span class="at">--version</span>             <span class="co"># Windows</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">--version</span>        <span class="co"># macOS and Linux</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>If you see <code>Python 3.10</code> or a higher number, you are ready. If not, install Python from python.org. Install Git from git-scm.com, or with your system’s package tool. Quarto comes from quarto.org. You can run all the code without it.</p>
+</section>
+<section id="get-the-code" class="level2" data-number="4.3">
+<h2 data-number="4.3" class="anchored" data-anchor-id="get-the-code"><span class="header-section-number">4.3</span> Get the code</h2>
+<p>All the chapters, the code and the tests live in one <strong>repository</strong> on GitHub. A repository is a folder whose full history Git saves. To <strong>clone</strong> it means to download it with that history.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/AmitXShukla/erpagents.git</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> erpagents</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Each chapter is also a YouTube episode, and the code grows as the book goes on. So the repository has a <strong>tag</strong> for each chapter: <code>ch01</code>, <code>ch02</code>, <code>ch03</code> and so on. A tag is a fixed name for one moment in the repository’s history. The latest version lives on the <code>main</code> branch.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> tag                  <span class="co"># list all tags</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> checkout ch04        <span class="co"># the code as it was at this chapter</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> checkout main        <span class="co"># back to the latest version</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Git says you are in “detached HEAD” state after <code>git checkout ch04</code>. That is normal. Switch back to <code>main</code> before you change any files.</p>
+</section>
+<section id="install-in-five-commands" class="level2" data-number="4.4">
+<h2 data-number="4.4" class="anchored" data-anchor-id="install-in-five-commands"><span class="header-section-number">4.4</span> Install in five commands</h2>
+<p>A <strong>virtual environment</strong> is a private folder of Python packages for one project. Without it, every project on your computer shares one set of packages, and an upgrade for one project can break another. Python has a tool for this built in, called <code>venv</code>.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" aria-current="page">Windows</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false">macOS and Linux</a></li></ul>
+<div class="tab-content">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">py</span> <span class="at">-m</span> venv .venv</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">.venv\Scripts\activate</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install <span class="at">--upgrade</span> pip</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> .</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-r</span> requirements.txt</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-m</span> venv .venv</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> .venv/bin/activate</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install <span class="at">--upgrade</span> pip</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> .</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-r</span> requirements.txt</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+</div>
+<p>Here is what each line does.</p>
+<ol type="1">
+<li><code>venv .venv</code> creates the environment in a folder called <code>.venv</code>.</li>
+<li><code>activate</code> turns it on. Your prompt now starts with <code>(.venv)</code>. Do this again in every new terminal.</li>
+<li>We upgrade <strong>pip</strong>, Python’s package installer, because old versions cannot do an editable install.</li>
+<li><code>pip install -e .</code> installs our code. The dot means “the package in this folder”. The <code>-e</code> flag makes it an <strong>editable install</strong>: pip links to the <code>src/</code> folder instead of copying it. When you change a file in <code>src/erp_agents/</code>, Python uses your change the next time it imports the package. This one command installs all four packages, plus pandas, pydantic, httpx and the other libraries they need.</li>
+<li><code>pip install -r requirements.txt</code> adds the tools for the whole book, such as Jupyter and pytest.</li>
+</ol>
+<p>Notice what is not on the list: no model, no key and no account. Every chapter runs without them.</p>
+</section>
+<section id="run-the-tests" class="level2" data-number="4.5">
+<h2 data-number="4.5" class="anchored" data-anchor-id="run-the-tests"><span class="header-section-number">4.5</span> Run the tests</h2>
+<p>The <code>tests/</code> folder holds automatic checks for all four packages. <strong>pytest</strong> is the most common test tool for Python.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pytest</span> <span class="at">-q</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The <code>-q</code> flag means “quiet”. pytest prints one dot per test and a short summary. The last line should say how many tests <code>passed</code>, with no failures. The tests use the stand-in model, so they need no network.</p>
+<p>If you installed Quarto, you can build the book and read it in your browser:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> preview book</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Quarto runs every code cell in every chapter, builds the website and opens it. Press <code>Ctrl+C</code> in the terminal to stop it.</p>
+</section>
+<section id="a-tour-of-the-repository" class="level2" data-number="4.6">
+<h2 data-number="4.6" class="anchored" data-anchor-id="a-tour-of-the-repository"><span class="header-section-number">4.6</span> A tour of the repository</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 71%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>book/</code></td>
+<td>The chapters, one Quarto file (<code>.qmd</code>) each: text, diagrams and Python code</td>
+</tr>
+<tr class="even">
+<td><code>book/_quarto.yml</code></td>
+<td>The table of contents and settings: title, parts, chapter order, theme</td>
+</tr>
+<tr class="odd">
+<td><code>book/custom.scss</code></td>
+<td>The website theme: white pages with indigo and amber accents</td>
+</tr>
+<tr class="even">
+<td><code>book/partN/cassettes/</code></td>
+<td>Saved replies of a real model, one file per chapter (only after you record)</td>
+</tr>
+<tr class="odd">
+<td><code>src/erp_gl/</code></td>
+<td>The general ledger from book 1, copied unchanged</td>
+</tr>
+<tr class="even">
+<td><code>src/erp_p2p/</code></td>
+<td>Procure to pay from book 2, copied unchanged</td>
+</tr>
+<tr class="odd">
+<td><code>src/erp_o2c/</code></td>
+<td>Order to cash from book 3, copied unchanged</td>
+</tr>
+<tr class="even">
+<td><code>src/erp_agents/</code></td>
+<td>This book: the model clients, the stand-in, tools, the agent loop, the action log, approvals and Pinecrest’s January 2026</td>
+</tr>
+<tr class="odd">
+<td><code>tests/</code></td>
+<td>Automatic checks for all four packages</td>
+</tr>
+<tr class="even">
+<td><code>pyproject.toml</code></td>
+<td>The package name, the Python version it needs and the libraries it depends on</td>
+</tr>
+<tr class="odd">
+<td><code>requirements.txt</code></td>
+<td>Extra tools for the whole book, such as Jupyter, pytest and the Postgres driver</td>
+</tr>
+<tr class="even">
+<td><code>.github/workflows/publish-book.yml</code></td>
+<td>The GitHub workflow that tests the code and publishes the website</td>
+</tr>
+</tbody>
+</table>
+<p>Why copy books 1 to 3? Our agents answer questions that cross modules, such as a supplier invoice (book 2) that hits an expense account in the ledger (book 1). All three modules post into one general ledger. A copy of each means one clone, one install, and code that works exactly as those books describe it.</p>
+<p>The <code>erp_agents</code> package is small. Each file has one job.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 39%">
+<col style="width: 39%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Module</th>
+<th>What it holds</th>
+<th>First used in</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>llm.py</code></td>
+<td><code>Reply</code>, <code>ToolCall</code>, the three provider classes, <code>make_model()</code> and <code>get_model()</code></td>
+<td>This chapter</td>
+</tr>
+<tr class="even">
+<td><code>standin.py</code></td>
+<td><code>StandInModel</code>, the rule-based stand-in</td>
+<td><a href="ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a></td>
+</tr>
+<tr class="odd">
+<td><code>cassette.py</code></td>
+<td><code>RecordingModel</code> and <code>ReplayModel</code></td>
+<td>This chapter</td>
+</tr>
+<tr class="even">
+<td><code>tools.py</code></td>
+<td>The <code>@tool</code> decorator and <code>ToolBox</code></td>
+<td><a href="ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a></td>
+</tr>
+<tr class="odd">
+<td><code>agent.py</code></td>
+<td><code>Agent</code>, the loop around a model</td>
+<td><a href="ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a></td>
+</tr>
+<tr class="even">
+<td><code>company.py</code></td>
+<td><code>build_pinecrest()</code>: January 2026 through the real module code</td>
+<td><a href="ch05-data-model.html" class="quarto-xref"><span>Chapter 5</span></a></td>
+</tr>
+<tr class="odd">
+<td><code>erp_tools.py</code></td>
+<td>Thirteen read-only tools over Pinecrest’s ERP</td>
+<td><a href="ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a></td>
+</tr>
+<tr class="even">
+<td><code>audit.py</code></td>
+<td><code>ActionLog</code> and <code>ApprovalQueue</code></td>
+<td>Chapter 13</td>
+</tr>
+<tr class="odd">
+<td><code>charts.py</code></td>
+<td>The book’s chart colours</td>
+<td>Every chapter with a chart</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="check-your-environment" class="level2" data-number="4.7">
+<h2 data-number="4.7" class="anchored" data-anchor-id="check-your-environment"><span class="header-section-number">4.7</span> Check your environment</h2>
+<p>Now we run code. This cell prints the versions of Python and three key libraries. <strong>pandas</strong> holds tables, <strong>pydantic</strong> checks the arguments a model sends to a tool, and <strong>httpx</strong> sends requests to model servers. Then it checks that the four packages load from the same <code>src</code> folder. If they do not, Python found an old copy from another book’s environment.</p>
+<div id="3967c845" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> platform</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> importlib.metadata <span class="im">import</span> version</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> erp_gl, erp_p2p, erp_o2c, erp_agents</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Python </span><span class="sc">{</span>platform<span class="sc">.</span>python_version()<span class="sc">}</span><span class="ss"> on </span><span class="sc">{</span>platform<span class="sc">.</span>system()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> dist <span class="kw">in</span> [<span class="st">"pandas"</span>, <span class="st">"pydantic"</span>, <span class="st">"httpx"</span>, <span class="st">"erp-agents"</span>]:</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>dist<span class="sc">:&lt;11}</span><span class="ss"> </span><span class="sc">{</span>version(dist)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>folders <span class="op">=</span> {Path(p.<span class="va">__file__</span>).parent.parent <span class="cf">for</span> p <span class="kw">in</span> (erp_gl, erp_p2p, erp_o2c, erp_agents)}</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"All four packages import from one folder:"</span>, <span class="bu">len</span>(folders) <span class="op">==</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Python 3.12.16 on Linux
+  pandas      3.1.2
+  pydantic    2.14.4
+  httpx       0.29.0
+  erp-agents  0.1.0
+All four packages import from one folder: True</code></pre>
+</div>
+</div>
+<p>If the last line says <code>True</code>, your setup works. All four packages come from one distribution, <code>erp-agents</code>, which is why only one version number shows for them.</p>
+</section>
+<section id="build-pinecrests-january" class="level2" data-number="4.8">
+<h2 data-number="4.8" class="anchored" data-anchor-id="build-pinecrests-january"><span class="header-section-number">4.8</span> Build Pinecrest’s January</h2>
+<p>The agents in this book need a company to look at. <code>build_pinecrest()</code> replays January 2026 through the real code of books 1 to 3: web and wholesale orders, shipments, invoices, card payouts, purchase orders, supplier invoices, payment runs and payroll. It uses fixed random seeds, so every reader gets exactly the same company. We time it, because many chapters start with this call.</p>
+<div id="b059611d" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>start <span class="op">=</span> time.perf_counter()</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>seconds <span class="op">=</span> time.perf_counter() <span class="op">-</span> start</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Built in </span><span class="sc">{</span>seconds<span class="sc">:.1f}</span><span class="ss"> seconds. As of </span><span class="sc">{</span>erp<span class="sc">.</span>as_of<span class="sc">}</span><span class="ss">, today is </span><span class="sc">{</span>erp<span class="sc">.</span>today<span class="sc">}</span><span class="ss">."</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>erp.summary()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Built in 1.0 seconds. As of 2026-01-31, today is 2026-02-02.</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">item</th>
+<th data-quarto-table-cell-role="th">count</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Sales orders</td>
+<td>2650</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Customer invoices</td>
+<td>2647</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Card payouts</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Purchase orders</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Supplier invoices (vouchers)</td>
+<td>9</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Supplier payments</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>Journal entries</td>
+<td>7959</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers, suppliers and staff are not real. We generate a month of business with Python and post it through the real code of books 1 to 3. A few loose ends are left on purpose for the agents to find later. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<p>On most laptops the build takes a second or two. <a href="ch05-data-model.html" class="quarto-xref"><span>Chapter 5</span></a> looks at these tables one by one.</p>
+</section>
+<section id="choosing-a-model" class="level2" data-number="4.9">
+<h2 data-number="4.9" class="anchored" data-anchor-id="choosing-a-model"><span class="header-section-number">4.9</span> Choosing a model</h2>
+<p>So far nothing needed a language model. A <strong>language model</strong> is a program that reads text and predicts the text that should come next. A model that supports <strong>tool calling</strong> can also answer with a request to run one of our functions, such as <code>cash_balance</code>. That is all an agent needs from a model (<a href="ch03-what-is-an-agent.html" class="quarto-xref"><span>Chapter 3</span></a>).</p>
+<p>Models read and write text in <strong>tokens</strong>. A token is a short piece of a word, about four characters of English on average. A model’s speed, its memory limit and its price are all counted in tokens. Every <code>Reply</code> in our code reports <code>input_tokens</code> and <code>output_tokens</code>.</p>
+<p>You have three choices.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Stand-in</th>
+<th>Local model (Ollama)</th>
+<th>Hosted model (API)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cost</td>
+<td>Free</td>
+<td>Free (your own computer)</td>
+<td>Pay per token</td>
+</tr>
+<tr class="even">
+<td>Privacy</td>
+<td>Nothing leaves your computer</td>
+<td>Nothing leaves your computer</td>
+<td>Your prompts and the tool results go to the provider</td>
+</tr>
+<tr class="odd">
+<td>Setup</td>
+<td>None</td>
+<td>Install Ollama, download a model</td>
+<td>Create an account and an API key</td>
+</tr>
+<tr class="even">
+<td>Quality</td>
+<td>Fixed rules, no real language skill</td>
+<td>Good for many tasks; smaller models make more mistakes</td>
+<td>Usually the strongest, varies by model</td>
+</tr>
+<tr class="odd">
+<td>Needs internet</td>
+<td>No</td>
+<td>Only to download the model</td>
+<td>Yes, for every request</td>
+</tr>
+<tr class="even">
+<td>Best for</td>
+<td>Learning, tests, the book website</td>
+<td>Real work on finance data, the book’s recommended real model</td>
+<td>Comparing results, or when the company has approved a provider</td>
+</tr>
+</tbody>
+</table>
+<section id="the-stand-in-the-default" class="level3" data-number="4.9.1">
+<h3 data-number="4.9.1" class="anchored" data-anchor-id="the-stand-in-the-default"><span class="header-section-number">4.9.1</span> The stand-in (the default)</h3>
+<p>The <strong>stand-in model</strong> is a few hundred lines of plain rules in <code>standin.py</code>. It matches words in the question to tool names and descriptions, fills arguments with patterns, and writes a mechanical answer that starts with “Here is what I found.” It does not understand anything. <a href="ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a> explains why the book needs it.</p>
+<p>It is the default because the website is built on GitHub, where there is no model and no key. It also suits tests, because it gives the same answer every time. In this book, every output you see comes from the stand-in, unless the text says it was played back from a recording.</p>
+</section>
+<section id="sec-ch04-ollama" class="level3" data-number="4.9.2">
+<h3 data-number="4.9.2" class="anchored" data-anchor-id="sec-ch04-ollama"><span class="header-section-number">4.9.2</span> A local model with Ollama</h3>
+<p>A <strong>local model</strong> runs on your own computer. <strong>Ollama</strong> is a free program that downloads open models and runs them behind a small web server on your machine, at <code>http://localhost:11434</code>. Our <code>OllamaModel</code> class talks to that server.</p>
+<p>This is the book’s recommended real model, for one reason: privacy. Pinecrest’s ledger, supplier invoices and customer balances never leave the computer. There is no key to protect and no bill at the end of the month. The price you pay is memory and patience.</p>
+<p>A note on hardware. A model’s size is counted in <strong>parameters</strong>, the numbers it learned during training. Smaller models need less memory and run faster, but they make more mistakes. To save memory, a model is often stored in a compressed 4-bit form. As a rough guide, a model with about 8 billion parameters in 4-bit form needs around 5 to 6 GB of memory, plus some room for the conversation. A graphics card (GPU) with enough memory makes a model much faster. Without one, the model runs on the main processor and still works, only more slowly. Speed depends on your computer, the model and the length of the conversation, so try it and see.</p>
+<p>Install Ollama from ollama.com. On macOS and Windows, download the app. On Linux, the site gives a one-line install script. Then download a model and check that the server runs.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Linux (macOS and Windows: download the app from https://ollama.com)</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-fsSL</span> https://ollama.com/install.sh <span class="kw">|</span> <span class="fu">sh</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ollama</span> pull qwen3        <span class="co"># download the model (several GB, once)</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="ex">ollama</span> list              <span class="co"># the models on this computer</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="ex">ollama</span> serve             <span class="co"># start the server, if the app is not already running it</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Model families change quickly. New ones appear every few months, and the best choice today will not be the best choice next year. The book uses <code>qwen3</code> as its example because it is open and supports tool calling. At the time of writing, the plain name <code>qwen3</code> downloads a version with about 8 billion parameters, and a tag such as <code>qwen3:4b</code> picks a smaller one. Whatever you choose, pick a model that supports <strong>tools</strong>. Ollama’s model pages mark these models with a “tools” label. A model without tool support can chat, but it cannot drive an agent.</p>
+</section>
+<section id="a-hosted-model-through-an-api" class="level3" data-number="4.9.3">
+<h3 data-number="4.9.3" class="anchored" data-anchor-id="a-hosted-model-through-an-api"><span class="header-section-number">4.9.3</span> A hosted model through an API</h3>
+<p>A <strong>hosted model</strong> runs on a provider’s servers. You send each request over the internet through an <strong>API</strong> (application programming interface), a fixed format for requests and answers. You pay for each token you send and receive. An <strong>API key</strong> is a secret text that proves who you are and lets the provider bill you.</p>
+<p>Our code supports two formats, and they cover most providers:</p>
+<ul>
+<li><strong>OpenAI-compatible.</strong> Many hosted services, and many local servers such as vLLM, LM Studio and llama.cpp, accept the OpenAI chat completions format. One class, <code>OpenAICompatibleModel</code>, works with all of them. You give it the server address.</li>
+<li><strong>Anthropic.</strong> The Anthropic Messages API has its own format. <code>AnthropicModel</code> handles it.</li>
+</ul>
+<p>Hosted models are often the strongest, and they need no powerful computer. But every tool result travels to the provider, and for an ERP agent the tool results are your finance data.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="Finance data and hosted models">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Finance data and hosted models
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A tool result can hold supplier bank details, customer balances, payroll totals or unpublished revenue. Sending it to a hosted model sends it outside the company. Before you point an agent at real company data, ask your company first. Many companies have a list of approved providers, a contract that covers how the provider stores data, and rules about which data may be sent. A local model keeps the data in-house, which is why many finance teams start there.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="one-setting-picks-the-model" class="level2" data-number="4.10">
+<h2 data-number="4.10" class="anchored" data-anchor-id="one-setting-picks-the-model"><span class="header-section-number">4.10</span> One setting picks the model</h2>
+<p>Every chapter gets its model the same way. One <strong>environment variable</strong>, <code>ERP_AGENT_MODEL</code>, holds a short text that names the model. An environment variable is a named setting that the terminal passes to every program it starts. Your code reads it, so you never change the code to change the model.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 18%">
+<col style="width: 31%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><code>ERP_AGENT_MODEL</code></th>
+<th>Model</th>
+<th>Key needed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>stand-in</code> (or not set)</td>
+<td>The rule-based stand-in</td>
+<td>No</td>
+</tr>
+<tr class="even">
+<td><code>ollama:qwen3</code></td>
+<td><code>qwen3</code> in Ollama on your computer</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td><code>openai:&lt;model&gt;</code></td>
+<td>A model on OpenAI’s API</td>
+<td><code>OPENAI_API_KEY</code></td>
+</tr>
+<tr class="even">
+<td><code>openai:&lt;model&gt;@&lt;base_url&gt;</code></td>
+<td>A model on any OpenAI-compatible server</td>
+<td>Depends on the server</td>
+</tr>
+<tr class="odd">
+<td><code>anthropic:&lt;model&gt;</code></td>
+<td>A model on Anthropic’s API</td>
+<td><code>ANTHROPIC_API_KEY</code></td>
+</tr>
+</tbody>
+</table>
+<p>You set it in the terminal before you start Jupyter or Quarto:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">ERP_AGENT_MODEL</span><span class="op">=</span>ollama:qwen3          <span class="co"># macOS and Linux</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="va">$env</span><span class="ex">:ERP_AGENT_MODEL</span> = <span class="st">"ollama:qwen3"</span>        <span class="co"># Windows PowerShell</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">ERP_AGENT_MODEL</span><span class="op">=</span>openai:my-model@http://localhost:8000/v1   <span class="co"># a local OpenAI-compatible server</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">ANTHROPIC_API_KEY</span><span class="op">=</span>...                 <span class="co"># paste your key here, in the terminal only</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">ERP_AGENT_MODEL</span><span class="op">=</span>anthropic:my-model</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><code>my-model</code> stands for the model name your provider gives you. To go back to the stand-in, remove the variable with <code>unset ERP_AGENT_MODEL</code>, or open a new terminal.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Never put a key in your code">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Never put a key in your code
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>An API key is like a password with a credit card attached. Keep it in an environment variable (<code>OPENAI_API_KEY</code> or <code>ANTHROPIC_API_KEY</code>), never in a <code>.py</code> or <code>.qmd</code> file, and never in git. Once a key is pushed to GitHub, even for a minute, treat it as stolen: delete it at the provider and make a new one. Our provider classes read the key from the environment for you. The book’s code never asks you to type a key into a cell.</p>
+</div>
+</div>
+<p>Two functions do the work. <code>make_model()</code> turns a spec text into a model object. <code>get_model()</code> reads <code>ERP_AGENT_MODEL</code> and calls <code>make_model()</code> for you.</p>
+<div id="67d871fb" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> make_model, get_model</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> spec <span class="kw">in</span> [<span class="st">"stand-in"</span>, <span class="st">"ollama:qwen3"</span>, <span class="st">"openai:my-model@http://localhost:8000/v1"</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>             <span class="st">"anthropic:my-model"</span>]:</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    model <span class="op">=</span> make_model(spec)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>spec<span class="sc">:&lt;42}</span><span class="ss"> -&gt; </span><span class="sc">{</span><span class="bu">type</span>(model)<span class="sc">.</span><span class="va">__name__</span><span class="sc">:&lt;22}</span><span class="ss"> name </span><span class="sc">{</span>model<span class="sc">.</span>name<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model()</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">This book was built with:"</span>, model.name)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>stand-in                                   -&gt; StandInModel           name stand-in
+ollama:qwen3                               -&gt; OllamaModel            name ollama:qwen3
+openai:my-model@http://localhost:8000/v1   -&gt; OpenAICompatibleModel  name openai:my-model
+anthropic:my-model                         -&gt; AnthropicModel         name anthropic:my-model
+
+This book was built with: stand-in</code></pre>
+</div>
+</div>
+<p>Creating a provider object sends nothing. A request goes out only when an agent calls <code>.chat()</code>.</p>
+<p>The last line shows <code>stand-in</code>, because the book is built without a model. If you set <code>ERP_AGENT_MODEL=ollama:qwen3</code> and run this cell on your computer, it prints <code>ollama:qwen3</code>. The chapters use <code>get_model(cassette="ch02")</code> and so on, which adds the recordings we meet in <a href="#sec-ch04-cassettes" class="quarto-xref"><span>Section 4.12</span></a>.</p>
+</section>
+<section id="three-formats-one-reply" class="level2" data-number="4.11">
+<h2 data-number="4.11" class="anchored" data-anchor-id="three-formats-one-reply"><span class="header-section-number">4.11</span> Three formats, one Reply</h2>
+<p>The three providers want the same information: the conversation, the tool list, and the settings. But each one wants it in a different JSON shape. To see the differences, we build one small conversation with one real Pinecrest tool, <code>cash_balance</code>. The stand-in picks the tool call, and the tool runs on the January ledger.</p>
+<div id="a8843726" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> StandInModel, as_text</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.erp_tools <span class="im">import</span> erp_toolbox</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>box <span class="op">=</span> erp_toolbox(erp)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> [box[<span class="st">"cash_balance"</span>].schema()]</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>conversation <span class="op">=</span> [</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: <span class="st">"You are a careful finance assistant."</span>},</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"What was our cash balance on 2026-01-31?"</span>},</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> StandInModel().chat(conversation, tools)      <span class="co"># the stand-in asks for a tool</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(reply)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>call <span class="op">=</span> reply.tool_calls[<span class="dv">0</span>]</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> box.call(call.name, call.arguments)          <span class="co"># our code runs the tool</span></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>conversation <span class="op">+=</span> [reply.as_message(),</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>                 {<span class="st">"role"</span>: <span class="st">"tool"</span>, <span class="st">"tool_call_id"</span>: call.<span class="bu">id</span>, <span class="st">"name"</span>: call.name,</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"content"</span>: as_text(result)}]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Reply(content='', tool_calls=[ToolCall(id='call_1', name='cash_balance', arguments={'as_of': '2026-01-31'})], model='stand-in', usage={'input_tokens': 124, 'output_tokens': 20})</code></pre>
+</div>
+</div>
+<p>That <code>Reply</code> is the shape every model returns in this book: text in <code>content</code>, tool requests in <code>tool_calls</code>, the model’s name, and token counts in <code>usage</code>. The stand-in estimates its token counts. A real model’s server reports them.</p>
+<p>Now the conversation has all four kinds of message: system, user, assistant with a tool call, and the tool result. We ask each provider class for the request body it would send. <code>request_body()</code> only builds the JSON. It does not send it. A small helper prints each message on one line and puts short labels in place of the long parts: the tool result, the tool description and the parameter schema.</p>
+<div id="8b0a2380" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> OllamaModel, OpenAICompatibleModel, AnthropicModel</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> show_body(body):</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    hide <span class="op">=</span> {json.dumps(as_text(result)): <span class="st">'"&lt;tool result JSON&gt;"'</span>,</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>            json.dumps(tools[<span class="dv">0</span>][<span class="st">"description"</span>]): <span class="st">'"&lt;description&gt;"'</span>,</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>            json.dumps(tools[<span class="dv">0</span>][<span class="st">"parameters"</span>]): <span class="st">"{&lt;parameter schema&gt;}"</span>}</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> key, value <span class="kw">in</span> body.items():</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>        lines <span class="op">=</span> [json.dumps(m) <span class="cf">for</span> m <span class="kw">in</span> value] <span class="cf">if</span> key <span class="op">==</span> <span class="st">"messages"</span> <span class="cf">else</span> [json.dumps(value)]</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> old, short <span class="kw">in</span> hide.items():</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>            lines <span class="op">=</span> [line.replace(old, short) <span class="cf">for</span> line <span class="kw">in</span> lines]</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>key<span class="sc">}</span><span class="ss">:"</span>, <span class="op">*</span>lines, sep<span class="op">=</span><span class="st">"</span><span class="ch">\n</span><span class="st">    "</span> <span class="cf">if</span> key <span class="op">==</span> <span class="st">"messages"</span> <span class="cf">else</span> <span class="st">" "</span>)</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>show_body(OllamaModel(<span class="st">"qwen3"</span>).request_body(conversation, tools))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>model: "qwen3"
+messages:
+    {"role": "system", "content": "You are a careful finance assistant."}
+    {"role": "user", "content": "What was our cash balance on 2026-01-31?"}
+    {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "cash_balance", "arguments": {"as_of": "2026-01-31"}}}]}
+    {"role": "tool", "content": "&lt;tool result JSON&gt;", "tool_name": "cash_balance"}
+stream: false
+options: {"temperature": 0.0}
+tools: [{"type": "function", "function": {"name": "cash_balance", "description": "&lt;description&gt;", "parameters": {&lt;parameter schema&gt;}}}]</code></pre>
+</div>
+</div>
+<p>The Ollama body is the closest to our own format. The tool list wraps each tool in <code>{"type": "function", "function": ...}</code>. The tool call’s arguments travel as a JSON object, the call has no id, and the tool result names the tool with <code>tool_name</code>.</p>
+<div id="4700aaf4" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>show_body(OpenAICompatibleModel(<span class="st">"my-model"</span>).request_body(conversation, tools))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>model: "my-model"
+messages:
+    {"role": "system", "content": "You are a careful finance assistant."}
+    {"role": "user", "content": "What was our cash balance on 2026-01-31?"}
+    {"role": "assistant", "content": null, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "cash_balance", "arguments": "{\"as_of\": \"2026-01-31\"}"}}]}
+    {"role": "tool", "tool_call_id": "call_1", "content": "&lt;tool result JSON&gt;"}
+temperature: 0.0
+tools: [{"type": "function", "function": {"name": "cash_balance", "description": "&lt;description&gt;", "parameters": {&lt;parameter schema&gt;}}}]</code></pre>
+</div>
+</div>
+<p>The OpenAI-compatible body also wraps tools as <code>"function"</code>. Look at the assistant message: each tool call has an <code>id</code> and a <code>"type": "function"</code>, and its <code>arguments</code> are a JSON <strong>text</strong>, a string with escaped quotes, not an object. The tool result points back to the call with <code>tool_call_id</code>.</p>
+<div id="377d62e9" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>show_body(AnthropicModel(<span class="st">"my-model"</span>).request_body(conversation, tools))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>model: "my-model"
+max_tokens: 1024
+messages:
+    {"role": "user", "content": "What was our cash balance on 2026-01-31?"}
+    {"role": "assistant", "content": [{"type": "tool_use", "id": "call_1", "name": "cash_balance", "input": {"as_of": "2026-01-31"}}]}
+    {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "call_1", "content": "&lt;tool result JSON&gt;"}]}
+temperature: 0.0
+system: "You are a careful finance assistant."
+tools: [{"name": "cash_balance", "description": "&lt;description&gt;", "input_schema": {&lt;parameter schema&gt;}}]</code></pre>
+</div>
+</div>
+<p>The Anthropic body is different in three ways. The system prompt is not a message: it moves to its own <code>system</code> field. The tool list has no <code>"function"</code> wrapper, and the schema is called <code>input_schema</code>. And tool calls and tool results travel as <strong>content blocks</strong>: the assistant’s message holds a <code>tool_use</code> block, and the tool result goes back inside a <em>user</em> message as a <code>tool_result</code> block. The API also needs <code>max_tokens</code>, an upper limit on the length of the answer.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Ollama</th>
+<th>OpenAI-compatible</th>
+<th>Anthropic</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>System prompt</td>
+<td>A message</td>
+<td>A message</td>
+<td>A separate <code>system</code> field</td>
+</tr>
+<tr class="even">
+<td>Tool list</td>
+<td>Wrapped as <code>"function"</code></td>
+<td>Wrapped as <code>"function"</code></td>
+<td>Plain, with <code>input_schema</code></td>
+</tr>
+<tr class="odd">
+<td>Tool call arguments</td>
+<td>A JSON object</td>
+<td>A JSON text</td>
+<td>A JSON object in a <code>tool_use</code> block</td>
+</tr>
+<tr class="even">
+<td>Tool result</td>
+<td>A <code>tool</code> message</td>
+<td>A <code>tool</code> message</td>
+<td>A <code>tool_result</code> block in a user message</td>
+</tr>
+</tbody>
+</table>
+<p>Our classes hide all of this. Each one turns our messages into its provider’s format on the way out, and the provider’s answer back into a <code>Reply</code> on the way in. So every agent in this book sees the same <code>Reply</code>, whatever model sits behind it. A new provider needs one new class with a <code>chat()</code> method, and no agent changes.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-model-choice" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-model-choice-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-model-choice">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    ENV["ERP_AGENT_MODEL"] --&gt; MM["get_model and make_model"]
+    MM --&gt; SI["StandInModel"]
+    MM --&gt; OL["OllamaModel"]
+    MM --&gt; OA["OpenAICompatibleModel"]
+    MM --&gt; AN["AnthropicModel"]
+    SI --&gt; RP["the same Reply"]
+    OL --&gt; RP
+    OA --&gt; RP
+    AN --&gt; RP
+    RP --&gt; AG["Agent"]
+    OL -- "ERP_AGENT_RECORD=1" --&gt; REC["RecordingModel"]
+    REC --&gt; CAS["cassettes/chNN.json"]
+    CAS --&gt; RPL["ReplayModel on GitHub"]
+    SI -- "fallback" --&gt; RPL
+    RPL --&gt; RP
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-model-choice-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4.1: One setting picks the model. Every model returns the same Reply, so the agent never knows which one it talks to. A real model can record its replies in a cassette, and the stand-in plays them back when the book is built on GitHub.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-ch04-cassettes" class="level2" data-number="4.12">
+<h2 data-number="4.12" class="anchored" data-anchor-id="sec-ch04-cassettes"><span class="header-section-number">4.12</span> Recordings: record once, play back many times</h2>
+<p>The book website is built on GitHub, with the stand-in. How can it show a real model’s answers without a key on GitHub? The answer is a <strong>cassette</strong>: a file of saved model replies, named after the old tapes that recorded sound once and played it many times. It works in two steps.</p>
+<ol type="1">
+<li><strong>Record.</strong> On your own computer, with a real model and the variable <code>ERP_AGENT_RECORD=1</code>, <code>get_model(cassette="ch04")</code> wraps the model in a <code>RecordingModel</code>. Every reply is saved in <code>cassettes/ch04.json</code>, next to the chapter file.</li>
+<li><strong>Replay.</strong> On GitHub, with the stand-in, <code>get_model(cassette="ch04")</code> finds that file and wraps the stand-in in a <code>ReplayModel</code>. When a request comes that was recorded, it returns the saved reply. When a request is new, it asks the stand-in.</li>
+</ol>
+<p>How does the replay know that a request “came before”? It computes a <strong>fingerprint</strong>: a short id made from the messages and the tool names. The same messages give the same fingerprint. Tool call ids are left out, because each model invents its own. Our sample company is the same every time, so the same question leads to the same tool results and the same fingerprints.</p>
+<p>Let us see it work. We cannot call a real model while the book is built, so we write a tiny fake model for this demo. It is not a language model. It returns one fixed sentence, so that you can tell its reply from the stand-in’s.</p>
+<div id="bb10af37" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Reply, RecordingModel, ReplayModel, fingerprint</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FakeDemoModel:</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""A FAKE model for this demo only. It always returns the same sentence."""</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    name <span class="op">=</span> <span class="st">"fake-demo-model"</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> chat(<span class="va">self</span>, messages, tools<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Reply(content<span class="op">=</span><span class="st">"FAKE REPLY: this text comes from the demo class, not a real model."</span>,</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>                     model<span class="op">=</span><span class="va">self</span>.name)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>folder <span class="op">=</span> Path(tempfile.mkdtemp())</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>recorder <span class="op">=</span> RecordingModel(FakeDemoModel(), folder <span class="op">/</span> <span class="st">"ch04.json"</span>)</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>recorder.chat(conversation, tools)</span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Replies saved:"</span>, recorder.saved)</span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Fingerprint of the request:"</span>, fingerprint(conversation, tools))</span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>((folder <span class="op">/</span> <span class="st">"ch04.json"</span>).read_text()[:<span class="dv">300</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Replies saved: 1
+Fingerprint of the request: 4388b8e7169b865c
+{
+ "4388b8e7169b865c": {
+  "content": "FAKE REPLY: this text comes from the demo class, not a real model.",
+  "model": "fake-demo-model",
+  "tool_calls": [],
+  "usage": {
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ }
+}</code></pre>
+</div>
+</div>
+<p>The cassette is plain JSON: the fingerprint is the key, and the saved <code>Reply</code> is the value. You can read it, and you can commit it to git like any other file. It holds the model’s replies, never a key.</p>
+<p>Now we play it back with the stand-in as the fallback. First we ask the recorded question again. Then we ask a new one.</p>
+<div id="5e546a3d" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>replay <span class="op">=</span> ReplayModel(folder <span class="op">/</span> <span class="st">"ch04.json"</span>, fallback<span class="op">=</span>StandInModel())</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Model name:"</span>, replay.name)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>same <span class="op">=</span> replay.chat(conversation, tools)</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Recorded request -&gt;"</span>, same.content)</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>new_question <span class="op">=</span> [conversation[<span class="dv">0</span>],</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>                {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"What was our cash balance on 2026-01-15?"</span>}]</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>other <span class="op">=</span> replay.chat(new_question, tools)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"New request      -&gt;"</span>, other.model, <span class="st">"asks for"</span>, [c.as_dict() <span class="cf">for</span> c <span class="kw">in</span> other.tool_calls])</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Hits </span><span class="sc">{</span>replay<span class="sc">.</span>hits<span class="sc">}</span><span class="ss">, misses </span><span class="sc">{</span>replay<span class="sc">.</span>misses<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Model name: replay of fake-demo-model
+Recorded request -&gt; FAKE REPLY: this text comes from the demo class, not a real model.
+New request      -&gt; stand-in asks for [{'id': 'call_1', 'name': 'cash_balance', 'arguments': {'as_of': '2026-01-15'}}]
+Hits 1, misses 1</code></pre>
+</div>
+</div>
+<p>The recorded request is a <strong>hit</strong>: the saved reply comes back, without calling any model. The new question is a <strong>miss</strong>: the fingerprint is not in the file, so the stand-in answers it. The name <code>replay of fake-demo-model</code> tells you where the recorded answers came from. When a chapter shows a replayed answer, the name says which real model wrote it.</p>
+<p><code>get_model()</code> does this wrapping for you. Here we point it at our temporary folder with the variable <code>ERP_AGENT_CASSETTES</code>, and we pass <code>"stand-in"</code> so that the cell behaves the same on every computer.</p>
+<div id="1eb9b2c7" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>os.environ[<span class="st">"ERP_AGENT_CASSETTES"</span>] <span class="op">=</span> <span class="bu">str</span>(folder)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(get_model(<span class="st">"stand-in"</span>, cassette<span class="op">=</span><span class="st">"ch04"</span>).name)   <span class="co"># the cassette exists: replay</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(get_model(<span class="st">"stand-in"</span>, cassette<span class="op">=</span><span class="st">"ch99"</span>).name)   <span class="co"># no cassette: the plain stand-in</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="cf">finally</span>:</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">del</span> os.environ[<span class="st">"ERP_AGENT_CASSETTES"</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>replay of fake-demo-model
+stand-in</code></pre>
+</div>
+</div>
+<p>To record the whole book with your own model, set both variables and render the book. Quarto’s <code>--cache-refresh</code> makes it run every cell again instead of using saved results.</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">ERP_AGENT_MODEL</span><span class="op">=</span>ollama:qwen3 <span class="va">ERP_AGENT_RECORD</span><span class="op">=</span>1</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render book <span class="at">--to</span> html <span class="at">--cache-refresh</span>     <span class="co"># writes book/partN/cassettes/chNN.json</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="bu">unset</span> <span class="va">ERP_AGENT_RECORD</span>                            <span class="co"># stop recording</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add book/<span class="pp">*</span>/cassettes                          <span class="co"># commit the recordings</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>A recording is a snapshot of one model on one day. If you change a chapter’s question or a tool, the fingerprint changes and the chapter falls back to the stand-in until you record again. That is safe: the book never shows an answer that belongs to a different question.</p>
+</section>
+<section id="publishing-the-website" class="level2" data-number="4.13">
+<h2 data-number="4.13" class="anchored" data-anchor-id="publishing-the-website"><span class="header-section-number">4.13</span> Publishing the website</h2>
+<p>The workflow file <code>.github/workflows/publish-book.yml</code> runs on GitHub’s computers every time you push to <code>main</code>. A <strong>workflow</strong> is a list of steps that GitHub runs for you. Ours installs the packages, runs the tests, starts a Postgres database for the chapters in Part 2, renders the book and pushes the website to a branch called <code>gh-pages</code>. If the tests fail, the website is not published.</p>
+<p>The workflow sets <code>ERP_AGENT_MODEL: stand-in</code>. There are no keys in it and no model on GitHub’s computers. The stand-in plays back any cassettes you committed, so the website can still show a real model’s answers where you recorded them.</p>
+<p>To turn on GitHub Pages for your own copy of the repository, do this once:</p>
+<ol type="1">
+<li>In the repository on GitHub, open <strong>Settings &gt; Actions &gt; General &gt; Workflow permissions</strong>, choose “Read and write permissions” and save.</li>
+<li>Push to <code>main</code>, or run the workflow by hand from the <strong>Actions</strong> tab. The first run creates the <code>gh-pages</code> branch.</li>
+<li>Open <strong>Settings &gt; Pages &gt; Build and deployment</strong>. Choose the source “Deploy from a branch”, the branch <code>gh-pages</code> and the folder <code>/ (root)</code>. Save.</li>
+</ol>
+<p>After a minute or two, the website appears at <code>https://&lt;your-user&gt;.github.io/erpagents/</code>.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common setup mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common setup mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Virtual environment not active.</strong> The prompt does not start with <code>(.venv)</code>, and <code>import erp_agents</code> fails. Activate it in every new terminal.</li>
+<li><strong>An old package in the same environment.</strong> Use a fresh virtual environment for each book. The environment check prints <code>False</code> when Python finds another book’s copy.</li>
+<li><strong>The variable is set in a different terminal.</strong> <code>ERP_AGENT_MODEL</code> only reaches programs started from the terminal where you set it. Set it, then start Jupyter or Quarto from that same terminal.</li>
+<li><strong>Ollama is not running.</strong> An agent fails with a connection error to <code>localhost:11434</code>. Start the Ollama app or run <code>ollama serve</code>.</li>
+<li><strong>The model cannot call tools.</strong> The agent answers without looking anything up, or the server returns an error about tools. Choose a model marked “tools” on its Ollama page.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="4.14">
+<h2 data-number="4.14" class="anchored" data-anchor-id="summary"><span class="header-section-number">4.14</span> Summary</h2>
+<ul>
+<li>Clone the repository, create a virtual environment, then run <code>pip install -e .</code>, <code>pip install -r requirements.txt</code> and <code>pytest -q</code>. Tags <code>ch01</code>, <code>ch02</code> and so on match the videos.</li>
+<li>Four packages: <code>erp_gl</code>, <code>erp_p2p</code> and <code>erp_o2c</code> from books 1 to 3, unchanged, and <code>erp_agents</code> from this book.</li>
+<li>You can choose three kinds of model. The stand-in is free and fixed. A local model with Ollama is free and private. A hosted model is often the strongest but costs money per token and sends data outside the company.</li>
+<li>One environment variable, <code>ERP_AGENT_MODEL</code>, picks the model for every chapter. Keys live in <code>OPENAI_API_KEY</code> or <code>ANTHROPIC_API_KEY</code>, never in code or in git.</li>
+<li>Ollama, OpenAI-compatible servers and Anthropic each want a different JSON format. Our classes hide the differences, so every agent sees the same <code>Reply</code>.</li>
+<li>Cassettes record a real model’s replies once, found later by a fingerprint of the request. On GitHub the stand-in plays them back, so the website needs no key.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="4.15">
+<h2 data-number="4.15" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">4.15</span> Try it yourself</h2>
+<ol type="1">
+<li>Run <code>pytest -q</code> and count the tests. Then open <code>tests/test_agents.py</code> and find one test that checks the stand-in’s tool call. Why can this test check an exact tool call, when a test with a real model could not?</li>
+<li>Build the request bodies again with a second tool, <code>box["find_supplier"]</code>. In which format does the tool list grow in the same way, and in which does it look different?</li>
+<li>Change the date in <code>new_question</code> to <code>2026-01-31</code>, the same question we recorded, and run the replay cell again. Is it a hit now? Count the messages in <code>new_question</code> and in <code>conversation</code>, and explain the result with the word fingerprint.</li>
+<li>If you have installed Ollama, set <code>ERP_AGENT_MODEL=ollama:qwen3</code>, start Jupyter from the same terminal and run the <code>get_model()</code> cell. Then run the agent from <a href="ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a> and compare its answer with the stand-in’s “Here is what I found.” Which one is easier to read? Which one is easier to check?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="4.16">
+<h2 data-number="4.16" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">4.16</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Virtual environment</td>
+<td>A private folder of Python packages for one project</td>
+</tr>
+<tr class="even">
+<td>Editable install</td>
+<td>An install that links to your source folder instead of copying it</td>
+</tr>
+<tr class="odd">
+<td>Ollama</td>
+<td>A free program that downloads open models and runs them on your own computer</td>
+</tr>
+<tr class="even">
+<td>Local model</td>
+<td>A language model that runs on your own computer, so data never leaves it</td>
+</tr>
+<tr class="odd">
+<td>Hosted model</td>
+<td>A language model that runs on a provider’s servers, reached over the internet</td>
+</tr>
+<tr class="even">
+<td>API key</td>
+<td>A secret text that proves who you are to a hosted model’s provider</td>
+</tr>
+<tr class="odd">
+<td>Environment variable</td>
+<td>A named setting the terminal passes to every program it starts, such as <code>ERP_AGENT_MODEL</code></td>
+</tr>
+<tr class="even">
+<td>Cassette</td>
+<td>A file of saved model replies, played back later instead of calling the model</td>
+</tr>
+<tr class="odd">
+<td>Token</td>
+<td>A short piece of a word; models read, write and bill text in tokens</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch03-what-is-an-agent.html" class="pagination-link" aria-label="What an agent is">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part1/ch05-data-model.html" class="pagination-link" aria-label="The data the agents see">
+        <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

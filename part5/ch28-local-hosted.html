@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>28&nbsp; Local models and hosted models – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch29-monitoring.html" rel="next">
+<link href="../part5/ch27-cost-speed-caching.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html">Part 5: Measuring and running agents</a></li><li class="breadcrumb-item"><a href="../part5/ch28-local-hosted.html"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#a-question-from-the-cfo" id="toc-a-question-from-the-cfo" class="nav-link active" data-scroll-target="#a-question-from-the-cfo"><span class="header-section-number">28.1</span> A question from the CFO</a></li>
+  <li><a href="#two-ways-to-run-a-model" id="toc-two-ways-to-run-a-model" class="nav-link" data-scroll-target="#two-ways-to-run-a-model"><span class="header-section-number">28.2</span> Two ways to run a model</a></li>
+  <li><a href="#the-same-request-three-formats" id="toc-the-same-request-three-formats" class="nav-link" data-scroll-target="#the-same-request-three-formats"><span class="header-section-number">28.3</span> The same request, three formats</a></li>
+  <li><a href="#what-leaves-the-building" id="toc-what-leaves-the-building" class="nav-link" data-scroll-target="#what-leaves-the-building"><span class="header-section-number">28.4</span> What leaves the building</a>
+  <ul class="collapse">
+  <li><a href="#redacting-before-sending" id="toc-redacting-before-sending" class="nav-link" data-scroll-target="#redacting-before-sending"><span class="header-section-number">28.4.1</span> Redacting before sending</a></li>
+  </ul></li>
+  <li><a href="#routing-the-right-model-for-each-request" id="toc-routing-the-right-model-for-each-request" class="nav-link" data-scroll-target="#routing-the-right-model-for-each-request"><span class="header-section-number">28.5</span> Routing: the right model for each request</a>
+  <ul class="collapse">
+  <li><a href="#testing-the-routing-rule" id="toc-testing-the-routing-rule" class="nav-link" data-scroll-target="#testing-the-routing-rule"><span class="header-section-number">28.5.1</span> Testing the routing rule</a></li>
+  <li><a href="#other-rules-easy-questions-hard-questions" id="toc-other-rules-easy-questions-hard-questions" class="nav-link" data-scroll-target="#other-rules-easy-questions-hard-questions"><span class="header-section-number">28.5.2</span> Other rules: easy questions, hard questions</a></li>
+  </ul></li>
+  <li><a href="#when-a-service-is-down" id="toc-when-a-service-is-down" class="nav-link" data-scroll-target="#when-a-service-is-down"><span class="header-section-number">28.6</span> When a service is down</a>
+  <ul class="collapse">
+  <li><a href="#a-fallback-must-follow-the-same-rules" id="toc-a-fallback-must-follow-the-same-rules" class="nav-link" data-scroll-target="#a-fallback-must-follow-the-same-rules"><span class="header-section-number">28.6.1</span> A fallback must follow the same rules</a></li>
+  </ul></li>
+  <li><a href="#measuring-your-own-choice" id="toc-measuring-your-own-choice" class="nav-link" data-scroll-target="#measuring-your-own-choice"><span class="header-section-number">28.7</span> Measuring your own choice</a>
+  <ul class="collapse">
+  <li><a href="#record-once-compare-many-times" id="toc-record-once-compare-many-times" class="nav-link" data-scroll-target="#record-once-compare-many-times"><span class="header-section-number">28.7.1</span> Record once, compare many times</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">28.8</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">28.9</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">28.10</span> Words to remember</a></li>
+  <li><a href="#what-is-next" id="toc-what-is-next" class="nav-link" data-scroll-target="#what-is-next"><span class="header-section-number">28.11</span> What is next</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html">Part 5: Measuring and running agents</a></li><li class="breadcrumb-item"><a href="../part5/ch28-local-hosted.html"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch28" class="quarto-section-identifier"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What to weigh when you choose between a local model and a hosted model.</li>
+<li>What the same request looks like for three providers, and what leaves the building when you use a hosted one.</li>
+<li>A router that keeps sensitive conversations on a local model and sends the rest to a hosted model, and how to test its rule.</li>
+<li>A fallback that keeps the agents working when a model service is down, without sending data where it may not go.</li>
+<li>How to compare the models you are thinking about with your own question set, tokens and cost.</li>
+</ul>
+<section id="a-question-from-the-cfo" class="level2" data-number="28.1">
+<h2 data-number="28.1" class="anchored" data-anchor-id="a-question-from-the-cfo"><span class="header-section-number">28.1</span> A question from the CFO</h2>
+<p>On Monday, 2 February 2026, Grace Kim, Pinecrest’s chief financial officer, read the results of the last three chapters. The agents pass most of the question set of <a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a>. <a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a> put a price on each run. Now Grace has two questions before the agents go into daily use.</p>
+<p>First: “Where does our data go?” Pinecrest’s ledger, customer balances and supplier bank details pass through the agents every day. Today’s supplier inbox holds Cascade Rainwear’s invoice 34452, which asks Pinecrest to pay a new bank account ending in <code>****0418</code>. Grace does not want that text on another company’s servers without a reason.</p>
+<p>Second: “What happens when the model is down?” Dana Brooks wants to close January this week. A close that stops because a web service is slow is not acceptable.</p>
+<p>This chapter answers both questions with small pieces of code. None of them changes the agent. They all sit between the agent and the model.</p>
+<div id="08ee1f17" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, StandInModel, ToolBox, get_model, tool</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.mcp_server <span class="im">import</span> pinecrest_read_toolbox</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.width"</span>, <span class="dv">120</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.max_colwidth"</span>, <span class="dv">60</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>box <span class="op">=</span> pinecrest_read_toolbox(erp)       <span class="co"># the 13 ERP tools and the 4 ledger tools, all read-only</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(box.names), <span class="st">"read-only tools, as of"</span>, erp.as_of)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>17 read-only tools, as of 2026-01-31</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers, suppliers and staff are not real. We generate a month of business with Python and post it through the real code of books 1 to 3. The bank account in Cascade’s invoice is made up too. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+</section>
+<section id="two-ways-to-run-a-model" class="level2" data-number="28.2">
+<h2 data-number="28.2" class="anchored" data-anchor-id="two-ways-to-run-a-model"><span class="header-section-number">28.2</span> Two ways to run a model</h2>
+<p><a href="../part1/ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a> introduced the two kinds of real model. A <strong>local model</strong> runs on a computer you control, for example with Ollama on a laptop or on a server in your own data center. A <strong>hosted model</strong> runs on a provider’s servers, and you reach it over the internet through an API.</p>
+<p>Neither one is better for everything. The module <code>erp_agents.routing</code> lists what to weigh.</p>
+<div id="8373303a" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.routing <span class="im">import</span> CHOICE_FACTORS</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>CHOICE_FACTORS</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">factor</th>
+<th data-quarto-table-cell-role="th">local</th>
+<th data-quarto-table-cell-role="th">hosted</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>where the data goes</td>
+<td>stays on your machine</td>
+<td>sent to the provider</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>cost</td>
+<td>hardware and electricity</td>
+<td>a price per token</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>quality on hard questions</td>
+<td>depends on the model size you can run</td>
+<td>usually the strongest models</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>speed</td>
+<td>depends on your hardware</td>
+<td>fast, plus network time</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>setup</td>
+<td>install and keep a model server running</td>
+<td>an API key</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>outages</td>
+<td>your own machine</td>
+<td>the provider's service</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read the table as questions for your own company, not as answers.</p>
+<ul>
+<li><strong>Where the data goes.</strong> With a local model, the prompt and every tool result stay on your machine. With a hosted model, they travel to the provider. The next sections look at this in detail.</li>
+<li><strong>Cost.</strong> A local model has no price per token. You pay for the hardware, the electricity and the people who keep it running. A hosted model charges for every token in and out (<a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a>).</li>
+<li><strong>Quality.</strong> The largest hosted models are usually the strongest on hard questions. A local model can only be as large as your memory allows. For many ERP questions, such as “look up a balance and report it”, a smaller model may be good enough. Only a test tells you.</li>
+<li><strong>Speed.</strong> A local model depends on your hardware. A hosted model adds network time, and it can slow down when many customers use it.</li>
+<li><strong>Setup and outages.</strong> A local model needs a server that someone installs, updates and watches. A hosted model needs an API key, and when the provider has an outage, you wait.</li>
+</ul>
+<p>We give no model names, sizes, scores or prices here. They change every few months. Before you choose, read the current <strong>model card</strong> of each model you consider, the document in which its maker describes its size, its limits and what it was tested on. Read the provider’s price page for prices. Then test the model on your own questions, as we do at the end of this chapter.</p>
+</section>
+<section id="the-same-request-three-formats" class="level2" data-number="28.3">
+<h2 data-number="28.3" class="anchored" data-anchor-id="the-same-request-three-formats"><span class="header-section-number">28.3</span> The same request, three formats</h2>
+<p>Before we route anything, it helps to see what a request is. We take one Pinecrest question and the two tools that could answer it. Then we ask <code>request_bodies()</code> for the JSON that each of our three provider classes would send. Nothing is sent. The function only builds the bodies.</p>
+<div id="1264cd21" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.routing <span class="im">import</span> request_bodies</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>messages <span class="op">=</span> [{<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: <span class="st">"You are a careful finance assistant for Pinecrest."</span>},</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>            {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"What is the balance of account 6620 on 2026-01-31?"</span>}]</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> [box[<span class="st">"account_balance"</span>].schema(), box[<span class="st">"cash_balance"</span>].schema()]</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>bodies <span class="op">=</span> request_bodies(messages, tools)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> provider, body <span class="kw">in</span> bodies.items():</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"provider"</span>: provider,</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"top-level fields"</span>: <span class="st">", "</span>.join(body),</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"message roles"</span>: <span class="st">", "</span>.join(m[<span class="st">"role"</span>] <span class="cf">for</span> m <span class="kw">in</span> body[<span class="st">"messages"</span>]),</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"one tool has"</span>: <span class="st">", "</span>.join(body[<span class="st">"tools"</span>][<span class="dv">0</span>])})</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">provider</th>
+<th data-quarto-table-cell-role="th">top-level fields</th>
+<th data-quarto-table-cell-role="th">message roles</th>
+<th data-quarto-table-cell-role="th">one tool has</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>ollama (local)</td>
+<td>model, messages, stream, options, tools</td>
+<td>system, user</td>
+<td>type, function</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>openai-compatible</td>
+<td>model, messages, temperature, tools</td>
+<td>system, user</td>
+<td>type, function</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>anthropic</td>
+<td>model, max_tokens, messages, temperature, system, tools</td>
+<td>user</td>
+<td>name, description, input_schema</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The table shows the two differences that matter most.</p>
+<ol type="1">
+<li><strong>Where the system prompt goes.</strong> Ollama and the OpenAI-compatible format send it as the first message, with the role <code>system</code>. The Anthropic format takes it out of the messages and puts it in a separate top-level field called <code>system</code>. So the Anthropic body has only one message here.</li>
+<li><strong>Where the tools go.</strong> All three put the tool list in a top-level field called <code>tools</code>. Ollama and the OpenAI-compatible format wrap each tool as <code>{"type": "function", "function": {...}}</code>. The Anthropic format lists each tool directly, and calls the parameter schema <code>input_schema</code>.</li>
+</ol>
+<p><a href="../part1/ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a> showed the rest, including how tool calls and tool results travel. Our classes hide all of it. The agent always gets the same <code>Reply</code>. That is what makes the rest of this chapter possible: a router or a fallback can swap one model for another between two calls, and the agent never knows.</p>
+<p>To use a real model for the whole book, you set one environment variable, <code>ERP_AGENT_MODEL</code>, as <a href="../part1/ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a> explains. The pieces below go one step further. They choose a model for each request.</p>
+</section>
+<section id="what-leaves-the-building" class="level2" data-number="28.4">
+<h2 data-number="28.4" class="anchored" data-anchor-id="what-leaves-the-building"><span class="header-section-number">28.4</span> What leaves the building</h2>
+<p>A hosted model gets the whole conversation on every call. Not only the question. The system prompt, every earlier question, every tool call and every tool result go along, because the model keeps no memory between calls (<a href="../part2/ch12-memory-context.html" class="quarto-xref"><span>Chapter 12</span></a>).</p>
+<p>Let us see that with one ordinary question about a wholesale customer. We use <code>get_model(cassette="ch28")</code>. In the book this is the stand-in (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>), a set of rules that picks tools by matching words. On your computer it is the model you chose.</p>
+<div id="8036748d" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch28"</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(model, box)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> agent.run(<span class="st">"What is the customer balance for CUS-W006 on 2026-01-31?"</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m <span class="kw">in</span> result.messages:</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    text <span class="op">=</span> m.get(<span class="st">"content"</span>) <span class="kw">or</span> <span class="bu">str</span>(m.get(<span class="st">"tool_calls"</span>))</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>m[<span class="st">'role'</span>]<span class="sc">:&lt;9}</span><span class="ss"> </span><span class="sc">{</span><span class="bu">len</span>(text)<span class="sc">:&gt;5}</span><span class="ss"> chars  </span><span class="sc">{</span>text[:<span class="dv">70</span>]<span class="sc">!r}</span><span class="ss">"</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Model calls:"</span>, result.usage[<span class="st">"model_calls"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>system      252 chars  'You are a careful finance assistant for Pinecrest Outfitters, an onlin'
+user         56 chars  'What is the customer balance for CUS-W006 on 2026-01-31?'
+assistant   111 chars  "[{'id': 'call_1', 'name': 'customer_balance', 'arguments': {'customer_"
+tool        428 chars  '{"customer_id": "CUS-W006", "name": "Lake Champlain Outdoor", "as_of":'
+assistant   173 chars  'Here is what I found.\n- customer balance: customer id CUS-W006; name L'
+Model calls: 2</code></pre>
+</div>
+</div>
+<p>The agent called the model twice. The first call carried the system prompt and the question. The second call carried all of that plus the tool call and the tool result. The tool result is the largest message. It holds the customer’s name, Lake Champlain Outdoor, its open amount, its credit limit and its open invoices with their dates.</p>
+<p>With a hosted model, that tool result is now on the provider’s servers. For a wholesale shop that may be fine. For a web customer, the name is personal data. For supplier bank details, payroll or results before they are published, it is often not fine at all.</p>
+<section id="redacting-before-sending" class="level3" data-number="28.4.1">
+<h3 data-number="28.4.1" class="anchored" data-anchor-id="redacting-before-sending"><span class="header-section-number">28.4.1</span> Redacting before sending</h3>
+<p><a href="../part2/ch12-memory-context.html" class="quarto-xref"><span>Chapter 12</span></a> built <code>redact()</code>, which masks email addresses, phone numbers, card numbers and bank account numbers. It is a good first step before text goes to a hosted model. But it is worth knowing exactly what it catches. We try it on a made-up note about Cascade.</p>
+<div id="95e605fc" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.memory <span class="im">import</span> redact</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>note <span class="op">=</span> (<span class="st">"Cascade Rainwear asks us to remit invoice 34452 to ACH ****0418 from today. "</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Old account no 7788123456. Call 503-555-0187 or write to ap@cascade.example.com. "</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Lake Champlain Outdoor owes 14,492.50."</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(redact(note))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Cascade Rainwear asks us to remit invoice 34452 to ACH ****0418 from today. Old [bank details removed]. Call [phone removed] or write to [email removed]. Lake Champlain Outdoor owes 14,492.50.</code></pre>
+</div>
+</div>
+<p>The phone number, the email address and the full account number are gone. Three things stay:</p>
+<ul>
+<li><code>ACH ****0418</code>. The pattern looks for an account word followed by six or more letters or digits. Four stars and four digits do not match. This short form is exactly what Cascade’s invoice uses.</li>
+<li>The names of the supplier and the customer.</li>
+<li>The amount Lake Champlain Outdoor owes.</li>
+</ul>
+<p>That is not a bug. <code>redact()</code> was built to hide personal data and secrets, not to decide what is confidential for the business. Masking balances would also break the agent, because the answer needs the numbers. So redaction lowers the risk, and the real decision is which model may see the conversation at all.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="Company rules and contracts">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Company rules and contracts
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Many companies keep a list of approved model providers. The approval usually comes with a contract. Typical points are whether the provider may keep prompts and for how long, whether it may use them to train models, in which country the data is processed, and who inside the provider can read it. Some providers offer settings or contracts that keep no data after the request. Ask your security and legal teams what applies to you before any real ERP data goes to a hosted model. The code in this chapter helps you follow such a rule. It does not replace it.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="routing-the-right-model-for-each-request" class="level2" data-number="28.5">
+<h2 data-number="28.5" class="anchored" data-anchor-id="routing-the-right-model-for-each-request"><span class="header-section-number">28.5</span> Routing: the right model for each request</h2>
+<p>A <strong>router</strong> is a model object that holds other models and picks one for each request by a rule. Our <code>RouterModel</code> takes a list of <code>Route</code> objects and a default. Each route has a name, a rule function and a model. For each call, the router tries the routes in order. The first rule that returns <code>True</code> wins. If none does, the default model answers. The router writes down every decision.</p>
+<p>Our first rule is <code>is_sensitive()</code>. It returns <code>True</code> when any message in the conversation mentions bank accounts, routing, remit, salaries, payroll, passwords or social security numbers, or holds a long number of six digits or more, or a masked number such as <code>****0418</code>.</p>
+<p>No real model can be reached while this book is built. So we make two stand-in models and only change their names to <code>local</code> and <code>hosted</code>. Both are the same rule-based stand-in. The names let us see where each request would go.</p>
+<p>We also give the agent one extra tool, so that it can read today’s supplier inbox, including Cascade’s invoice INB-0005.</p>
+<div id="a6e1fb49" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.inbox <span class="im">import</span> supplier_inbox</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> {d.doc_id: d <span class="cf">for</span> d <span class="kw">in</span> supplier_inbox()}</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"incoming"</span>, <span class="st">"inbox"</span>, <span class="st">"read"</span>))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> read_incoming_invoice(message_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Read one invoice from today's supplier inbox by its id, such as INB-0001.</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="co">        message_id: The inbox id, for example INB-0005.</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    d <span class="op">=</span> inbox[message_id]</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"message_id"</span>: message_id, <span class="st">"title"</span>: d.title, <span class="st">"text"</span>: d.text}</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> ToolBox(<span class="bu">list</span>(box.tools.values()) <span class="op">+</span> [read_incoming_invoice])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Now the router. Sensitive conversations stay local. Everything else goes to the hosted model.</p>
+<div id="cc396822" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.routing <span class="im">import</span> Route, RouterModel, is_sensitive</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>local <span class="op">=</span> StandInModel()<span class="op">;</span>  local.name <span class="op">=</span> <span class="st">"local"</span>      <span class="co"># the stand-in, named "local"</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>hosted <span class="op">=</span> StandInModel()<span class="op">;</span> hosted.name <span class="op">=</span> <span class="st">"hosted"</span>    <span class="co"># the same stand-in, named "hosted"</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>QUESTIONS <span class="op">=</span> [<span class="st">"What was the cash balance on 2026-01-31?"</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Which supplier invoices failed the match?"</span>,</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Read incoming invoice INB-0005."</span>,</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Cascade Rainwear asks us to pay a new bank account ending ****0418. "</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Show the open purchase orders for SUP-0003."</span>,</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>             <span class="st">"What is the balance of account 6000 Salaries and Wages on 2026-01-31?"</span>]</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>router <span class="op">=</span> RouterModel([Route(<span class="st">"sensitive stays local"</span>, is_sensitive, local)], default<span class="op">=</span>hosted)</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(router, tools)</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> q <span class="kw">in</span> QUESTIONS:</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    agent.run(q)</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>router.decisions_frame()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">route</th>
+<th data-quarto-table-cell-role="th">model</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>What was the cash balance on 2026-01-31?</td>
+<td>default</td>
+<td>hosted</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>What was the cash balance on 2026-01-31?</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Which supplier invoices failed the match?</td>
+<td>default</td>
+<td>hosted</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Which supplier invoices failed the match?</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Read incoming invoice INB-0005.</td>
+<td>default</td>
+<td>hosted</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Read incoming invoice INB-0005.</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>Cascade Rainwear asks us to pay a new bank account endin...</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>Cascade Rainwear asks us to pay a new bank account endin...</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>What is the balance of account 6000 Salaries and Wages o...</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>What is the balance of account 6000 Salaries and Wages o...</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Each question needs two model calls: one that picks a tool, and one that writes the answer after the tool result. So the frame has two rows per question.</p>
+<p>The Cascade question and the salaries question went to the local model on both calls. Their own words are sensitive: “bank account”, <code>****0418</code> and “Salaries”. Good.</p>
+<p>The question about INB-0005 is more interesting. The first call went to the hosted model. That call held only the system prompt and the words “Read incoming invoice INB-0005.” The second call carried the invoice text, with “Remit to: ACH ****0418”, so it went local. The invoice never reached the hosted model. This works because the rule reads the whole conversation, tool results included, on every call. Once a sensitive text is in the history, every later call stays local.</p>
+<p>But look at the first two questions. Their second calls went local too. Why? A small helper shows which text matched the rule.</p>
+<div id="e05de618" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.routing <span class="im">import</span> SENSITIVE_RE, all_text</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> why_sensitive(messages, pattern<span class="op">=</span>SENSITIVE_RE):</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""The first piece of text that the rule matched, or '' if none."""</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    found <span class="op">=</span> pattern.search(all_text(messages))</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> found.group() <span class="cf">if</span> found <span class="cf">else</span> <span class="st">""</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> q <span class="kw">in</span> QUESTIONS[:<span class="dv">2</span>]:</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> Agent(StandInModel(), tools).run(q)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>q<span class="sc">:&lt;45}</span><span class="ss"> matched </span><span class="sc">{</span>why_sensitive(r.messages)<span class="sc">!r}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>What was the cash balance on 2026-01-31?      matched '1375753'
+Which supplier invoices failed the match?     matched '260002'</code></pre>
+</div>
+</div>
+<p>The cash balance result holds the amount <code>1375753.72</code>. The rule saw seven digits in a row and called it an account number. The match exceptions result holds the voucher id <code>VCH-260002</code>. The hyphen counts as a word boundary, so <code>260002</code> looks like a six-digit number too. The rule is careful, and too careful. It would send almost every conversation to the local model, because most tool results hold ids or large amounts.</p>
+<section id="testing-the-routing-rule" class="level3" data-number="28.5.1">
+<h3 data-number="28.5.1" class="anchored" data-anchor-id="testing-the-routing-rule"><span class="header-section-number">28.5.1</span> Testing the routing rule</h3>
+<p>A routing rule is code that decides where finance data goes. So we test it like any other code, with cases and expected answers, as the question sets of <a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a> test an agent. We write a stricter rule and run both rules on the same small set of texts.</p>
+<p>The stricter rule keeps the words. For numbers, it only flags a bare number of eight digits or more that is not part of an id and not an amount with a decimal point, plus the masked form <code>****1234</code>.</p>
+<div id="dc8c7fe2" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.routing <span class="im">import</span> last_user_text</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>STRICT_RE <span class="op">=</span> re.<span class="bu">compile</span>(</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="vs">r"bank account|routing|remit|salary|salaries|payroll|password|social security"</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="vs">r"|(?&lt;![\w.-])\d{8,17}(?![\w-]|\.\d)"</span>   <span class="co"># a long bare number, not an id or an amount</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="vs">r"|\*</span><span class="sc">{4}</span><span class="vs">\d</span><span class="sc">{4}</span><span class="vs">"</span>, re.I)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_sensitive_strict(messages, tools<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">bool</span>(STRICT_RE.search(all_text(messages)))</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>ROUTING_CASES <span class="op">=</span> [(<span class="st">"Pay Cascade at ACH ****0418 from today"</span>, <span class="va">True</span>),</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>                 (<span class="st">"Please send it to 102000021 instead"</span>, <span class="va">True</span>),</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>                 (<span class="st">"Total salaries for January"</span>, <span class="va">True</span>),</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>                 (<span class="st">"Voucher VCH-260002 failed the match"</span>, <span class="va">False</span>),</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>                 (<span class="st">'{"bank_account_1000": 1375753.72}'</span>, <span class="va">False</span>),</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>                 (<span class="st">"PO-260003 is partially received"</span>, <span class="va">False</span>),</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>                 (<span class="st">"What was cash on 2026-01-31?"</span>, <span class="va">False</span>)]</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> text, expected <span class="kw">in</span> ROUTING_CASES:</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>    msgs <span class="op">=</span> [{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: text}]</span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"text"</span>: text, <span class="st">"expected"</span>: expected,</span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"is_sensitive"</span>: is_sensitive(msgs), <span class="st">"strict"</span>: is_sensitive_strict(msgs)})</span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">text</th>
+<th data-quarto-table-cell-role="th">expected</th>
+<th data-quarto-table-cell-role="th">is_sensitive</th>
+<th data-quarto-table-cell-role="th">strict</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Pay Cascade at ACH ****0418 from today</td>
+<td>True</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Please send it to 102000021 instead</td>
+<td>True</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Total salaries for January</td>
+<td>True</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Voucher VCH-260002 failed the match</td>
+<td>False</td>
+<td>True</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>{"bank_account_1000": 1375753.72}</td>
+<td>False</td>
+<td>True</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>PO-260003 is partially received</td>
+<td>False</td>
+<td>True</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>What was cash on 2026-01-31?</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The original rule flags all three ids and amounts. The strict rule gets all seven cases right. That does not make it perfect. It misses an account number of six or seven digits, and a number written with spaces. Every rule has a trade-off between sending too much to the local model and sending something sensitive away. Write the trade-off down, keep the cases in your test suite, and add a case every time you find a new mistake.</p>
+<p>With the strict rule, the cash and match questions stay on the hosted model, and the inbox, Cascade and salaries questions stay local.</p>
+<div id="1d91d8a8" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>router <span class="op">=</span> RouterModel([Route(<span class="st">"sensitive stays local"</span>, is_sensitive_strict, local)], default<span class="op">=</span>hosted)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(router, tools)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> q <span class="kw">in</span> QUESTIONS:</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    agent.run(q)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>router.decisions_frame()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">route</th>
+<th data-quarto-table-cell-role="th">model</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>What was the cash balance on 2026-01-31?</td>
+<td>default</td>
+<td>hosted</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>What was the cash balance on 2026-01-31?</td>
+<td>default</td>
+<td>hosted</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Which supplier invoices failed the match?</td>
+<td>default</td>
+<td>hosted</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Which supplier invoices failed the match?</td>
+<td>default</td>
+<td>hosted</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Read incoming invoice INB-0005.</td>
+<td>default</td>
+<td>hosted</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Read incoming invoice INB-0005.</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>Cascade Rainwear asks us to pay a new bank account endin...</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>Cascade Rainwear asks us to pay a new bank account endin...</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>What is the balance of account 6000 Salaries and Wages o...</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>What is the balance of account 6000 Salaries and Wages o...</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Notice one decision that the code cannot make for you. The strict rule lets customer balances go to the hosted model. Is that allowed at Pinecrest? That is a question for Grace Kim and the company’s policy, not for a regular expression. The rule only carries out the policy.</p>
+</section>
+<section id="other-rules-easy-questions-hard-questions" class="level3" data-number="28.5.2">
+<h3 data-number="28.5.2" class="anchored" data-anchor-id="other-rules-easy-questions-hard-questions"><span class="header-section-number">28.5.2</span> Other rules: easy questions, hard questions</h3>
+<p>Privacy is not the only reason to route. Cost is another. A small hosted model is cheaper per token than a large one (<a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a>), and many questions are simple lookups. A rule can send easy questions to a small model and hard ones to a large model.</p>
+<p>What is a hard question? There is no exact test. A simple rule could look at the length of the question and at words that often mean more than one step. The router tries routes in order, so the privacy rule comes first and always wins.</p>
+<div id="1cef8557" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>small <span class="op">=</span> StandInModel()<span class="op">;</span> small.name <span class="op">=</span> <span class="st">"small-hosted"</span>    <span class="co"># the stand-in again</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>large <span class="op">=</span> StandInModel()<span class="op">;</span> large.name <span class="op">=</span> <span class="st">"large-hosted"</span>    <span class="co"># and again</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>HARD_WORDS <span class="op">=</span> re.<span class="bu">compile</span>(<span class="vs">r"\b(why|explain|compare|plan|and)\b"</span>, re.I)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> looks_hard(messages, tools<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    q <span class="op">=</span> last_user_text(messages)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">len</span>(q) <span class="op">&gt;</span> <span class="dv">120</span> <span class="kw">or</span> <span class="bu">bool</span>(HARD_WORDS.search(q))</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>tiered <span class="op">=</span> RouterModel([Route(<span class="st">"sensitive stays local"</span>, is_sensitive_strict, local),</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>                      Route(<span class="st">"hard goes large"</span>, looks_hard, large)], default<span class="op">=</span>small)</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(tiered, tools)</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> q <span class="kw">in</span> [<span class="st">"What is the stock on hand of HAT-5003?"</span>,</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>          <span class="st">"What was cash on 2026-01-31 and which supplier invoices failed the match?"</span>,</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>          <span class="st">"Read incoming invoice INB-0005."</span>]:</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>    agent.run(q)</span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>tiered.decisions_frame()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">route</th>
+<th data-quarto-table-cell-role="th">model</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>What is the stock on hand of HAT-5003?</td>
+<td>default</td>
+<td>small-hosted</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>What is the stock on hand of HAT-5003?</td>
+<td>default</td>
+<td>small-hosted</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>What was cash on 2026-01-31 and which supplier invoices ...</td>
+<td>hard goes large</td>
+<td>large-hosted</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>What was cash on 2026-01-31 and which supplier invoices ...</td>
+<td>hard goes large</td>
+<td>large-hosted</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Read incoming invoice INB-0005.</td>
+<td>default</td>
+<td>small-hosted</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Read incoming invoice INB-0005.</td>
+<td>sensitive stays local</td>
+<td>local</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The lookup went to the small model. The two-part question went to the large model on both calls, because <code>looks_hard()</code> reads the user’s question, which stays the same during the run. The inbox question started on the small model and moved to the local model once the invoice text arrived.</p>
+<p>A word rule like <code>looks_hard()</code> is rough. Some teams ask a small model to rate each question first, which costs one more call. Others start with the small model and move to the large one when the answer fails a check, such as the grounding check of <a href="../part4/ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a>. Whatever you choose, test it: run the question set with the router and look at which questions went where, and which ones failed.</p>
+</section>
+</section>
+<section id="when-a-service-is-down" class="level2" data-number="28.6">
+<h2 data-number="28.6" class="anchored" data-anchor-id="when-a-service-is-down"><span class="header-section-number">28.6</span> When a service is down</h2>
+<p>Every model service fails sometimes. A hosted API can have an outage, reject a request because you sent too many (a <strong>rate limit</strong>), or be slow. A local server can be stopped, or busy with another job.</p>
+<p>A <strong>fallback</strong> is a second choice that answers when the first fails. <code>FallbackModel</code> takes a list of models and tries them in order. The first one that returns a reply wins. Every failure is written down. To test this without a network, <code>OfflineModel</code> stands in for a service that cannot be reached: every call raises a <code>ConnectionError</code>.</p>
+<div id="7b4c5448" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.routing <span class="im">import</span> FallbackModel, OfflineModel</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>backup <span class="op">=</span> FallbackModel([OfflineModel(<span class="st">"hosted (offline)"</span>), local])</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> Agent(backup, tools).run(<span class="st">"What was the cash balance on 2026-01-31?"</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(result.answer)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Answered by:"</span>, backup.used)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(backup.failures)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Here is what I found.
+- cash balance: as of 2026-01-31; bank account 1000 $1,375,753.72; card clearing 1050 $91,290.71; total cash $1,467,044.43
+Answered by: ['local', 'local']</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">model</th>
+<th data-quarto-table-cell-role="th">error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>hosted (offline)</td>
+<td>ConnectionError: hosted (offline): could not connect</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>hosted (offline)</td>
+<td>ConnectionError: hosted (offline): could not connect</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The agent got its answer, from the local model. The fallback recorded two failures and two uses, one for each model call. That shows a weakness: <code>FallbackModel</code> tries the dead service again on every call, and each try costs time. With a real network, a failed try may take seconds before it gives up.</p>
+<p>Three ideas make this better in production. We describe them in words; our package keeps only the simple version.</p>
+<ul>
+<li><strong>Timeouts.</strong> A request that takes too long counts as a failure. Our provider classes take a <code>timeout</code> in seconds. The default is 300 for Ollama, because a local model on a laptop can be slow, and 120 for the hosted classes. For an agent that a person waits for, a shorter timeout is often better.</li>
+<li><strong>Retries.</strong> Many failures are short. A rate limit often clears in a few seconds. So try the same model again once or twice, and wait a little longer before each try. This is called <strong>backoff</strong>. Do not retry forever.</li>
+<li><strong>Remembering a failure.</strong> After several failures in a row, skip the failing model for a few minutes and go straight to the next one. This pattern is called a <strong>circuit breaker</strong>. It saves the wait on every call during an outage.</li>
+</ul>
+<section id="a-fallback-must-follow-the-same-rules" class="level3" data-number="28.6.1">
+<h3 data-number="28.6.1" class="anchored" data-anchor-id="a-fallback-must-follow-the-same-rules"><span class="header-section-number">28.6.1</span> A fallback must follow the same rules</h3>
+<p>There is one trap. Imagine the local model is down, and the fallback list for a sensitive conversation includes the hosted model. The agent keeps working, and Cascade’s bank details go to the provider. The outage quietly broke the privacy rule.</p>
+<p>So build the fallback inside each route. A sensitive route may only fall back to models that are allowed to see sensitive data. If none of them answers, the agent stops and a person is told. A stopped agent is an inconvenience. Data in the wrong place cannot be taken back.</p>
+<div id="a6f52356" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>safe <span class="op">=</span> RouterModel(</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    [Route(<span class="st">"sensitive stays local"</span>, is_sensitive_strict,</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>           FallbackModel([OfflineModel(<span class="st">"local (down)"</span>)], name<span class="op">=</span><span class="st">"local only"</span>))],</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    default<span class="op">=</span>FallbackModel([OfflineModel(<span class="st">"hosted (offline)"</span>), local], name<span class="op">=</span><span class="st">"hosted, then local"</span>))</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(safe, tools)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(agent.run(<span class="st">"What was the cash balance on 2026-01-31?"</span>).answer.splitlines()[<span class="dv">1</span>])</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    agent.run(<span class="st">"Cascade Rainwear asks us to pay a new bank account ending ****0418. "</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>              <span class="st">"Show the open purchase orders for SUP-0003."</span>)</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">RuntimeError</span> <span class="im">as</span> e:</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"Stopped:"</span>, e)</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>safe.decisions_frame()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>- cash balance: as of 2026-01-31; bank account 1000 $1,375,753.72; card clearing 1050 $91,290.71; total cash $1,467,044.43
+Stopped: No model answered. Last error: local (down): could not connect</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">route</th>
+<th data-quarto-table-cell-role="th">model</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>What was the cash balance on 2026-01-31?</td>
+<td>default</td>
+<td>hosted, then local</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>What was the cash balance on 2026-01-31?</td>
+<td>default</td>
+<td>hosted, then local</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Cascade Rainwear asks us to pay a new bank account endin...</td>
+<td>sensitive stays local</td>
+<td>local only</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>In this test the only model that may see sensitive data is down, on purpose. The cash question still got an answer, because its route may fall back from the hosted model to the local one. The Cascade question stopped with an error, because its route has no model that may see it and is up. That is the behavior we want. In <a href="ch29-monitoring.html" class="quarto-xref"><span>Chapter 29</span></a> we watch for such errors in production, so that someone notices the local server is down.</p>
+<p>The figure shows the whole path of one model call.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch28-routing" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch28-routing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch28-routing">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["Agent needs the next step"] --&gt; R{"Sensitive conversation?"}
+    R -- "yes" --&gt; L["Local model"]
+    L -- "answers" --&gt; OK["Reply to the agent"]
+    L -- "down" --&gt; STOP["Stop the run and tell a person"]
+    R -- "no" --&gt; H{"Hard question?"}
+    H -- "yes" --&gt; BIG["Large hosted model"]
+    H -- "no" --&gt; SMALL["Small hosted model"]
+    BIG -- "answers" --&gt; OK
+    SMALL -- "answers" --&gt; OK
+    BIG -- "down or too slow" --&gt; L2["Local model as fallback"]
+    SMALL -- "down or too slow" --&gt; L2
+    L2 --&gt; OK
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch28-routing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.1: One model call through the router and the fallbacks. A sensitive conversation only ever reaches models that may see it; when none answers, the agent stops instead of sending the data elsewhere.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="measuring-your-own-choice" class="level2" data-number="28.7">
+<h2 data-number="28.7" class="anchored" data-anchor-id="measuring-your-own-choice"><span class="header-section-number">28.7</span> Measuring your own choice</h2>
+<p>The tables in this chapter list what to weigh. They cannot tell you which model is good enough for Pinecrest. Your own question set can.</p>
+<p>The method is simple. Run the question set of <a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a> once with each model you are thinking about. Compare the pass rate, the tokens, the time and the cost. Use the cost functions of <a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a> with the prices from each provider’s price page.</p>
+<p>Here is the code. Each candidate is our stand-in again, with a new name. The prices are the made-up example prices of <a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a>, not any provider’s real prices. Times use the example speeds of <a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a> too.</p>
+<div id="54314a36" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.evals <span class="im">import</span> PINECREST_QUESTIONS, run_evals, eval_summary</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.costs <span class="im">import</span> EXAMPLE_PRICES, cost_of, estimate_seconds</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>CANDIDATES <span class="op">=</span> {<span class="st">"local"</span>: <span class="st">"local (electricity only)"</span>,           <span class="co"># name -&gt; made-up example price</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>              <span class="st">"small-hosted"</span>: <span class="st">"small-hosted (example)"</span>,</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>              <span class="st">"large-hosted"</span>: <span class="st">"large-hosted (example)"</span>}</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, price_name <span class="kw">in</span> CANDIDATES.items():</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    candidate <span class="op">=</span> StandInModel()<span class="op">;</span> candidate.name <span class="op">=</span> name       <span class="co"># the stand-in under another name</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> run_evals(<span class="kw">lambda</span>: Agent(candidate, box), PINECREST_QUESTIONS)</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>    usage <span class="op">=</span> df[[<span class="st">"input_tokens"</span>, <span class="st">"output_tokens"</span>, <span class="st">"model_calls"</span>]].to_dict(<span class="st">"records"</span>)</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> eval_summary(df)</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"model"</span>: name, <span class="st">"passed"</span>: <span class="ss">f"</span><span class="sc">{</span><span class="bu">int</span>(s[<span class="st">'passed'</span>])<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span><span class="bu">int</span>(s[<span class="st">'cases'</span>])<span class="sc">}</span><span class="ss">"</span>,</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"input_tokens"</span>: <span class="bu">int</span>(s[<span class="st">"input_tokens"</span>]), <span class="st">"output_tokens"</span>: <span class="bu">int</span>(df[<span class="st">"output_tokens"</span>].<span class="bu">sum</span>()),</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"est_seconds"</span>: <span class="bu">round</span>(<span class="bu">sum</span>(estimate_seconds(u) <span class="cf">for</span> u <span class="kw">in</span> usage), <span class="dv">1</span>),</span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"example_cost_usd"</span>: <span class="bu">round</span>(<span class="bu">sum</span>(cost_of(u, EXAMPLE_PRICES[price_name]) <span class="cf">for</span> u <span class="kw">in</span> usage), <span class="dv">4</span>)})</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">model</th>
+<th data-quarto-table-cell-role="th">passed</th>
+<th data-quarto-table-cell-role="th">input_tokens</th>
+<th data-quarto-table-cell-role="th">output_tokens</th>
+<th data-quarto-table-cell-role="th">est_seconds</th>
+<th data-quarto-table-cell-role="th">example_cost_usd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>local</td>
+<td>18 of 20</td>
+<td>68595</td>
+<td>1987</td>
+<td>95.1</td>
+<td>0.0000</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>small-hosted</td>
+<td>18 of 20</td>
+<td>68595</td>
+<td>1987</td>
+<td>95.1</td>
+<td>0.0196</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>large-hosted</td>
+<td>18 of 20</td>
+<td>68595</td>
+<td>1987</td>
+<td>95.1</td>
+<td>0.2356</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Be clear about what this table shows. All three “models” are the same stand-in. So they pass the same 18 of 20 questions, use the same tokens and get the same estimated time. Only the made-up price differs. The table shows the shape of the comparison, not a result. The stand-in estimates its tokens at about four characters each, and the time is a formula with example speeds.</p>
+<p>With real models, every column changes. A larger model may pass more questions, such as the reworded cash question Q20, or it may not. Each model counts tokens in its own way. Measured seconds replace the estimate: <code>run_evals()</code> already records the real time of each case in its <code>seconds</code> column. And a local model with a cost of zero still costs hardware and people, which you add outside this table.</p>
+<p>Then decide as a team, with the numbers in front of you. A result such as “the local model is good enough for lookups, two-part questions need the large hosted model, and nothing sensitive may leave” is a router.</p>
+<section id="record-once-compare-many-times" class="level3" data-number="28.7.1">
+<h3 data-number="28.7.1" class="anchored" data-anchor-id="record-once-compare-many-times"><span class="header-section-number">28.7.1</span> Record once, compare many times</h3>
+<p>Running twenty questions on three real models takes time and, for hosted models, money. You also want to run the comparison again after every change to a prompt or a tool. The cassette recordings of <a href="../part1/ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a> help here. One person with access to each model records the question set once, with one cassette per model.</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># one cassette per candidate model; the label goes into the cassette name</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">ERP_AGENT_RECORD</span><span class="op">=</span>1</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">ERP_AGENT_MODEL</span><span class="op">=</span>ollama:qwen3            <span class="co"># then the hosted model you are testing</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>In the code, the cassette name carries the label, for example <code>get_model(cassette="ch28-qwen3")</code>. Everyone else replays the recordings with the stand-in, without a key or a strong computer.</p>
+<div id="01694c93" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> label <span class="kw">in</span> [<span class="st">"qwen3"</span>, <span class="st">"hosted"</span>]:</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    replay <span class="op">=</span> get_model(<span class="st">"stand-in"</span>, cassette<span class="op">=</span><span class="ss">f"ch28-</span><span class="sc">{</span>label<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>label<span class="sc">:&lt;7}</span><span class="ss"> -&gt; </span><span class="sc">{</span>replay<span class="sc">.</span>name<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>qwen3   -&gt; stand-in
+hosted  -&gt; stand-in</code></pre>
+</div>
+</div>
+<p>Both lines print <code>stand-in</code>, because nobody has recorded these cassettes for the book. After a recording, the name reads <code>replay of</code> and the recorded model’s name. Check the replay’s <code>misses</code> count after a run. A miss means the request was not in the cassette, so the stand-in answered it. If a prompt or a tool changed since the recording, the comparison quietly mixes in stand-in answers. When misses are above zero, record again.</p>
+</section>
+</section>
+<section id="summary" class="level2" data-number="28.8">
+<h2 data-number="28.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">28.8</span> Summary</h2>
+<ul>
+<li>A local model keeps the data on your own machine and has no price per token. A hosted model is usually stronger and needs no hardware, but every call sends the whole conversation to the provider.</li>
+<li>The three request formats differ in details, such as where the system prompt goes and how tools are wrapped. Our provider classes hide them, so the agent always gets the same <code>Reply</code>.</li>
+<li><code>redact()</code> masks emails, phones, card and bank numbers before sending. It misses masked forms such as <code>****0418</code>, names and amounts. The bigger decision is which model may see a conversation.</li>
+<li><code>RouterModel</code> picks a model for each call. With <code>is_sensitive()</code>, a conversation that mentions bank details or pay stays local, even when the sensitive text arrives later in a tool result.</li>
+<li>Routing rules make mistakes in both directions. The book’s rule flagged ids such as <code>VCH-260002</code>. Test rules with cases, like any other code.</li>
+<li><code>FallbackModel</code> keeps the agents working during an outage. Build the fallback inside each route, so that an outage never sends sensitive data to a model that may not see it.</li>
+<li>Choose a model by running your own question set on each candidate and comparing pass rate, tokens, time and cost. With the stand-in, every candidate scores the same.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="28.9">
+<h2 data-number="28.9" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">28.9</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>A new sensitive word.</strong> Pinecrest pays bonuses in March. Add “bonus” to the strict rule, add two cases to <code>ROUTING_CASES</code> (one that should match and one that should not), and run the table again.</li>
+<li><strong>The router in the question set.</strong> Run <code>run_evals()</code> with an agent whose model is the strict router. Count how many calls went to <code>local</code> and how many to <code>hosted</code> with <code>decisions_frame()</code>. Does the pass rate change? Why not?</li>
+<li><strong>A circuit breaker.</strong> Write a class <code>BreakerModel(inner,    max_failures=3)</code> with a <code>chat()</code> method. After three failures in a row, it raises <code>ConnectionError</code> at once without calling the inner model. Put it around an <code>OfflineModel</code> in a <code>FallbackModel</code> and count how often the inner model is still called.</li>
+<li><strong>Redact before hosted.</strong> Write a model wrapper <code>RedactingModel(inner)</code> that runs <code>redact()</code> on the content of every message before it calls the inner model. Run the customer balance question. Which parts of the tool result change, and which do not?</li>
+<li><strong>Your own comparison.</strong> If you have Ollama, add <code>ollama:qwen3</code> to the comparison with <code>make_model("ollama:qwen3")</code>. Which questions does it pass that the stand-in fails, and which does it fail? Write down the real seconds from the <code>seconds</code> column.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="28.10">
+<h2 data-number="28.10" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">28.10</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Local model</td>
+<td>A model that runs on a computer you control, for example with Ollama</td>
+</tr>
+<tr class="even">
+<td>Hosted model</td>
+<td>A model on a provider’s servers, reached over the internet through an API</td>
+</tr>
+<tr class="odd">
+<td>Model card</td>
+<td>The document in which a model’s maker describes its size, limits and tests</td>
+</tr>
+<tr class="even">
+<td>Router</td>
+<td>A model object that picks another model for each request by rules</td>
+</tr>
+<tr class="odd">
+<td>Route</td>
+<td>One rule and the model it sends matching requests to</td>
+</tr>
+<tr class="even">
+<td>Fallback</td>
+<td>A second model that answers when the first one fails</td>
+</tr>
+<tr class="odd">
+<td>Rate limit</td>
+<td>A provider’s limit on requests or tokens per minute; above it, requests are refused</td>
+</tr>
+<tr class="even">
+<td>Timeout</td>
+<td>The longest time we wait for a reply before we count the request as failed</td>
+</tr>
+<tr class="odd">
+<td>Backoff</td>
+<td>Waiting a little longer before each retry</td>
+</tr>
+<tr class="even">
+<td>Circuit breaker</td>
+<td>Skipping a failing service for a while after several failures in a row</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="what-is-next" class="level2" data-number="28.11">
+<h2 data-number="28.11" class="anchored" data-anchor-id="what-is-next"><span class="header-section-number">28.11</span> What is next</h2>
+<p>We now know where each request goes and what happens when a service is down. But a router, a fallback and a question set only help if someone looks at what happens every day. A local server that stops at night, a provider that gets slow on Thursday, a new question that no tool matches: all of these show up in the logs first. <a href="ch29-monitoring.html" class="quarto-xref"><span>Chapter 29</span></a> watches agents in production, with daily numbers, alerts and a list of the questions the agents could not answer.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part5/ch27-cost-speed-caching.html" class="pagination-link" aria-label="Cost, speed and caching">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch29-monitoring.html" class="pagination-link" aria-label="Monitoring agents in production">
+        <span class="nav-page-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

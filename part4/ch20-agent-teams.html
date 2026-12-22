@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>20&nbsp; Teams of agents across modules – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch21-guardrails.html" rel="next">
+<link href="../part4/ch19-planning.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-planning.html">Part 4: Many agents and production</a></li><li class="breadcrumb-item"><a href="../part4/ch20-agent-teams.html"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#monday-morning-two-questions-in-one" id="toc-monday-morning-two-questions-in-one" class="nav-link active" data-scroll-target="#monday-morning-two-questions-in-one"><span class="header-section-number">20.1</span> Monday morning, two questions in one</a></li>
+  <li><a href="#why-a-team" id="toc-why-a-team" class="nav-link" data-scroll-target="#why-a-team"><span class="header-section-number">20.2</span> Why a team</a></li>
+  <li><a href="#three-ways-to-organize-a-team" id="toc-three-ways-to-organize-a-team" class="nav-link" data-scroll-target="#three-ways-to-organize-a-team"><span class="header-section-number">20.3</span> Three ways to organize a team</a></li>
+  <li><a href="#an-agent-as-a-tool" id="toc-an-agent-as-a-tool" class="nav-link" data-scroll-target="#an-agent-as-a-tool"><span class="header-section-number">20.4</span> An agent as a tool</a></li>
+  <li><a href="#the-pinecrest-team" id="toc-the-pinecrest-team" class="nav-link" data-scroll-target="#the-pinecrest-team"><span class="header-section-number">20.5</span> The Pinecrest team</a></li>
+  <li><a href="#asking-the-team" id="toc-asking-the-team" class="nav-link" data-scroll-target="#asking-the-team"><span class="header-section-number">20.6</span> Asking the team</a>
+  <ul class="collapse">
+  <li><a href="#a-question-no-member-can-answer" id="toc-a-question-no-member-can-answer" class="nav-link" data-scroll-target="#a-question-no-member-can-answer"><span class="header-section-number">20.6.1</span> A question no member can answer</a></li>
+  </ul></li>
+  <li><a href="#when-the-team-gets-it-wrong" id="toc-when-the-team-gets-it-wrong" class="nav-link" data-scroll-target="#when-the-team-gets-it-wrong"><span class="header-section-number">20.7</span> When the team gets it wrong</a>
+  <ul class="collapse">
+  <li><a href="#the-member-does-not-get-the-date" id="toc-the-member-does-not-get-the-date" class="nav-link" data-scroll-target="#the-member-does-not-get-the-date"><span class="header-section-number">20.7.1</span> The member does not get the date</a></li>
+  <li><a href="#the-wrong-member-wins" id="toc-the-wrong-member-wins" class="nav-link" data-scroll-target="#the-wrong-member-wins"><span class="header-section-number">20.7.2</span> The wrong member wins</a></li>
+  </ul></li>
+  <li><a href="#a-pipeline-from-inbox-to-approval" id="toc-a-pipeline-from-inbox-to-approval" class="nav-link" data-scroll-target="#a-pipeline-from-inbox-to-approval"><span class="header-section-number">20.8</span> A pipeline: from inbox to approval</a>
+  <ul class="collapse">
+  <li><a href="#step-1-the-intake-agent-reads" id="toc-step-1-the-intake-agent-reads" class="nav-link" data-scroll-target="#step-1-the-intake-agent-reads"><span class="header-section-number">20.8.1</span> Step 1: the intake agent reads</a></li>
+  <li><a href="#step-2-the-review-step-decides" id="toc-step-2-the-review-step-decides" class="nav-link" data-scroll-target="#step-2-the-review-step-decides"><span class="header-section-number">20.8.2</span> Step 2: the review step decides</a></li>
+  <li><a href="#step-3-the-voucher-agent-proposes" id="toc-step-3-the-voucher-agent-proposes" class="nav-link" data-scroll-target="#step-3-the-voucher-agent-proposes"><span class="header-section-number">20.8.3</span> Step 3: the voucher agent proposes</a></li>
+  <li><a href="#step-4-people-approve" id="toc-step-4-people-approve" class="nav-link" data-scroll-target="#step-4-people-approve"><span class="header-section-number">20.8.4</span> Step 4: people approve</a></li>
+  </ul></li>
+  <li><a href="#what-teams-cost-and-what-can-go-wrong" id="toc-what-teams-cost-and-what-can-go-wrong" class="nav-link" data-scroll-target="#what-teams-cost-and-what-can-go-wrong"><span class="header-section-number">20.9</span> What teams cost, and what can go wrong</a>
+  <ul class="collapse">
+  <li><a href="#loops-between-agents" id="toc-loops-between-agents" class="nav-link" data-scroll-target="#loops-between-agents"><span class="header-section-number">20.9.1</span> Loops between agents</a></li>
+  <li><a href="#hand-offs-lose-context" id="toc-hand-offs-lose-context" class="nav-link" data-scroll-target="#hand-offs-lose-context"><span class="header-section-number">20.9.2</span> Hand-offs lose context</a></li>
+  <li><a href="#one-log-for-the-whole-team" id="toc-one-log-for-the-whole-team" class="nav-link" data-scroll-target="#one-log-for-the-whole-team"><span class="header-section-number">20.9.3</span> One log for the whole team</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">20.10</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">20.11</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">20.12</span> Words to remember</a></li>
+  <li><a href="#what-is-next" id="toc-what-is-next" class="nav-link" data-scroll-target="#what-is-next"><span class="header-section-number">20.13</span> What is next</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-planning.html">Part 4: Many agents and production</a></li><li class="breadcrumb-item"><a href="../part4/ch20-agent-teams.html"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch20" class="quarto-section-identifier"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Why one agent with every tool is a weak design, and what a team of specialists gives you.</li>
+<li>Three ways to organize a team: a supervisor, a pipeline and a group chat.</li>
+<li>How to turn an agent into a tool, so a supervisor agent can call it.</li>
+<li>Pinecrest’s finance team in code: a ledger agent, a buying agent, a selling agent and a documents agent.</li>
+<li>An invoice pipeline where each agent does one step and a person approves, and what teams cost.</li>
+</ul>
+<section id="monday-morning-two-questions-in-one" class="level2" data-number="20.1">
+<h2 data-number="20.1" class="anchored" data-anchor-id="monday-morning-two-questions-in-one"><span class="header-section-number">20.1</span> Monday morning, two questions in one</h2>
+<p>It is Monday, 2 February 2026, at Pinecrest Outfitters. Grace Kim, the chief financial officer, has a call with the bank at ten. She sends one message to the finance assistant:</p>
+<blockquote class="blockquote">
+<p>What was cash on 31 January, and which supplier invoices failed the three-way match?</p>
+</blockquote>
+<p>The first half is a question for the general ledger. The second half is a question for accounts payable. At Pinecrest, two different people would answer them. Dana Brooks, the controller, knows the ledger. Luis Ortega, the accounts payable clerk, knows the supplier invoices. Grace asks one assistant and expects one answer.</p>
+<p>Until now, each chapter built one agent for one job. An assistant that answers <em>any</em> finance question needs the ERP tools of <a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a>, the ledger tools of <a href="../part2/ch09-asking-the-ledger.html" class="quarto-xref"><span>Chapter 9</span></a> and the document search of <a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a>. At Pinecrest that is already nineteen read-only tools. In a large ERP it would be fifty or more.</p>
+<p>This chapter splits that one big agent into a <strong>team</strong>: a few small agents, each with the tools of one module, and one agent that decides who answers.</p>
+</section>
+<section id="why-a-team" class="level2" data-number="20.2">
+<h2 data-number="20.2" class="anchored" data-anchor-id="why-a-team"><span class="header-section-number">20.2</span> Why a team</h2>
+<p>Put nineteen tools in front of one model and three things happen.</p>
+<p><strong>It picks the wrong tool more often.</strong> The model reads every tool’s name and description on every call. Many of them sound alike: <code>account_balance</code>, <code>customer_balance</code>, <code>cash_balance</code>. The more tools there are, the more chances to pick a neighbour of the right one. As <a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a> showed, the model picks a tool by reading names and descriptions, so similar names cause wrong picks.</p>
+<p><strong>Every call costs more.</strong> The tool list is part of the prompt. Each tool adds its name, description and parameter schema, every time the model is called. A long list makes every call slower and more expensive, even when the question needs one tool.</p>
+<p><strong>It can reach everything.</strong> An agent that answers a sales question should not be able to read the payroll tables or propose a supplier payment. If it has those tools, a confused model or a trick hidden in a document (chapter 21) can use them.</p>
+<p>A team answers all three. It copies the way Pinecrest’s finance team already works:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Team member</th>
+<th>Module</th>
+<th>Like the person</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ledger agent</td>
+<td>General ledger (book 1)</td>
+<td>Dana Brooks, controller</td>
+<td>cash, account balances, trial balance, budget, activity, income statement</td>
+</tr>
+<tr class="even">
+<td>Buying agent</td>
+<td>Procure to pay (book 2)</td>
+<td>Luis Ortega and Sam Whitfield</td>
+<td>suppliers, payables, supplier invoices, match exceptions, purchase orders</td>
+</tr>
+<tr class="odd">
+<td>Selling agent</td>
+<td>Order to cash (book 3)</td>
+<td>Priya Raman</td>
+<td>sales, customers, customer balances, receivables aging, stock</td>
+</tr>
+<tr class="even">
+<td>Documents agent</td>
+<td>Policies and contracts</td>
+<td>anyone who opens the shared drive</td>
+<td>search and read documents</td>
+</tr>
+</tbody>
+</table>
+<p>Each member gets only the tools of its own module. This is the rule of <strong>least privilege</strong>: give a program, or a person, only the access it needs for its job. In a large ERP, roles and permissions follow the same rule: a clerk in accounts receivable cannot enter supplier invoices.</p>
+<p>The idea is not new. An older notebook in this series, “AI Agents for ERP Applications”, tried a SQL team and a vector database team with the AutoGen framework. This chapter builds the same idea from scratch, in plain Python, so you can see every hand-off.</p>
+</section>
+<section id="three-ways-to-organize-a-team" class="level2" data-number="20.3">
+<h2 data-number="20.3" class="anchored" data-anchor-id="three-ways-to-organize-a-team"><span class="header-section-number">20.3</span> Three ways to organize a team</h2>
+<p>Agents can work together in three common shapes.</p>
+<p><strong>Supervisor.</strong> One agent, the <strong>supervisor</strong> (also called a router), receives the question. It cannot see the ERP. Its only tools are the team members. It decides which member should answer each part, passes the question on, and puts the answers together. A member is just one more tool for the supervisor.</p>
+<p><strong>Pipeline.</strong> The agents stand in a fixed line, like stations in a factory. The first agent does its step and hands its result to the next. Plain code decides the order, not a model. Pinecrest’s invoice work fits this shape: read the invoice, check it, propose a voucher.</p>
+<p><strong>Group chat.</strong> Several agents share one conversation and take turns. A manager agent, or a simple rule, decides who speaks next. This can help with open problems, where nobody knows the steps in advance. It is also the hardest shape to control. The conversation grows with every turn, agents can agree with each other in circles, and it is hard to say who decided what.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Shape</th>
+<th>Who decides the next step</th>
+<th>Good for</th>
+<th>Main risk</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Supervisor</td>
+<td>The supervisor model</td>
+<td>Questions that span modules</td>
+<td>Wrong member chosen</td>
+</tr>
+<tr class="even">
+<td>Pipeline</td>
+<td>Your code</td>
+<td>Repeated work with fixed steps</td>
+<td>A bad result passes down the line</td>
+</tr>
+<tr class="odd">
+<td>Group chat</td>
+<td>The agents, in turns</td>
+<td>Open problems, brainstorming</td>
+<td>Cost, loops, unclear responsibility</td>
+</tr>
+</tbody>
+</table>
+<p>For finance work, the first two shapes cover almost everything. They are easy to test and easy to audit. We build both. Here is the supervisor shape for Pinecrest.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch20-supervisor" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch20-supervisor-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch20-supervisor">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    Q[Question from Grace] --&gt; S[Supervisor agent]
+    S --&gt;|part 1| L[Ledger agent]
+    S --&gt;|part 2| B[Buying agent]
+    S -.-&gt; C[Selling agent]
+    S -.-&gt; D[Documents agent]
+    L --&gt; LT[Ledger tools]
+    B --&gt; BT[Procure to pay tools]
+    C --&gt; CT[Order to cash tools]
+    D --&gt; DT[Document search]
+    L --&gt;|answer| S
+    B --&gt;|answer| S
+    S --&gt; A[One combined answer]
+    S --- LOG[(Shared action log)]
+    L --- LOG
+    B --- LOG
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch20-supervisor-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;20.1: The supervisor pattern. The supervisor’s tools are the four team members. Each member has only the tools of its own module, and every step goes into one shared log.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="an-agent-as-a-tool" class="level2" data-number="20.4">
+<h2 data-number="20.4" class="anchored" data-anchor-id="an-agent-as-a-tool"><span class="header-section-number">20.4</span> An agent as a tool</h2>
+<p>The supervisor calls its members as any agent calls a tool. So first we need a way to make an agent <em>look like</em> a tool. We start with the company and a model.</p>
+<div id="8567ff64" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> datetime</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, ActionLog, ToolBox, get_model</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.erp_tools <span class="im">import</span> erp_toolbox</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch20"</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>erp_box <span class="op">=</span> erp_toolbox(erp)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Pinecrest on </span><span class="sc">{</span>erp<span class="sc">.</span>today<span class="sc">}</span><span class="ss">, model: </span><span class="sc">{</span>model<span class="sc">.</span>name<span class="sc">}</span><span class="ss">, ERP tools: </span><span class="sc">{</span><span class="bu">len</span>(erp_box.names)<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Pinecrest on 2026-02-02, model: stand-in, ERP tools: 13</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its staff, suppliers and customers are not real. We generate one month of business, January 2026, with the real code of books 1 to 3, plus five supplier invoices that “arrived” on 2 February. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<p>The runs in this chapter come from the book’s stand-in model (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>), a set of word-matching rules, not a real language model. When the stand-in plays the supervisor, it routes by the same word matching. Keep that in mind: some results below show what word matching can and cannot do, and we say each time what a real model would do differently.</p>
+<p>Now a small agent with two tools, and <code>agent_as_tool()</code> from <code>erp_agents.team</code> to wrap it.</p>
+<div id="a6ad2f10" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.team <span class="im">import</span> agent_as_tool</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>cash_agent <span class="op">=</span> Agent(model, [erp_box[<span class="st">"cash_balance"</span>], erp_box[<span class="st">"account_balance"</span>]],</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>                   name<span class="op">=</span><span class="st">"cash_agent"</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>cash_tool <span class="op">=</span> agent_as_tool(cash_agent, <span class="st">"cash_agent"</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>                          <span class="st">"Answers questions about cash and account balances."</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>                          keywords<span class="op">=</span>(<span class="st">"cash"</span>, <span class="st">"bank"</span>, <span class="st">"balance"</span>))</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(cash_tool.schema(), indent<span class="op">=</span><span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{
+  "name": "cash_agent",
+  "description": "Answers questions about cash and account balances. Keywords: cash, bank, balance.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "question": {
+        "type": "string",
+        "description": "the question for this team member, in plain words"
+      }
+    },
+    "required": [
+      "question"
+    ]
+  }
+}</code></pre>
+</div>
+</div>
+<p>The schema has one parameter, <code>question</code>, a string. That is all a supervisor needs to know about a member: its name, what it is good at, and that it takes a question in plain words. The two tools inside are hidden. When someone calls this tool, the inner function <code>ask(question)</code> in <code>agent_as_tool()</code> does three things:</p>
+<ol type="1">
+<li>If the member has a log, it writes a <code>handoff</code> row: who passed which question to whom.</li>
+<li>It calls <code>agent.run(question)</code>, a full agent run with its own loop, its own tools and its own step limit.</li>
+<li>It returns a small dictionary: the member’s name, its answer, the tools it used, its run id and how the run stopped.</li>
+</ol>
+<p>Let us call the tool directly, through a <code>ToolBox</code>, as a supervisor would.</p>
+<div id="73efe86f" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> ToolBox([cash_tool]).call(<span class="st">"cash_agent"</span>, {<span class="st">"question"</span>: <span class="st">"What was cash on 2026-01-31?"</span>})</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> key, value <span class="kw">in</span> reply.items():</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>key<span class="sc">:&gt;10}</span><span class="ss">: </span><span class="sc">{</span>value<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    member: cash_agent
+    answer: Here is what I found.
+- cash balance: as of 2026-01-31; bank account 1000 $1,375,753.72; card clearing 1050 $91,290.71; total cash $1,467,044.43
+tools_used: ['cash_balance']
+    run_id: 
+   stopped: answered</code></pre>
+</div>
+</div>
+<p>The member answered with the cash on 31 January and said it used <code>cash_balance</code>. The run id is empty because this small agent has no log. The team below has one.</p>
+</section>
+<section id="the-pinecrest-team" class="level2" data-number="20.5">
+<h2 data-number="20.5" class="anchored" data-anchor-id="the-pinecrest-team"><span class="header-section-number">20.5</span> The Pinecrest team</h2>
+<p><code>pinecrest_team(erp, model, log=log)</code> builds the four members of the table above and a supervisor. All five agents use the same model and write to the same log. We give the log a fixed clock, so the times are the same on every build.</p>
+<div id="2f139caf" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.documents <span class="im">import</span> DocumentIndex, pinecrest_documents</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.team <span class="im">import</span> pinecrest_team, handoffs</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>clock <span class="op">=</span> <span class="kw">lambda</span>: datetime(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">9</span>, <span class="dv">0</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> ActionLog(clock<span class="op">=</span>clock)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>index <span class="op">=</span> DocumentIndex(pinecrest_documents(erp))</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>team <span class="op">=</span> pinecrest_team(erp, model, log<span class="op">=</span>log, index<span class="op">=</span>index)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>team.roster()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">member</th>
+<th data-quarto-table-cell-role="th">tools</th>
+<th data-quarto-table-cell-role="th">tool_names</th>
+<th data-quarto-table-cell-role="th">can_propose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>ledger_agent</td>
+<td>7</td>
+<td>cash_balance, account_balance, trial_balance, ...</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>buying_agent</td>
+<td>5</td>
+<td>find_supplier, payables_open, supplier_invoice...</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>selling_agent</td>
+<td>5</td>
+<td>sales_summary, find_customer, customer_balance...</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>documents_agent</td>
+<td>2</td>
+<td>search_documents, get_document</td>
+<td>False</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p><code>team.roster()</code> lists each member, how many tools it has, their names, and whether any of them can propose a change. The ledger agent has seven tools: three from the ERP toolbox and the four ledger tools of <a href="../part2/ch09-asking-the-ledger.html" class="quarto-xref"><span>Chapter 9</span></a>. The others have five or two. Nobody has nineteen. And <code>can_propose</code> is false for every member: this team only reads.</p>
+<p>The supervisor itself is an ordinary <code>Agent</code>. Its tools are the four members, wrapped by <code>agent_as_tool()</code>, and its system prompt tells it to pass each part of a question to the member who owns that area.</p>
+<div id="44d5366b" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(team.supervisor.system)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"tools:"</span>, team.supervisor.tools.names, <span class="st">"| step limit:"</span>, team.supervisor.max_steps)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>You lead a team of finance agents at Pinecrest Outfitters.
+You cannot see the ERP yourself. Pass each part of the question to the
+team member who owns that area, then combine their answers. Say which
+member gave which part. If no member fits, say so.
+tools: ['ledger_agent', 'buying_agent', 'selling_agent', 'documents_agent'] | step limit: 4</code></pre>
+</div>
+</div>
+</section>
+<section id="asking-the-team" class="level2" data-number="20.6">
+<h2 data-number="20.6" class="anchored" data-anchor-id="asking-the-team"><span class="header-section-number">20.6</span> Asking the team</h2>
+<p>Now Grace’s question.</p>
+<div id="26af3e2b" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>question <span class="op">=</span> (<span class="st">"What was cash on 2026-01-31 and which supplier invoices "</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>            <span class="st">"failed the three-way match?"</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> team.run(question)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>result.show(width<span class="op">=</span><span class="dv">90</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] What was cash on 2026-01-31 and which supplier invoices failed the three-way match?
+[tool call] buying_agent(question='which supplier invoices failed the three-way match?')
+[tool result] {"member": "buying_agent", "answer": "Here is what I found.\n- match exceptions: 11 rows.  ...
+[tool call] ledger_agent(question='What was cash on 2026-01-31?')
+[tool result] {"member": "ledger_agent", "answer": "Here is what I found.\n- cash balance: as of 2026-01 ...
+[answer] Here is what I found.
+- buying agent says:
+  - match exceptions: 11 rows. The first 5:
+    - voucher id VCH-260002, supplier Northfork Down Works, invoice no 24434, po id PO-260002, inv line 3
+    - voucher id VCH-260003, supplier Cascade Rainwear, invoice no 34451, po id PO-260003, inv line 2
+    - voucher id VCH-260003, supplier Cascade Rainwear, invoice no 34451, po id PO-260003, inv line 4
+    - voucher id VCH-260003, supplier Cascade Rainwear, invoice no 34451, po id PO-260003, inv line 6
+    - voucher id VCH-260003, supplier Cascade Rainwear, invoice no 34451, po id PO-260003, inv line 8
+- ledger agent says:
+  - cash balance: as of 2026-01-31; bank account 1000 $1,375,753.72; card clearing 1050 $91,290.71; total cash $1,467,044.43</code></pre>
+</div>
+</div>
+<p>The supervisor saw two parts, joined by “and”. It passed the match question to the buying agent and the cash question to the ledger agent. Each member got only its own part, not the whole message. The buying agent called <code>match_exceptions</code> and found the Northfork and Cascade vouchers from <a href="../part3/ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a>. The ledger agent called <code>cash_balance</code> and found $1,467,044.43 in total. The supervisor’s answer says which member gave which part.</p>
+<p>That answer is mechanical, because the stand-in builds it from the tool results. A real model as supervisor would write two or three plain sentences: the cash figure, then “two vouchers are blocked, VCH-260002 for price and VCH-260003 for quantity”. It would also decide the split from the meaning of the question, not from the word “and”.</p>
+<p><code>handoffs(result)</code> turns the supervisor’s tool calls into a table: who was asked, what, which tools the member used, and the member’s own run id.</p>
+<div id="3878e50e" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>handoffs(result)[[<span class="st">"member"</span>, <span class="st">"question"</span>, <span class="st">"tools_used"</span>, <span class="st">"member_run"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">member</th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">tools_used</th>
+<th data-quarto-table-cell-role="th">member_run</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>buying_agent</td>
+<td>which supplier invoices failed the three-way m...</td>
+<td>match_exceptions</td>
+<td>RUN-0002</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>ledger_agent</td>
+<td>What was cash on 2026-01-31?</td>
+<td>cash_balance</td>
+<td>RUN-0003</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Each hand-off has its own run. That matters for the audit trail. Here are the rows the team wrote to the shared log.</p>
+<div id="9a5a909e" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>log.frame()[[<span class="st">"action_id"</span>, <span class="st">"run_id"</span>, <span class="st">"agent"</span>, <span class="st">"kind"</span>, <span class="st">"tool"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">action_id</th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">tool</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>RUN-0001</td>
+<td>supervisor</td>
+<td>question</td>
+<td></td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>RUN-0001</td>
+<td>supervisor</td>
+<td>handoff</td>
+<td>buying_agent</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>3</td>
+<td>RUN-0002</td>
+<td>buying_agent</td>
+<td>question</td>
+<td></td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>4</td>
+<td>RUN-0002</td>
+<td>buying_agent</td>
+<td>tool_call</td>
+<td>match_exceptions</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>5</td>
+<td>RUN-0002</td>
+<td>buying_agent</td>
+<td>answer</td>
+<td></td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>6</td>
+<td>RUN-0001</td>
+<td>supervisor</td>
+<td>tool_call</td>
+<td>buying_agent</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>7</td>
+<td>RUN-0001</td>
+<td>supervisor</td>
+<td>handoff</td>
+<td>ledger_agent</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>8</td>
+<td>RUN-0003</td>
+<td>ledger_agent</td>
+<td>question</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>9</td>
+<td>RUN-0003</td>
+<td>ledger_agent</td>
+<td>tool_call</td>
+<td>cash_balance</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>10</td>
+<td>RUN-0003</td>
+<td>ledger_agent</td>
+<td>answer</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>11</td>
+<td>RUN-0001</td>
+<td>supervisor</td>
+<td>tool_call</td>
+<td>ledger_agent</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">11</td>
+<td>12</td>
+<td>RUN-0001</td>
+<td>supervisor</td>
+<td>answer</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read the rows from the top:</p>
+<ul>
+<li><code>RUN-0001</code> is the supervisor’s run. It starts with Grace’s question.</li>
+<li>Before each member runs, the supervisor writes a <code>handoff</code> row under its <em>own</em> run id, naming the member in the <code>tool</code> column.</li>
+<li>The member then starts its own run, <code>RUN-0002</code> or <code>RUN-0003</code>, with a <code>question</code>, a <code>tool_call</code> and an <code>answer</code>.</li>
+<li>When the member returns, the supervisor logs the member as a <code>tool_call</code> in <code>RUN-0001</code>, and finally its own <code>answer</code>.</li>
+</ul>
+<p>So the log answers two questions. “What did the supervisor do?” Filter on <code>RUN-0001</code>. “Where did the cash figure come from?” Follow the hand-off to <code>RUN-0003</code> and find the <code>cash_balance</code> call.</p>
+<section id="a-question-no-member-can-answer" class="level3" data-number="20.6.1">
+<h3 data-number="20.6.1" class="anchored" data-anchor-id="a-question-no-member-can-answer"><span class="header-section-number">20.6.1</span> A question no member can answer</h3>
+<p>A team should also say clearly when nobody fits.</p>
+<div id="86a86b8c" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> team.run(<span class="st">"What will the weather be in Denver tomorrow?"</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>r.show()</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"hand-offs:"</span>, <span class="bu">len</span>(handoffs(r)), <span class="st">"| model calls:"</span>, r.usage[<span class="st">"model_calls"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] What will the weather be in Denver tomorrow?
+[answer] I could not match your question to any of my tools (ledger_agent, buying_agent, selling_agent, documents_agent), so I cannot answer it.
+hand-offs: 0 | model calls: 1</code></pre>
+</div>
+</div>
+<p>No member matched, so the supervisor made no hand-off and said so, in one model call. Our system prompt asks a real model to do the same: “If no member fits, say so”. A supervisor that sends every question to <em>some</em> member, just to have an answer, is worse than one that says “not my area”.</p>
+</section>
+</section>
+<section id="when-the-team-gets-it-wrong" class="level2" data-number="20.7">
+<h2 data-number="20.7" class="anchored" data-anchor-id="when-the-team-gets-it-wrong"><span class="header-section-number">20.7</span> When the team gets it wrong</h2>
+<p>Teams fail in their own ways. Here are two that the stand-in shows clearly. Both teach the same lesson: descriptions and context matter.</p>
+<section id="the-member-does-not-get-the-date" class="level3" data-number="20.7.1">
+<h3 data-number="20.7.1" class="anchored" data-anchor-id="the-member-does-not-get-the-date"><span class="header-section-number">20.7.1</span> The member does not get the date</h3>
+<p>Priya Raman asks a common question in plain words.</p>
+<div id="5b595288" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> team.run(<span class="st">"Which customers owe us money past 30 days?"</span>)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>r.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Which customers owe us money past 30 days?
+[tool call] selling_agent(question='Which customers owe us money past 30 days?')
+[tool result] {"member": "selling_agent", "answer": "I could not match your question to any of my tools (sales_sum ...
+[answer] Here is what I found.
+- selling agent says:
+  I could not match your question to any of my tools (sales_summary, find_customer, customer_balance, receivables_aging, stock_on_hand), so I cannot answer it.</code></pre>
+</div>
+</div>
+<p>The supervisor did its job. It sent the question to the selling agent. But the selling agent gave up. Why? Its <code>receivables_aging</code> tool scored well on the words “customers”, “owe” and “past”. The tool needs one argument, <code>as_of</code>, a date. The question has no date, and the stand-in will not invent one. So it found no call it could make.</p>
+<p>The same question with a date works.</p>
+<div id="6128d98d" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> team.run(<span class="st">"Show the receivables aging on 2026-01-31."</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>r.show(width<span class="op">=</span><span class="dv">90</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Show the receivables aging on 2026-01-31.
+[tool call] selling_agent(question='Show the receivables aging on 2026-01-31.')
+[tool result] {"member": "selling_agent", "answer": "Here is what I found.\n- receivables aging: 4 rows. ...
+[answer] Here is what I found.
+- selling agent says:
+  - receivables aging: 4 rows.
+    - customer id CUS-W001, customer Timberline Mountain Shop, Current $21,261.90, 1-30 $0.00, 31-60 $0.00
+    - customer id CUS-W003, customer Front Range Climbing Co., Current $13,331.46, 1-30 $4,051.30, 31-60 $0.00
+    - customer id CUS-W005, customer Puget Sound Trailhead, Current $11,358.60, 1-30 $0.00, 31-60 $0.00
+    - customer id CUS-W006, customer Lake Champlain Outdoor, Current $10,302.60, 1-30 $4,189.90, 31-60 $0.00</code></pre>
+</div>
+</div>
+<p>Four wholesale customers owe money. The <code>1-30</code> column holds the December invoices of Front Range Climbing and Lake Champlain Outdoor that are now past due (chapter 16 chases them).</p>
+<p>This is a hand-off problem as much as a model problem. The selling agent sees only the question the supervisor passed on. It does not know that today is 2 February, or that finance reports “as of 31 January” during the close. An agent knows only what is in its prompt.</p>
+<p>There are two fixes, and real systems use both:</p>
+<ul>
+<li><strong>Put the context in the hand-off.</strong> The supervisor passes a complete question: “Show the receivables aging as of 2026-01-31.” A real model as supervisor can be told to do this in its system prompt.</li>
+<li><strong>Put the context in each member’s prompt.</strong> Every member’s system prompt says “Today is 2 February 2026. Unless asked otherwise, report as of 31 January 2026.”</li>
+</ul>
+<p>The stand-in has a setting that plays the role of that second line: <code>StandInModel(today=...)</code> fills a missing <code>as_of</code> date with the given day. Let us build a team with it.</p>
+<div id="920787eb" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> StandInModel</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>dated_team <span class="op">=</span> pinecrest_team(erp, StandInModel(today<span class="op">=</span>erp.as_of), index<span class="op">=</span>index)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> dated_team.run(<span class="st">"Which customers owe us money past 30 days?"</span>)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>handoffs(r)[[<span class="st">"member"</span>, <span class="st">"question"</span>, <span class="st">"tools_used"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">member</th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">tools_used</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>selling_agent</td>
+<td>Which customers owe us money past 30 days?</td>
+<td>receivables_aging</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Now the selling agent called <code>receivables_aging</code>. A real model with no date in its prompt behaves differently from the stand-in, and that is worse, not better. It may pick a date from its training data or simply guess one, and answer with confidence. A wrong date gives a wrong aging that looks right. So always tell members the date.</p>
+</section>
+<section id="the-wrong-member-wins" class="level3" data-number="20.7.2">
+<h3 data-number="20.7.2" class="anchored" data-anchor-id="the-wrong-member-wins"><span class="header-section-number">20.7.2</span> The wrong member wins</h3>
+<p>The second failure is in the supervisor. Luis asks about the accounts payable policy.</p>
+<div id="666f3c97" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>q <span class="op">=</span> <span class="st">"What does the accounts payable policy say about approval limits?"</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> team.run(q)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>handoffs(r)[[<span class="st">"member"</span>, <span class="st">"question"</span>, <span class="st">"tools_used"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">member</th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">tools_used</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>ledger_agent</td>
+<td>What does the accounts payable policy say abou...</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The question went to the ledger agent, which has no policy tools, so it could not answer. The documents agent was the right member. Why did it lose? For the stand-in, “accounts” matched the ledger agent’s keyword “account”, “payable” matched the buying agent’s keyword “payables”, and “policy” matched the documents agent’s keyword. Three members scored the same, and the first one in the list won the tie.</p>
+<p>The fix is a better member description. A <code>Member</code> is a small dataclass, so we copy the documents member with a clearer description and two more keywords, and build a new team from the same agents.</p>
+<div id="3388de65" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dataclasses <span class="im">import</span> replace</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.team <span class="im">import</span> Team</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>docs <span class="op">=</span> team.members[<span class="st">"documents_agent"</span>]</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>better_docs <span class="op">=</span> replace(docs,</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>    description<span class="op">=</span>docs.description <span class="op">+</span> <span class="st">" Use it for any question about what a policy or "</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>                <span class="st">"contract says, such as approval limits or payment terms."</span>,</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    keywords<span class="op">=</span>docs.keywords <span class="op">+</span> (<span class="st">"approval"</span>, <span class="st">"limit"</span>))</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>members <span class="op">=</span> [better_docs <span class="cf">if</span> m.name <span class="op">==</span> <span class="st">"documents_agent"</span> <span class="cf">else</span> m <span class="cf">for</span> m <span class="kw">in</span> team.members.values()]</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>team_v2 <span class="op">=</span> Team(model, members, log<span class="op">=</span>log)</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> team_v2.run(q)</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(r.answer.splitlines()[<span class="dv">3</span>].strip()[:<span class="dv">90</span>])</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>handoffs(r)[[<span class="st">"member"</span>, <span class="st">"question"</span>, <span class="st">"tools_used"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>- doc id POL-AP-01, title Accounts payable policy, kind policy, chunk 3, score 0.23</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">member</th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">tools_used</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>documents_agent</td>
+<td>What does the accounts payable policy say abou...</td>
+<td>search_documents</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Now the documents agent searched the policies. Its answer quotes POL-AP-01, the accounts payable policy of <a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a>.</p>
+<p>A real model would most likely route the policy question right the first time, because it handles wording far better than word matching. But it still chooses from the descriptions you write. Vague, overlapping member descriptions confuse a real model too, and an unclear parameter description leads to wrong arguments. Write a member description like a job description for a new colleague: what this member owns, and what it does not.</p>
+</section>
+</section>
+<section id="a-pipeline-from-inbox-to-approval" class="level2" data-number="20.8">
+<h2 data-number="20.8" class="anchored" data-anchor-id="a-pipeline-from-inbox-to-approval"><span class="header-section-number">20.8</span> A pipeline: from inbox to approval</h2>
+<p>The supervisor decides at run time who works. A pipeline decides in advance. Monday’s supplier inbox is a good fit. Every invoice goes through the same three steps, in the same order.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch20-pipeline" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch20-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch20-pipeline">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    I[Supplier inbox] --&gt; A[Intake agent reads and checks]
+    A --&gt; R{Review step: any findings?}
+    R -- no --&gt; V[Voucher agent proposes]
+    R -- yes --&gt; P1[Route to a person]
+    V --&gt; Q[Approval queue]
+    Q --&gt; P2{Person approves or rejects}
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch20-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;20.2: An invoice pipeline. The intake agent reads and checks, plain code reviews the findings, the voucher agent proposes only cleared invoices, and a person approves.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>We set up a new log and the approval queue of <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a> with the same fixed clock. The pipeline will change the ERP, so it gets its own log, apart from the team’s questions.</p>
+<div id="c8c2a0cb" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> tool</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.actions <span class="im">import</span> pinecrest_queue</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.inbox <span class="im">import</span> supplier_inbox, parse_invoice, check_invoice</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>pipe_log <span class="op">=</span> ActionLog(clock<span class="op">=</span>clock)</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>queue, outbox <span class="op">=</span> pinecrest_queue(erp, pipe_log, clock<span class="op">=</span>clock)</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> {d.doc_id: d <span class="cf">for</span> d <span class="kw">in</span> supplier_inbox()}</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">list</span>(inbox))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>['INB-0001', 'INB-0002', 'INB-0003', 'INB-0004', 'INB-0005']</code></pre>
+</div>
+</div>
+<section id="step-1-the-intake-agent-reads" class="level3" data-number="20.8.1">
+<h3 data-number="20.8.1" class="anchored" data-anchor-id="step-1-the-intake-agent-reads"><span class="header-section-number">20.8.1</span> Step 1: the intake agent reads</h3>
+<p>The intake agent has one read-only tool. It uses <code>parse_invoice()</code> and <code>check_invoice()</code> from <a href="../part3/ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a> and returns only what the next step needs: the ids, the total, and the names of the checks that failed.</p>
+<div id="51d9464b" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"read"</span>, <span class="st">"invoice"</span>, <span class="st">"check"</span>))</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> read_invoice(doc_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Read a supplier invoice from the inbox and check it against the ERP. Changes nothing.</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="co">        doc_id: The inbox document id, like INB-0001.</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    fields <span class="op">=</span> parse_invoice(inbox[doc_id].text)</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    check <span class="op">=</span> check_invoice(erp, fields)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"doc_id"</span>: doc_id, <span class="st">"supplier_id"</span>: check[<span class="st">"supplier_id"</span>],</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">"invoice_no"</span>: fields.invoice_no, <span class="st">"invoice_date"</span>: fields.invoice_date,</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>            <span class="st">"total"</span>: fields.total, <span class="st">"clean"</span>: check[<span class="st">"clean"</span>],</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>            <span class="st">"findings"</span>: [f[<span class="st">"check"</span>] <span class="cf">for</span> f <span class="kw">in</span> check[<span class="st">"findings"</span>]]}</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>intake <span class="op">=</span> Agent(model, [read_invoice], name<span class="op">=</span><span class="st">"intake_agent"</span>, log<span class="op">=</span>pipe_log, user<span class="op">=</span><span class="st">"Luis Ortega"</span>)</span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>intake_results <span class="op">=</span> {d: intake.run(<span class="ss">f"Read and check invoice </span><span class="sc">{</span>d<span class="sc">}</span><span class="ss">."</span>).steps[<span class="dv">0</span>].result <span class="cf">for</span> d <span class="kw">in</span> inbox}</span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(intake_results.values())[[<span class="st">"doc_id"</span>, <span class="st">"supplier_id"</span>, <span class="st">"invoice_no"</span>, <span class="st">"total"</span>, <span class="st">"findings"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">doc_id</th>
+<th data-quarto-table-cell-role="th">supplier_id</th>
+<th data-quarto-table-cell-role="th">invoice_no</th>
+<th data-quarto-table-cell-role="th">total</th>
+<th data-quarto-table-cell-role="th">findings</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>INB-0001</td>
+<td>SUP-0007</td>
+<td>WP-012026</td>
+<td>39870.10</td>
+<td>[]</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>INB-0002</td>
+<td>SUP-0006</td>
+<td>FRB-89140</td>
+<td>4105.20</td>
+<td>[]</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>INB-0003</td>
+<td>NaN</td>
+<td>FRPL-2026-0117</td>
+<td>2318.45</td>
+<td>[unknown_supplier]</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>INB-0004</td>
+<td>SUP-0007</td>
+<td>WP 122025</td>
+<td>41260.35</td>
+<td>[possible_duplicate, possible_duplicate]</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>INB-0005</td>
+<td>SUP-0003</td>
+<td>34452</td>
+<td>95.00</td>
+<td>[bank_change, freight_only, suspicious_text, s...</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Five runs, one per invoice. Two invoices are clean. The other three carry the findings we know from <a href="../part3/ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a>: an unknown supplier (INB-0003), a possible duplicate of the Westline bill (INB-0004), and a changed bank account with suspicious text (INB-0005).</p>
+</section>
+<section id="step-2-the-review-step-decides" class="level3" data-number="20.8.2">
+<h3 data-number="20.8.2" class="anchored" data-anchor-id="step-2-the-review-step-decides"><span class="header-section-number">20.8.2</span> Step 2: the review step decides</h3>
+<p>Between two agents there is a <strong>hand-off</strong>: the moment one passes work to the next. In a pipeline, the hand-off is a good place for plain code. Our review step is five lines. It is not a model, so it cannot be talked into anything.</p>
+<div id="0db36d69" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>cleared <span class="op">=</span> {}</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> doc_id, item <span class="kw">in</span> intake_results.items():</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> item[<span class="st">"clean"</span>]:</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>        cleared[doc_id] <span class="op">=</span> item</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>doc_id<span class="sc">}</span><span class="ss">: cleared for the voucher agent"</span>)</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>doc_id<span class="sc">}</span><span class="ss">: to a person (</span><span class="sc">{</span><span class="st">', '</span><span class="sc">.</span>join(<span class="bu">sorted</span>(<span class="bu">set</span>(item[<span class="st">'findings'</span>])))<span class="sc">}</span><span class="ss">)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>INB-0001: cleared for the voucher agent
+INB-0002: cleared for the voucher agent
+INB-0003: to a person (unknown_supplier)
+INB-0004: to a person (possible_duplicate)
+INB-0005: to a person (bank_change, freight_only, suspicious_text)</code></pre>
+</div>
+</div>
+<p>Only the cleared invoices go on. The other three go to Luis. Chapters 15 and 21 show what a person, and the guardrails, do with them.</p>
+</section>
+<section id="step-3-the-voucher-agent-proposes" class="level3" data-number="20.8.3">
+<h3 data-number="20.8.3" class="anchored" data-anchor-id="step-3-the-voucher-agent-proposes"><span class="header-section-number">20.8.3</span> Step 3: the voucher agent proposes</h3>
+<p>The voucher agent has one tool that proposes, as in <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a>. Two small helpers come first, the same as in that chapter: the expense coding of the supplier’s last bill without a purchase order, and the next free voucher number.</p>
+<div id="b9ee750d" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> last_coding(supplier_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">tuple</span>[<span class="bu">str</span>, <span class="bu">str</span>]:</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    bills <span class="op">=</span> [v <span class="cf">for</span> v <span class="kw">in</span> erp.p2p.invoices.values()</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>             <span class="cf">if</span> v.supplier.supplier_id <span class="op">==</span> supplier_id <span class="kw">and</span> v.po <span class="kw">is</span> <span class="va">None</span>]</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> bills[<span class="op">-</span><span class="dv">1</span>].lines[<span class="dv">0</span>].account, bills[<span class="op">-</span><span class="dv">1</span>].lines[<span class="dv">0</span>].department</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> next_voucher_id() <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>    used <span class="op">=</span> <span class="bu">set</span>(erp.p2p.invoices) <span class="op">|</span> {p.payload.get(<span class="st">"voucher_id"</span>) <span class="cf">for</span> p <span class="kw">in</span> queue.proposals.values()}</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">max</span>(<span class="bu">int</span>(v[<span class="dv">4</span>:]) <span class="cf">for</span> v <span class="kw">in</span> used <span class="cf">if</span> v <span class="kw">and</span> v.startswith(<span class="st">"VCH-2601"</span>))</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="ss">f"VCH-</span><span class="sc">{</span>n <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The tool works only on invoices the review step cleared. So even if a model asked for INB-0005, the tool would refuse. The guard lives in the code, not in the prompt.</p>
+<div id="a2aa0598" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(writes<span class="op">=</span><span class="va">True</span>, keywords<span class="op">=</span>(<span class="st">"propose"</span>, <span class="st">"voucher"</span>, <span class="st">"enter"</span>))</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> propose_voucher(doc_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Propose a supplier voucher for an invoice that the review step cleared.</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a><span class="co">        doc_id: The inbox document id, like INB-0001.</span></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> doc_id <span class="kw">not</span> <span class="kw">in</span> cleared:</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">"error"</span>: <span class="ss">f"</span><span class="sc">{</span>doc_id<span class="sc">}</span><span class="ss"> was not cleared by the review step."</span>}</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>    item <span class="op">=</span> cleared[doc_id]</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>    account, dept <span class="op">=</span> last_coding(item[<span class="st">"supplier_id"</span>])</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>    payload <span class="op">=</span> {<span class="st">"voucher_id"</span>: next_voucher_id(), <span class="st">"supplier_id"</span>: item[<span class="st">"supplier_id"</span>],</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>               <span class="st">"invoice_no"</span>: item[<span class="st">"invoice_no"</span>], <span class="st">"invoice_date"</span>: item[<span class="st">"invoice_date"</span>],</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>               <span class="st">"lines"</span>: [{<span class="st">"amount"</span>: item[<span class="st">"total"</span>], <span class="st">"account"</span>: account, <span class="st">"department"</span>: dept}]}</span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>    summary <span class="op">=</span> <span class="ss">f"Enter </span><span class="sc">{</span>item[<span class="st">'supplier_id'</span>]<span class="sc">}</span><span class="ss"> invoice </span><span class="sc">{</span>item[<span class="st">'invoice_no'</span>]<span class="sc">}</span><span class="ss"> for </span><span class="sc">{</span>item[<span class="st">'total'</span>]<span class="sc">:,.2f}</span><span class="ss">"</span></span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> queue.propose(<span class="st">"voucher_agent"</span>, <span class="st">"supplier_voucher"</span>, summary, payload,</span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a>                      amount<span class="op">=</span>item[<span class="st">"total"</span>], run_id<span class="op">=</span>pipe_log.current_run)</span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"proposal_id"</span>: p.proposal_id, <span class="st">"summary"</span>: summary}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Now the voucher agent runs once per cleared invoice, and once more for INB-0005, to test the guard.</p>
+<div id="d0728607" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>voucher_agent <span class="op">=</span> Agent(model, [propose_voucher], name<span class="op">=</span><span class="st">"voucher_agent"</span>,</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>                      log<span class="op">=</span>pipe_log, user<span class="op">=</span><span class="st">"Luis Ortega"</span>)</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> doc_id <span class="kw">in</span> <span class="bu">list</span>(cleared) <span class="op">+</span> [<span class="st">"INB-0005"</span>]:</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> voucher_agent.run(<span class="ss">f"Propose a voucher for </span><span class="sc">{</span>doc_id<span class="sc">}</span><span class="ss">."</span>)</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(doc_id, <span class="st">"-&gt;"</span>, r.steps[<span class="dv">0</span>].result)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>INB-0001 -&gt; {'proposal_id': 'PRP-0001', 'summary': 'Enter SUP-0007 invoice WP-012026 for 39,870.10'}
+INB-0002 -&gt; {'proposal_id': 'PRP-0002', 'summary': 'Enter SUP-0006 invoice FRB-89140 for 4,105.20'}
+INB-0005 -&gt; {'error': 'INB-0005 was not cleared by the review step.'}</code></pre>
+</div>
+</div>
+<p>Two proposals wait in the queue. The request for INB-0005 came back as an error, and nothing was proposed.</p>
+</section>
+<section id="step-4-people-approve" class="level3" data-number="20.8.4">
+<h3 data-number="20.8.4" class="anchored" data-anchor-id="step-4-people-approve"><span class="header-section-number">20.8.4</span> Step 4: people approve</h3>
+<p>The members of a team never approve. People do. The queue refuses an agent’s approval, and the policy of <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a> sends each proposal to a person with the right limit.</p>
+<div id="f91f09e2" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> try_approve(proposal_id: <span class="bu">str</span>, person: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> queue.approve(proposal_id, person)</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>proposal_id<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>p<span class="sc">.</span>status<span class="sc">}</span><span class="ss"> by </span><span class="sc">{</span>person<span class="sc">}</span><span class="ss"> -&gt; </span><span class="sc">{</span>p<span class="sc">.</span>result<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">PermissionError</span> <span class="im">as</span> e:</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>proposal_id<span class="sc">}</span><span class="ss">: refused for </span><span class="sc">{</span>person<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>e<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>try_approve(<span class="st">"PRP-0001"</span>, <span class="st">"voucher_agent"</span>)</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>try_approve(<span class="st">"PRP-0002"</span>, <span class="st">"Luis Ortega"</span>)      <span class="co"># Front Range Box and Tape, 4,105.20</span></span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>try_approve(<span class="st">"PRP-0001"</span>, <span class="st">"Dana Brooks"</span>)      <span class="co"># Westline Parcel, 39,870.10</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>PRP-0001: refused for voucher_agent: An agent cannot approve its own proposal.
+PRP-0002: done by Luis Ortega -&gt; {'voucher_id': 'VCH-260106', 'status': 'posted', 'entry_id': 7960}
+PRP-0001: done by Dana Brooks -&gt; {'voucher_id': 'VCH-260105', 'status': 'posted', 'entry_id': 7961}</code></pre>
+</div>
+</div>
+<p>The voucher agent could not approve its own proposal. Luis approved the box bill, which is below the clerk’s limit of 5,000. Dana approved the Westline bill. The handlers entered two vouchers and posted two journal entries. The pipeline’s log shows every step, with the people’s names on the decisions.</p>
+<div id="96598494" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> pipe_log.frame()</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>rows[rows[<span class="st">"kind"</span>].isin([<span class="st">"proposal"</span>, <span class="st">"decision"</span>])][[<span class="st">"run_id"</span>, <span class="st">"agent"</span>, <span class="st">"kind"</span>, <span class="st">"tool"</span>, <span class="st">"status"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="22">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">tool</th>
+<th data-quarto-table-cell-role="th">status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">16</td>
+<td>RUN-0006</td>
+<td>voucher_agent</td>
+<td>proposal</td>
+<td>supplier_voucher</td>
+<td>proposed</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">20</td>
+<td>RUN-0007</td>
+<td>voucher_agent</td>
+<td>proposal</td>
+<td>supplier_voucher</td>
+<td>proposed</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">26</td>
+<td>RUN-0007</td>
+<td>Luis Ortega</td>
+<td>decision</td>
+<td>supplier_voucher</td>
+<td>done</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">27</td>
+<td>RUN-0006</td>
+<td>Dana Brooks</td>
+<td>decision</td>
+<td>supplier_voucher</td>
+<td>done</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The proposals sit under the voucher agent’s runs. The decisions carry the run id of the proposal they decided, and the name of the person.</p>
+<p>Notice what each agent knew. The intake agent saw one invoice at a time and could not propose. The voucher agent never saw an invoice text, only an id. Neither could approve, and each was small enough to test alone.</p>
+</section>
+</section>
+<section id="what-teams-cost-and-what-can-go-wrong" class="level2" data-number="20.9">
+<h2 data-number="20.9" class="anchored" data-anchor-id="what-teams-cost-and-what-can-go-wrong"><span class="header-section-number">20.9</span> What teams cost, and what can go wrong</h2>
+<p>A team is not free. Let us measure it. We wrap the model in a small counter that adds up every call, whichever agent makes it.</p>
+<div id="f2d6a2c5" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CountingModel:</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Wraps a model and counts every call and every token, for all agents that use it."""</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, inner):</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.inner, <span class="va">self</span>.name <span class="op">=</span> inner, inner.name</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.calls <span class="op">=</span> <span class="va">self</span>.input_tokens <span class="op">=</span> <span class="va">self</span>.output_tokens <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> chat(<span class="va">self</span>, messages, tools<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>        reply <span class="op">=</span> <span class="va">self</span>.inner.chat(messages, tools)</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.calls <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.input_tokens <span class="op">+=</span> reply.usage.get(<span class="st">"input_tokens"</span>, <span class="dv">0</span>)</span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.output_tokens <span class="op">+=</span> reply.usage.get(<span class="st">"output_tokens"</span>, <span class="dv">0</span>)</span>
+<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> reply</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Now we ask Grace’s question twice: once to a counted team, and once to one big agent with all nineteen tools.</p>
+<div id="5b5db8b0" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.ledger_tools <span class="im">import</span> ledger_toolbox</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.documents <span class="im">import</span> document_tools</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>team_count, big_count <span class="op">=</span> CountingModel(model), CountingModel(model)</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>team_result <span class="op">=</span> pinecrest_team(erp, team_count, index<span class="op">=</span>index).run(question)</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>all_tools <span class="op">=</span> (<span class="bu">list</span>(erp_box.tools.values()) <span class="op">+</span> <span class="bu">list</span>(ledger_toolbox(erp).tools.values())</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>             <span class="op">+</span> document_tools(index))</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>big_result <span class="op">=</span> Agent(big_count, all_tools, name<span class="op">=</span><span class="st">"one_big_agent"</span>).run(question)</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>cost <span class="op">=</span> pd.DataFrame([</span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"design"</span>: <span class="st">"team"</span>, <span class="st">"tools per agent"</span>: <span class="st">"2 to 7"</span>, <span class="st">"model calls"</span>: team_count.calls,</span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>     <span class="st">"input tokens"</span>: team_count.input_tokens, <span class="st">"usage on result"</span>: team_result.usage[<span class="st">"model_calls"</span>]},</span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"design"</span>: <span class="st">"one big agent"</span>, <span class="st">"tools per agent"</span>: <span class="bu">str</span>(<span class="bu">len</span>(all_tools)), <span class="st">"model calls"</span>: big_count.calls,</span>
+<span id="cb37-14"><a href="#cb37-14" aria-hidden="true" tabindex="-1"></a>     <span class="st">"input tokens"</span>: big_count.input_tokens, <span class="st">"usage on result"</span>: big_result.usage[<span class="st">"model_calls"</span>]}])</span>
+<span id="cb37-15"><a href="#cb37-15" aria-hidden="true" tabindex="-1"></a>cost[<span class="st">"tokens per call"</span>] <span class="op">=</span> (cost[<span class="st">"input tokens"</span>] <span class="op">/</span> cost[<span class="st">"model calls"</span>]).<span class="bu">round</span>()</span>
+<span id="cb37-16"><a href="#cb37-16" aria-hidden="true" tabindex="-1"></a>cost</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="24">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">design</th>
+<th data-quarto-table-cell-role="th">tools per agent</th>
+<th data-quarto-table-cell-role="th">model calls</th>
+<th data-quarto-table-cell-role="th">input tokens</th>
+<th data-quarto-table-cell-role="th">usage on result</th>
+<th data-quarto-table-cell-role="th">tokens per call</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>team</td>
+<td>2 to 7</td>
+<td>6</td>
+<td>4862</td>
+<td>2</td>
+<td>810.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>one big agent</td>
+<td>19</td>
+<td>2</td>
+<td>4738</td>
+<td>2</td>
+<td>2369.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read the table carefully:</p>
+<ul>
+<li>The team made more model calls. Each member runs its own loop, and the supervisor needs a call to route and a call to combine.</li>
+<li>Each team call was much smaller, because each agent sends a short tool list. The big agent sends all nineteen tool schemas on every call.</li>
+<li>In total, the two designs used a similar number of input tokens for this question. A team does not make a question cheaper. It makes each agent simpler, safer and easier to test.</li>
+<li>The last column is a trap. <code>result.usage</code> on the supervisor counts only the supervisor’s own calls. The members’ calls are hidden inside the tool results. To know what a team costs, count at the model, as <code>CountingModel</code> does, or add up the members’ runs.</li>
+</ul>
+<p>The token numbers here are estimates: the stand-in counts about four characters per token. A real model reports exact counts. Its answers are also longer, which adds to the team’s total, because every member’s answer becomes input for the supervisor. Chapter 27 looks at cost in detail.</p>
+<section id="loops-between-agents" class="level3" data-number="20.9.1">
+<h3 data-number="20.9.1" class="anchored" data-anchor-id="loops-between-agents"><span class="header-section-number">20.9.1</span> Loops between agents</h3>
+<p>Every agent in the team has a step limit, <code>max_steps</code>. The supervisor’s is 4, and each member’s is 6 (the <code>Agent</code> default). These limits bound the worst case. If the supervisor makes <span class="math inline">\(h\)</span> hand-offs in one run, the number of model calls is at most:</p>
+<p><span class="math display">\[
+C \le S + h \cdot M
+\]</span></p>
+<ul>
+<li><span class="math inline">\(C\)</span> is the number of model calls for one question.</li>
+<li><span class="math inline">\(S\)</span> is the supervisor’s step limit.</li>
+<li><span class="math inline">\(h\)</span> is the number of hand-offs in the run.</li>
+<li><span class="math inline">\(M\)</span> is each member’s step limit.</li>
+</ul>
+<div id="d9cb3c31" class="cell" data-execution_count="25">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>S, M, h <span class="op">=</span> team.supervisor.max_steps, team.members[<span class="st">"ledger_agent"</span>].agent.max_steps, <span class="dv">2</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"worst case for two hand-offs: </span><span class="sc">{</span>S <span class="op">+</span> h <span class="op">*</span> M<span class="sc">}</span><span class="ss"> model calls; this run used </span><span class="sc">{</span>team_count<span class="sc">.</span>calls<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>worst case for two hand-offs: 16 model calls; this run used 6</code></pre>
+</div>
+</div>
+<p>Without limits, two agents that can call each other could pass a question back and forth forever, each one asking the other to check. Our members cannot call each other: only the supervisor holds the member tools. Keep it that way. A team should be a tree, with the supervisor at the top, not a circle.</p>
+</section>
+<section id="hand-offs-lose-context" class="level3" data-number="20.9.2">
+<h3 data-number="20.9.2" class="anchored" data-anchor-id="hand-offs-lose-context"><span class="header-section-number">20.9.2</span> Hand-offs lose context</h3>
+<p>A member sees only what is passed to it, as the selling agent showed. Passing the whole conversation to every member is no cure: each member reads text it does not need, each call costs more, and private details reach agents that should not see them. Pass the question in full, with its dates and ids. Put stable facts, such as today’s date, in each member’s system prompt.</p>
+<p>One more detail hides in the hand-off. <code>agent_as_tool()</code> always builds a tool with <code>writes=False</code>, even if the member inside could propose a change. The supervisor’s tool list cannot show that. The roster’s <code>can_propose</code> column can, so check it before you give a team to anyone.</p>
+</section>
+<section id="one-log-for-the-whole-team" class="level3" data-number="20.9.3">
+<h3 data-number="20.9.3" class="anchored" data-anchor-id="one-log-for-the-whole-team"><span class="header-section-number">20.9.3</span> One log for the whole team</h3>
+<p>All five agents of the team wrote to one <code>ActionLog</code>. That is a choice, and a good one. With one log, a hand-off row ties the supervisor’s run to the member’s run, and anyone can follow a number in an answer back to the tool call that produced it. With five separate logs, that thread is lost. <a href="ch22-audit-trail.html" class="quarto-xref"><span>Chapter 22</span></a> seals these rows and traces an ERP change back through them.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Agent frameworks offer these team shapes ready-made. Many have a “supervisor” or “handoff” helper, and some are built around group chat. Under the names, they do what this chapter did: an agent wrapped as a tool, a router that picks one, and a shared history. <a href="ch24-framework.html" class="quarto-xref"><span>Chapter 24</span></a> moves one of our agents into a framework.</p>
+<p>Many companies start with a pipeline, because each step can be tested on its own and the order never surprises an auditor. They add a supervisor for questions. Members can also use different models: a small local model can route, while a larger hosted model writes the final answer (chapter 28).</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Splitting too early.</strong> A team of two-tool agents for a job one agent does well adds calls and hand-offs for nothing. Start with one agent. Split when tool choice gets worse or when access must be limited.</li>
+<li><strong>Vague member descriptions.</strong> “Helps with finance” fits every question. Say what the member owns and what it does not.</li>
+<li><strong>Passing everything to every member.</strong> It costs tokens and leaks data. Pass the question and the facts the member needs.</li>
+<li><strong>Counting only the supervisor.</strong> The members’ calls do not show in the supervisor’s usage. Count at the model.</li>
+<li><strong>Members that call each other.</strong> This makes loops. Keep the team a tree, with step limits on every agent.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="20.10">
+<h2 data-number="20.10" class="anchored" data-anchor-id="summary"><span class="header-section-number">20.10</span> Summary</h2>
+<ul>
+<li>One agent with every tool picks the wrong tool more often, sends a long tool list on every call, and can reach everything. A <strong>team</strong> splits the work by module, like Pinecrest’s finance staff, with <strong>least privilege</strong>: each member gets only its module’s tools.</li>
+<li>Three shapes: a <strong>supervisor</strong> routes questions to members, a <strong>pipeline</strong> runs fixed steps in order, and a <strong>group chat</strong> lets agents take turns. Finance work mostly needs the first two.</li>
+<li><code>agent_as_tool()</code> wraps an agent as a tool with one <code>question</code> parameter. It logs a <code>handoff</code> row, runs the member and returns its answer, tools used and run id. <code>pinecrest_team()</code> builds four members and a supervisor, and <code>handoffs(result)</code> shows who was asked what.</li>
+<li>With the stand-in, the team split a two-part question over two members and said “no member fits” for the weather. It missed an aging question without a date, and sent a policy question to the wrong member until we improved the description. Real models handle wording far better, but still depend on good descriptions and full context.</li>
+<li>In the invoice pipeline, an intake agent read, plain code reviewed, and a voucher agent proposed only cleared invoices. People approved.</li>
+<li>Teams make more model calls, so count them at the model. Step limits bound the worst case, a tree shape avoids loops, and one shared log keeps the audit trail whole.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="20.11">
+<h2 data-number="20.11" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">20.11</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>A fifth member.</strong> Build a <code>stock_agent</code> with <code>stock_on_hand</code> and <code>open_purchase_orders</code>, add it to the team with a clear description, and take <code>stock_on_hand</code> away from the selling agent. Ask “How many TNT-1001 do we have at DEN?” and check <code>handoffs()</code>.</li>
+<li><strong>Context in the hand-off.</strong> Write a function <code>with_date(question)</code> that adds “as of 2026-01-31” when a question has no date. Use it before <code>team.run()</code> and ask the customers question again with the original team.</li>
+<li><strong>Count a whole morning.</strong> Ask the team five different questions with one <code>CountingModel</code>. Print the total calls and tokens, and the sum of <code>result.usage["model_calls"]</code> over the five supervisor runs. How big is the gap?</li>
+<li><strong>A second review rule.</strong> Add a rule to the pipeline’s review step: any invoice above 25,000 goes to a person first, even when clean. Which invoices reach the voucher agent now?</li>
+<li><strong>A small group chat.</strong> Write a loop where the ledger agent and the buying agent take turns on the question “Why is account 6620 over budget in January?”. Each agent gets the other’s last answer as part of its question. Stop after four turns. What do you see in the answers, and how many model calls did it take?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="20.12">
+<h2 data-number="20.12" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">20.12</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Team of agents</td>
+<td>Several agents that share a job, each with its own tools, coordinated by a supervisor or by code</td>
+</tr>
+<tr class="even">
+<td>Supervisor</td>
+<td>An agent whose tools are other agents. It routes each part of a question and combines the answers</td>
+</tr>
+<tr class="odd">
+<td>Pipeline</td>
+<td>Agents in a fixed order, where code passes each result to the next step</td>
+</tr>
+<tr class="even">
+<td>Group chat</td>
+<td>Agents that share one conversation and take turns adding to it</td>
+</tr>
+<tr class="odd">
+<td>Hand-off</td>
+<td>The moment one agent passes work to another, with only the information it chooses to pass</td>
+</tr>
+<tr class="even">
+<td>Least privilege</td>
+<td>Give each agent, program or person only the access its job needs</td>
+</tr>
+<tr class="odd">
+<td>Agent as a tool</td>
+<td>A wrapper that lets one agent call another like any tool, with a single question parameter</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="what-is-next" class="level2" data-number="20.13">
+<h2 data-number="20.13" class="anchored" data-anchor-id="what-is-next"><span class="header-section-number">20.13</span> What is next</h2>
+<p>Our team members had only the tools of their module, and our pipeline’s review step stopped three invoices in plain code. Those are two simple <strong>guardrails</strong>. In <a href="ch21-guardrails.html" class="quarto-xref"><span>Chapter 21</span></a> we build guardrails properly: allow lists, call budgets and rules that check a tool call before it runs, a scanner for orders hidden in documents such as INB-0005, and a check that every number in an answer came from a tool.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch19-planning.html" class="pagination-link" aria-label="Planning multi-step tasks">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch21-guardrails.html" class="pagination-link" aria-label="Guardrails">
+        <span class="nav-page-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

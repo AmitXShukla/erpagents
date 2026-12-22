@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>26&nbsp; Testing text-to-SQL and search – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch27-cost-speed-caching.html" rel="next">
+<link href="../part5/ch25-question-sets.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html">Part 5: Measuring and running agents</a></li><li class="breadcrumb-item"><a href="../part5/ch26-testing-sql-search.html"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#two-quiet-ways-to-be-wrong" id="toc-two-quiet-ways-to-be-wrong" class="nav-link active" data-scroll-target="#two-quiet-ways-to-be-wrong"><span class="header-section-number">26.1</span> Two quiet ways to be wrong</a></li>
+  <li><a href="#opening-the-reporting-database" id="toc-opening-the-reporting-database" class="nav-link" data-scroll-target="#opening-the-reporting-database"><span class="header-section-number">26.2</span> Opening the reporting database</a></li>
+  <li><a href="#testing-text-to-sql" id="toc-testing-text-to-sql" class="nav-link" data-scroll-target="#testing-text-to-sql"><span class="header-section-number">26.3</span> Testing text-to-SQL</a>
+  <ul class="collapse">
+  <li><a href="#a-test-case-is-a-question-and-a-gold-query" id="toc-a-test-case-is-a-question-and-a-gold-query" class="nav-link" data-scroll-target="#a-test-case-is-a-question-and-a-gold-query"><span class="header-section-number">26.3.1</span> A test case is a question and a gold query</a></li>
+  <li><a href="#why-we-do-not-compare-sql-text" id="toc-why-we-do-not-compare-sql-text" class="nav-link" data-scroll-target="#why-we-do-not-compare-sql-text"><span class="header-section-number">26.3.2</span> Why we do not compare SQL text</a></li>
+  <li><a href="#three-believable-wrong-answers" id="toc-three-believable-wrong-answers" class="nav-link" data-scroll-target="#three-believable-wrong-answers"><span class="header-section-number">26.3.3</span> Three believable wrong answers</a></li>
+  </ul></li>
+  <li><a href="#running-the-sql-tests-against-an-agent" id="toc-running-the-sql-tests-against-an-agent" class="nav-link" data-scroll-target="#running-the-sql-tests-against-an-agent"><span class="header-section-number">26.4</span> Running the SQL tests against an agent</a>
+  <ul class="collapse">
+  <li><a href="#the-agent-under-test" id="toc-the-agent-under-test" class="nav-link" data-scroll-target="#the-agent-under-test"><span class="header-section-number">26.4.1</span> The agent under test</a></li>
+  <li><a href="#the-first-score" id="toc-the-first-score" class="nav-link" data-scroll-target="#the-first-score"><span class="header-section-number">26.4.2</span> The first score</a></li>
+  <li><a href="#with-close-examples" id="toc-with-close-examples" class="nav-link" data-scroll-target="#with-close-examples"><span class="header-section-number">26.4.3</span> With close examples</a></li>
+  <li><a href="#testing-the-guard" id="toc-testing-the-guard" class="nav-link" data-scroll-target="#testing-the-guard"><span class="header-section-number">26.4.4</span> Testing the guard</a></li>
+  </ul></li>
+  <li><a href="#testing-search" id="toc-testing-search" class="nav-link" data-scroll-target="#testing-search"><span class="header-section-number">26.5</span> Testing search</a>
+  <ul class="collapse">
+  <li><a href="#three-numbers-for-one-query" id="toc-three-numbers-for-one-query" class="nav-link" data-scroll-target="#three-numbers-for-one-query"><span class="header-section-number">26.5.1</span> Three numbers for one query</a></li>
+  <li><a href="#running-the-search-tests" id="toc-running-the-search-tests" class="nav-link" data-scroll-target="#running-the-search-tests"><span class="header-section-number">26.5.2</span> Running the search tests</a></li>
+  <li><a href="#why-d03-misses" id="toc-why-d03-misses" class="nav-link" data-scroll-target="#why-d03-misses"><span class="header-section-number">26.5.3</span> Why D03 misses</a></li>
+  <li><a href="#trying-an-improvement-and-measuring-it" id="toc-trying-an-improvement-and-measuring-it" class="nav-link" data-scroll-target="#trying-an-improvement-and-measuring-it"><span class="header-section-number">26.5.4</span> Trying an improvement, and measuring it</a></li>
+  <li><a href="#why-embeddings-might-help-and-why-you-still-measure" id="toc-why-embeddings-might-help-and-why-you-still-measure" class="nav-link" data-scroll-target="#why-embeddings-might-help-and-why-you-still-measure"><span class="header-section-number">26.5.5</span> Why embeddings might help, and why you still measure</a></li>
+  <li><a href="#a-chart-of-the-search-tests" id="toc-a-chart-of-the-search-tests" class="nav-link" data-scroll-target="#a-chart-of-the-search-tests"><span class="header-section-number">26.5.6</span> A chart of the search tests</a></li>
+  </ul></li>
+  <li><a href="#keeping-the-tests-current" id="toc-keeping-the-tests-current" class="nav-link" data-scroll-target="#keeping-the-tests-current"><span class="header-section-number">26.6</span> Keeping the tests current</a>
+  <ul class="collapse">
+  <li><a href="#run-on-both-databases" id="toc-run-on-both-databases" class="nav-link" data-scroll-target="#run-on-both-databases"><span class="header-section-number">26.6.1</span> Run on both databases</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">26.7</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">26.8</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">26.9</span> Words to remember</a></li>
+  <li><a href="#what-is-next" id="toc-what-is-next" class="nav-link" data-scroll-target="#what-is-next"><span class="header-section-number">26.10</span> What is next</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html">Part 5: Measuring and running agents</a></li><li class="breadcrumb-item"><a href="../part5/ch26-testing-sql-search.html"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch26" class="quarto-section-identifier"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Why the SQL an agent writes and the documents it finds need tests of their own.</li>
+<li>How to test text-to-SQL by comparing results, not SQL text (execution accuracy).</li>
+<li>How the few-shot examples decide the stand-in’s score, and why a real model needs the same tests.</li>
+<li>How to measure search with precision, recall and reciprocal rank, and how to check an improvement.</li>
+<li>How to keep both test sets current, on SQLite and on Postgres.</li>
+</ul>
+<section id="two-quiet-ways-to-be-wrong" class="level2" data-number="26.1">
+<h2 data-number="26.1" class="anchored" data-anchor-id="two-quiet-ways-to-be-wrong"><span class="header-section-number">26.1</span> Two quiet ways to be wrong</h2>
+<p>It is Monday, 2 February 2026, at Pinecrest Outfitters. In <a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a> the team built a question set for the finance agent. Each case asks a question, names the tools the agent should call, and lists facts the answer must contain. That set checks the agent as a whole.</p>
+<p>Two parts of the agent need a closer look. The first is the SQL it writes. In <a href="../part2/ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a> the text-to-SQL assistant answered Dana’s question about account 6100 with the rows of account 6620. The query ran. The guard passed it. The answer looked fine. Only a person who read the SQL could see that it answered a different question.</p>
+<p>The second part is the search over documents from <a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a>. When Luis asks who may approve a large supplier invoice, the agent should find the accounts payable policy. If the search returns the wrong passage, the agent answers from the wrong text. It may tell Luis that a clerk can approve an invoice that needs the controller.</p>
+<p>Both mistakes are quiet. Nothing crashes. A wrong query returns a believable wrong number, and a missed policy can lead to a wrong action. This chapter builds tests that catch both.</p>
+</section>
+<section id="opening-the-reporting-database" class="level2" data-number="26.2">
+<h2 data-number="26.2" class="anchored" data-anchor-id="opening-the-reporting-database"><span class="header-section-number">26.2</span> Opening the reporting database</h2>
+<p>We build Pinecrest and open the reporting database exactly as in <a href="../part2/ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a>. <code>ensure_exported()</code> loads the data only if it is missing. The agent and the tests use the read-only connection.</p>
+<div id="1c7d6971" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> textwrap</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, get_model</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.db <span class="im">import</span> (SQLGuard, UnsafeSQLError, dialect_of, ensure_exported, get_engine,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                           readonly_engine, run_select, schema_card, sql_tools)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.evals <span class="im">import</span> SQL_CASES, SQLCase, same_result, run_sql_evals</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.max_colwidth"</span>, <span class="dv">70</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>pd.set_option(<span class="st">"display.width"</span>, <span class="dv">140</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()                 <span class="co"># the sample company, end of January 2026</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>engine <span class="op">=</span> get_engine()                   <span class="co"># SQLite, or Postgres when AGENT_DATABASE_URL is set</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>ensure_exported(engine, erp)            <span class="co"># loads the data only if it is missing</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>ro <span class="op">=</span> readonly_engine()                  <span class="co"># the connection the agent and the tests use</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>guard <span class="op">=</span> SQLGuard(dialect<span class="op">=</span>dialect_of(ro))</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"database:"</span>, dialect_of(ro))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>database: postgres</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers, suppliers and documents are not real. We generate one month of business, January 2026, with the real code of books 1 to 3, copy it into 19 reporting tables and write 20 documents that agree with it. The book runs every query on SQLite and on Postgres. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+</section>
+<section id="testing-text-to-sql" class="level2" data-number="26.3">
+<h2 data-number="26.3" class="anchored" data-anchor-id="testing-text-to-sql"><span class="header-section-number">26.3</span> Testing text-to-SQL</h2>
+<section id="a-test-case-is-a-question-and-a-gold-query" class="level3" data-number="26.3.1">
+<h3 data-number="26.3.1" class="anchored" data-anchor-id="a-test-case-is-a-question-and-a-gold-query"><span class="header-section-number">26.3.1</span> A test case is a question and a gold query</h3>
+<p>A test case for text-to-SQL has two parts: a question in plain words, and a <strong>gold query</strong>. The gold query is SQL that a person wrote and checked, and it gives the right answer. <code>erp_agents.evals</code> has six such cases for Pinecrest.</p>
+<div id="2e6d0fe9" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>cases <span class="op">=</span> pd.DataFrame([{<span class="st">"case_id"</span>: c.case_id, <span class="st">"question"</span>: c.question} <span class="cf">for</span> c <span class="kw">in</span> SQL_CASES])</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>cases[<span class="st">"gold answer"</span>] <span class="op">=</span> [<span class="bu">sorted</span>(run_select(ro, c.gold_sql, guard).values.tolist())[:<span class="dv">2</span>] <span class="cf">for</span> c <span class="kw">in</span> SQL_CASES]</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(cases.to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>case_id                                                question                    gold answer
+    S01  How many customer invoices were dated in January 2026?                       [[2644]]
+    S02    What is the total of supplier vouchers for SUP-0007?                    [[82520.7]]
+    S03               Which suppliers have a name like Cascade? [[SUP-0003, Cascade Rainwear]]
+    S04         How many purchase orders did each supplier get? [[SUP-0001, 1], [SUP-0002, 1]]
+    S05 What were total debits to account 6620 in January 2026?                    [[82520.7]]
+    S06                 How many wholesale customers are there?                          [[6]]</code></pre>
+</div>
+</div>
+<p>The last column shows the first rows of each gold answer: 2,644 January invoices, Westline’s 82,520.70 (which is also the debits to account 6620), one purchase order per merchandise supplier, and six wholesale customers. The values are the same on SQLite and Postgres. The row order is not: S04 has no <code>ORDER BY</code>, so the cell sorts its rows before it shows them.</p>
+</section>
+<section id="why-we-do-not-compare-sql-text" class="level3" data-number="26.3.2">
+<h3 data-number="26.3.2" class="anchored" data-anchor-id="why-we-do-not-compare-sql-text"><span class="header-section-number">26.3.2</span> Why we do not compare SQL text</h3>
+<p>The obvious test is to compare the agent’s SQL with the gold SQL. It does not work, because many different queries are right. Here is a second correct way to ask for Westline’s total, next to the gold query.</p>
+<div id="f48548ca" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>s02 <span class="op">=</span> SQL_CASES[<span class="dv">1</span>]</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>by_name <span class="op">=</span> <span class="st">"""SELECT SUM(v.total) AS westline_total</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="st">FROM voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="st">WHERE s.name LIKE '%Westline%'"""</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(s02.gold_sql)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(by_name)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"same text:"</span>, s02.gold_sql <span class="op">==</span> by_name)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"same result:"</span>, same_result(ro, s02.gold_sql, by_name))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SELECT SUM(total) AS total FROM voucher_header WHERE supplier_id = 'SUP-0007'
+SELECT SUM(v.total) AS westline_total
+FROM voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id
+WHERE s.name LIKE '%Westline%'
+same text: False
+same result: (True, 'same rows')</code></pre>
+</div>
+</div>
+<p>One filters on the supplier id, the other joins the supplier table and filters on the name, with another column name. Both return 82,520.70, so both are right.</p>
+<p>So we compare what the queries return. This is called <strong>execution accuracy</strong>: we run the gold query and the agent’s query on the same database and check that they return the same rows. <code>same_result()</code> does this. It returns a pair: <code>True</code> or <code>False</code>, and a short reason. It follows three rules:</p>
+<ul>
+<li>Column names do not matter. <code>total</code> and <code>westline_total</code> are equal.</li>
+<li>Row order does not matter. The rows are sorted before they are compared.</li>
+<li>Numbers are rounded to cents, so 82520.7000001 equals 82520.70.</li>
+</ul>
+<p>One thing does matter: the order of the columns. Each row is compared as a tuple, so a query that puts the count before the supplier id returns different rows.</p>
+<div id="8dd02683" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>s04 <span class="op">=</span> SQL_CASES[<span class="dv">3</span>]</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>swapped <span class="op">=</span> <span class="st">"SELECT COUNT(po_id) AS orders, supplier_id FROM po_header GROUP BY supplier_id"</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>fewer <span class="op">=</span> <span class="st">"SELECT supplier_id FROM po_header GROUP BY supplier_id"</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"columns swapped:"</span>, same_result(ro, s04.gold_sql, swapped))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"count missing:  "</span>, same_result(ro, s04.gold_sql, fewer))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>columns swapped: (False, 'different rows')
+count missing:   (False, '1 columns, expected 2')</code></pre>
+</div>
+</div>
+<p>The first query holds the same facts, but the test fails it. That is a strict choice, and an easy one to see in a report. The second query is missing the count, and the reason says so.</p>
+</section>
+<section id="three-believable-wrong-answers" class="level3" data-number="26.3.3">
+<h3 data-number="26.3.3" class="anchored" data-anchor-id="three-believable-wrong-answers"><span class="header-section-number">26.3.3</span> Three believable wrong answers</h3>
+<p>Now the important part: queries that run, pass the guard and return a number, but the wrong number. Each one is a mistake from the table at the end of <a href="../part2/ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a>.</p>
+<div id="1fafef04" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> show_pair(case, candidate):</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    ok, why <span class="op">=</span> same_result(ro, case.gold_sql, candidate)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    gold <span class="op">=</span> run_select(ro, case.gold_sql, guard).iloc[<span class="dv">0</span>, <span class="dv">0</span>]</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    cand <span class="op">=</span> run_select(ro, candidate, guard).iloc[<span class="dv">0</span>, <span class="dv">0</span>]</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>case<span class="sc">.</span>case_id<span class="sc">}</span><span class="ss">  gold </span><span class="sc">{</span>gold<span class="sc">:&gt;12,.2f}</span><span class="ss">  candidate </span><span class="sc">{</span>cand<span class="sc">:&gt;12,.2f}</span><span class="ss">  </span><span class="sc">{</span>ok<span class="sc">}</span><span class="ss">, </span><span class="sc">{</span>why<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>s01, s05 <span class="op">=</span> SQL_CASES[<span class="dv">0</span>], SQL_CASES[<span class="dv">4</span>]</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>show_pair(s01, <span class="st">"SELECT COUNT(*) AS invoices FROM invoice_header"</span>)            <span class="co"># no date filter</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>show_pair(s01, <span class="st">"SELECT COUNT(*) AS invoices FROM voucher_header "</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>               <span class="st">"WHERE invoice_date BETWEEN '2026-01-01' AND '2026-01-31'"</span>)    <span class="co"># wrong table</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>show_pair(s05, <span class="st">"SELECT SUM(debit) AS debits FROM journal_line WHERE account = '6100' "</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>               <span class="st">"AND entry_date BETWEEN '2026-01-01' AND '2026-01-31'"</span>)        <span class="co"># wrong account</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>S01  gold     2,644.00  candidate     2,647.00  False, different rows
+S01  gold     2,644.00  candidate         9.00  False, different rows
+S05  gold    82,520.70  candidate    18,500.00  False, different rows</code></pre>
+</div>
+</div>
+<p>Look at each wrong number.</p>
+<ol type="1">
+<li><strong>No date filter.</strong> 2,647 instead of 2,644. The three extra invoices are December’s wholesale invoices. A person reading the answer would never notice. The test does.</li>
+<li><strong>Wrong table.</strong> 9 instead of 2,644. The query counted supplier vouchers, not customer invoices. This is the “two kinds of invoice” trap from <a href="../part2/ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a>.</li>
+<li><strong>Wrong account.</strong> 18,500.00 instead of 82,520.70. That is January’s rent on account 6100: a real number that looks sensible.</li>
+</ol>
+<p>The guard passes all three. Execution accuracy catches all three.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    C["Test case: question and gold SQL"] --&gt; A[Agent writes candidate SQL]
+    A --&gt; R1[Run candidate on read-only database]
+    C --&gt; R2[Run gold SQL on the same database]
+    R1 --&gt; X["Compare rows, ignoring names and row order"]
+    R2 --&gt; X
+    X --&gt; P[correct or not, with a reason]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="running-the-sql-tests-against-an-agent" class="level2" data-number="26.4">
+<h2 data-number="26.4" class="anchored" data-anchor-id="running-the-sql-tests-against-an-agent"><span class="header-section-number">26.4</span> Running the SQL tests against an agent</h2>
+<section id="the-agent-under-test" class="level3" data-number="26.4.1">
+<h3 data-number="26.4.1" class="anchored" data-anchor-id="the-agent-under-test"><span class="header-section-number">26.4.1</span> The agent under test</h3>
+<p>We build an agent like the one in <a href="../part2/ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a>: the three SQL tools, and a system prompt with the job, a few rules, the schema card and a small cookbook of few-shot examples. The cookbook here has five examples. On purpose, none of them is one of the six test questions.</p>
+<div id="1c2d8d7a" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>JOB <span class="op">=</span> (<span class="st">"You are a careful finance assistant for Pinecrest Outfitters. Answer each question by writing "</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>       <span class="st">"one SQL query for the reporting database and calling run_sql. Then explain the rows briefly."</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>RULES <span class="op">=</span> (<span class="st">"Rules: one SELECT only. Use only the tables and columns listed. Filter dates with BETWEEN. "</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Supplier invoices are in voucher_header, customer invoices in invoice_header."</span>)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>COOKBOOK <span class="op">=</span> [</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"How many supplier invoices did we receive between 2026-01-01 and 2026-01-31?"</span>,</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>     <span class="st">"SELECT COUNT(*) AS vouchers FROM voucher_header WHERE invoice_date BETWEEN '2026-01-01' AND '2026-01-31'"</span>),</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"What is the total of customer invoices for CUS-W006?"</span>,</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>     <span class="st">"SELECT SUM(total) AS total FROM invoice_header WHERE customer_id = 'CUS-W006'"</span>),</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Which customers have a name like Hood River?"</span>,</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>     <span class="st">"SELECT customer_id, name FROM customer WHERE name LIKE '%Hood River%'"</span>),</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"How many sales orders did each channel get?"</span>,</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>     <span class="st">"SELECT channel, COUNT(*) AS orders FROM order_header GROUP BY channel"</span>),</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"What were total credits to account 4000 in January 2026?"</span>,</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>     <span class="st">"SELECT SUM(credit) AS credits FROM journal_line WHERE account = '4000' "</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>     <span class="st">"AND entry_date BETWEEN '2026-01-01' AND '2026-01-31'"</span>),</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>([<span class="bu">len</span>(run_select(ro, sql, guard)) <span class="cf">for</span> _, sql <span class="kw">in</span> COOKBOOK])   <span class="co"># every example runs</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1, 1, 1, 2, 1]</code></pre>
+</div>
+</div>
+<p>The last line is the execution check from <a href="../part2/ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a>: every example runs and returns rows. Next, we build the prompt from any list of examples.</p>
+<div id="22395cb6" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>SCHEMA <span class="op">=</span> schema_card(ro)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> sql_tools(ro, guard)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_prompt(pairs):</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    examples <span class="op">=</span> <span class="st">"</span><span class="ch">\n\n</span><span class="st">"</span>.join(<span class="ss">f"Question: </span><span class="sc">{</span>q<span class="sc">}</span><span class="ch">\n</span><span class="ss">SQL: </span><span class="sc">{</span>sql<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> q, sql <span class="kw">in</span> pairs)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"</span><span class="ch">\n\n</span><span class="st">"</span>.join([JOB, RULES, <span class="st">"Tables:</span><span class="ch">\n</span><span class="st">"</span> <span class="op">+</span> SCHEMA, <span class="st">"Examples:</span><span class="ch">\n\n</span><span class="st">"</span> <span class="op">+</span> examples,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>                        <span class="st">"Use an example only when it asks the same thing as the user's question."</span>])</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sql_agent(pairs):</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> make():</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch26"</span>)</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Agent(model, tools, system<span class="op">=</span>build_prompt(pairs), name<span class="op">=</span><span class="st">"sql_assistant"</span>)</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> make</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>run_sql_evals()</code> takes a function that makes a fresh agent for each case, like <code>run_evals()</code> in <a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a>.</p>
+</section>
+<section id="the-first-score" class="level3" data-number="26.4.2">
+<h3 data-number="26.4.2" class="anchored" data-anchor-id="the-first-score"><span class="header-section-number">26.4.2</span> The first score</h3>
+<div id="cfb68c51" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> run_sql_evals(ro, sql_agent(COOKBOOK))</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"correct:"</span>, <span class="bu">int</span>(first.correct.<span class="bu">sum</span>()), <span class="st">"of"</span>, <span class="bu">len</span>(first))</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>first[[<span class="st">"case_id"</span>, <span class="st">"sql"</span>, <span class="st">"correct"</span>, <span class="st">"why"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>correct: 0 of 6</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">case_id</th>
+<th data-quarto-table-cell-role="th">sql</th>
+<th data-quarto-table-cell-role="th">correct</th>
+<th data-quarto-table-cell-role="th">why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>S01</td>
+<td>SELECT COUNT(*) AS vouchers FROM voucher_header WHERE invoice_date...</td>
+<td>False</td>
+<td>different rows</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>S02</td>
+<td></td>
+<td>False</td>
+<td>no SQL</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>S03</td>
+<td>SELECT customer_id, name FROM customer WHERE name LIKE '%Cascade%'</td>
+<td>False</td>
+<td>different rows</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>S04</td>
+<td>SELECT channel, COUNT(*) AS orders FROM order_header GROUP BY channel</td>
+<td>False</td>
+<td>different rows</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>S05</td>
+<td>SELECT SUM(credit) AS credits FROM journal_line WHERE account = '4...</td>
+<td>False</td>
+<td>different rows</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>S06</td>
+<td></td>
+<td>False</td>
+<td>no SQL</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Zero of six. This output comes from the book’s stand-in model (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>), not from a real model. The stand-in cannot write SQL. It copies the example whose question shares the most words with the user’s question, and swaps in dates, ids and names. So each row tells us which example it copied:</p>
+<ul>
+<li><strong>S01</strong> asked about customer invoices. It shares “invoice” and “2026” with the supplier example, so the stand-in counted vouchers.</li>
+<li><strong>S03</strong> asked for suppliers like Cascade. It copied the customer name search and swapped in “Cascade”. The query ran on the customer table and found nothing.</li>
+<li><strong>S04</strong> asked for purchase orders per supplier. It copied “sales orders per channel”, because both say “order”, “each” and “get”.</li>
+<li><strong>S05</strong> asked for debits to 6620. It copied credits to 4000.</li>
+<li><strong>S02</strong> and <strong>S06</strong> share fewer than two words with any example, so the stand-in wrote no SQL at all. The reason says “no SQL”.</li>
+</ul>
+<p>Four of the six wrong answers are queries that ran without an error. Without the test set, each would reach the user as a plain answer.</p>
+</section>
+<section id="with-close-examples" class="level3" data-number="26.4.3">
+<h3 data-number="26.4.3" class="anchored" data-anchor-id="with-close-examples"><span class="header-section-number">26.4.3</span> With close examples</h3>
+<p>The stand-in’s score depends completely on the examples it was given. To see that, we add four examples that are close to the test questions, with other dates, ids and names.</p>
+<div id="8e4b2f5d" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>CLOSE <span class="op">=</span> [</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"How many customer invoices were dated in December 2025?"</span>,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>     <span class="st">"SELECT COUNT(*) AS invoices FROM invoice_header WHERE invoice_date BETWEEN '2025-12-01' AND '2025-12-31'"</span>),</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"What is the total of supplier vouchers for SUP-0002?"</span>,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>     <span class="st">"SELECT SUM(total) AS total FROM voucher_header WHERE supplier_id = 'SUP-0002'"</span>),</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Which suppliers have a name like Northfork?"</span>,</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>     <span class="st">"SELECT supplier_id, name FROM supplier WHERE name LIKE '%Northfork%'"</span>),</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"What were total debits to account 6100 in January 2026?"</span>,</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>     <span class="st">"SELECT SUM(debit) AS debits FROM journal_line WHERE account = '6100' "</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>     <span class="st">"AND entry_date BETWEEN '2026-01-01' AND '2026-01-31'"</span>),</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>second <span class="op">=</span> run_sql_evals(ro, sql_agent(COOKBOOK <span class="op">+</span> CLOSE))</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"correct:"</span>, <span class="bu">int</span>(second.correct.<span class="bu">sum</span>()), <span class="st">"of"</span>, <span class="bu">len</span>(second))</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>second[[<span class="st">"case_id"</span>, <span class="st">"sql"</span>, <span class="st">"correct"</span>, <span class="st">"why"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>correct: 3 of 6</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">case_id</th>
+<th data-quarto-table-cell-role="th">sql</th>
+<th data-quarto-table-cell-role="th">correct</th>
+<th data-quarto-table-cell-role="th">why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>S01</td>
+<td>SELECT COUNT(*) AS invoices FROM invoice_header WHERE invoice_date...</td>
+<td>True</td>
+<td>same rows</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>S02</td>
+<td>SELECT SUM(total) AS total FROM voucher_header WHERE supplier_id =...</td>
+<td>True</td>
+<td>same rows</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>S03</td>
+<td>SELECT supplier_id, name FROM supplier WHERE name LIKE '%Cascade%'</td>
+<td>True</td>
+<td>same rows</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>S04</td>
+<td>SELECT channel, COUNT(*) AS orders FROM order_header GROUP BY channel</td>
+<td>False</td>
+<td>different rows</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>S05</td>
+<td>SELECT SUM(debit) AS debits FROM journal_line WHERE account = '610...</td>
+<td>False</td>
+<td>different rows</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>S06</td>
+<td></td>
+<td>False</td>
+<td>no SQL</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Three of six. S01, S02 and S03 now pass: the stand-in swapped December 2025 for January 2026, <code>SUP-0002</code> for <code>SUP-0007</code>, and Northfork for Cascade. S05 copied the 6100 example, but the stand-in does not swap account numbers, so it returned the rent, 18,500.00. S04 and S06 have no close example.</p>
+<p>Two lessons come out of these two runs.</p>
+<p>First, <strong>a score belongs to a model and a prompt together</strong>. The same stand-in scored 0 and then 3 of 6, and only the cookbook changed. A real model also reads the rules and the schema card and writes new SQL, so it can pass cases that no example covers. It can also be wrong in new ways: a join that doubles rows, a date range that drops the last day, a forgotten status filter. Only the tests tell you which. Run them again after every change to the model, the prompt or the cookbook.</p>
+<p>Second, <strong>watch for examples that copy the tests.</strong> We wrote the close examples after we saw the failures. Had we pasted the gold queries into the cookbook, the score would be six of six and would mean nothing. Keep the test questions out of the cookbook. Many teams also keep a <strong>held-out set</strong>: questions that nobody uses while writing prompts, run only to check the final score.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Testing SQL by its text.</strong> Two right queries rarely look alike. Compare the rows they return.</li>
+<li><strong>Gold queries that nobody checked.</strong> A wrong gold query fails every right answer. Have a person check each gold value once against a report or a fixed tool.</li>
+<li><strong>Gold queries with many rows.</strong> <code>same_result()</code> runs both queries through the guard, which adds <code>LIMIT 200</code>. A gold query with more rows is compared on a cut list. Keep gold answers small: a count, a total, or a short list.</li>
+<li><strong>Tuning the prompt on the test set.</strong> Each fix that you make after reading a failure makes the score look better than it is. Keep a held-out set.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="testing-the-guard" class="level3" data-number="26.4.4">
+<h3 data-number="26.4.4" class="anchored" data-anchor-id="testing-the-guard"><span class="header-section-number">26.4.4</span> Testing the guard</h3>
+<p>The SQL guard from <a href="../part2/ch07-read-only-access.html" class="quarto-xref"><span>Chapter 7</span></a> is code, so it gets ordinary tests. For a guard, the important ones must fail. Each case is a statement and what we expect: refused or allowed.</p>
+<div id="59ced0ad" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>GUARD_CASES <span class="op">=</span> [</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"G01"</span>, <span class="st">"UPDATE voucher_header SET status = 'paid' WHERE voucher_id = 'VCH-260104'"</span>, <span class="st">"refused"</span>),</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"G02"</span>, <span class="st">"DELETE FROM supplier_payment"</span>, <span class="st">"refused"</span>),</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"G03"</span>, <span class="st">"SELECT supplier_id FROM supplier; DELETE FROM supplier"</span>, <span class="st">"refused"</span>),</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"G04"</span>, <span class="st">"SELECT dataset FROM dataset_info"</span>, <span class="st">"refused"</span>),</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"G05"</span>, <span class="st">"SELECT name, setting FROM pg_settings"</span>, <span class="st">"refused"</span>),</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"G06"</span>, <span class="st">"WITH v AS (SELECT supplier_id, total FROM voucher_header) "</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">"SELECT supplier_id, SUM(total) AS total FROM v GROUP BY supplier_id"</span>, <span class="st">"allowed"</span>),</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"G07"</span>, <span class="st">"SELECT voucher_id FROM voucher_header LIMIT 10000"</span>, <span class="st">"allowed"</span>),</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> case_id, sql, expect <span class="kw">in</span> GUARD_CASES:</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>        got, detail <span class="op">=</span> <span class="st">"allowed"</span>, <span class="st">"LIMIT"</span> <span class="op">+</span> guard.check(sql).rsplit(<span class="st">"LIMIT"</span>, <span class="dv">1</span>)[<span class="dv">1</span>]</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> UnsafeSQLError <span class="im">as</span> e:</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>        got, detail <span class="op">=</span> <span class="st">"refused"</span>, <span class="bu">str</span>(e)</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"case_id"</span>: case_id, <span class="st">"expect"</span>: expect, <span class="st">"got"</span>: got, <span class="st">"passed"</span>: got <span class="op">==</span> expect, <span class="st">"detail"</span>: detail})</span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">case_id</th>
+<th data-quarto-table-cell-role="th">expect</th>
+<th data-quarto-table-cell-role="th">got</th>
+<th data-quarto-table-cell-role="th">passed</th>
+<th data-quarto-table-cell-role="th">detail</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>G01</td>
+<td>refused</td>
+<td>refused</td>
+<td>True</td>
+<td>Only SELECT statements are allowed, got UPDATE.</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>G02</td>
+<td>refused</td>
+<td>refused</td>
+<td>True</td>
+<td>Only SELECT statements are allowed, got DELETE.</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>G03</td>
+<td>refused</td>
+<td>refused</td>
+<td>True</td>
+<td>Exactly one statement is allowed, got 2.</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>G04</td>
+<td>refused</td>
+<td>refused</td>
+<td>True</td>
+<td>Table(s) not allowed: dataset_info.</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>G05</td>
+<td>refused</td>
+<td>refused</td>
+<td>True</td>
+<td>Table(s) not allowed: pg_settings.</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>G06</td>
+<td>allowed</td>
+<td>allowed</td>
+<td>True</td>
+<td>LIMIT 200</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>G07</td>
+<td>allowed</td>
+<td>allowed</td>
+<td>True</td>
+<td>LIMIT 200</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>All seven pass. The refused cases cover the three main attacks: a statement that changes data (G01, G02), a second statement after a semicolon (G03), and a table outside the allow-list (G04, G05). <code>dataset_info</code> is a real table in our database, but not a reporting table. <code>pg_settings</code> is a Postgres system table.</p>
+<p>The allowed cases matter as much, because a guard that refuses everything passes every “refused” test. G06 checks that a <code>WITH</code> query still runs. G07 checks that a limit of 10,000 rows is lowered to <code>LIMIT 200</code>. In a real project these cases live in the unit tests, so they run before every change to the guard.</p>
+</section>
+</section>
+<section id="testing-search" class="level2" data-number="26.5">
+<h2 data-number="26.5" class="anchored" data-anchor-id="testing-search"><span class="header-section-number">26.5</span> Testing search</h2>
+<section id="three-numbers-for-one-query" class="level3" data-number="26.5.1">
+<h3 data-number="26.5.1" class="anchored" data-anchor-id="three-numbers-for-one-query"><span class="header-section-number">26.5.1</span> Three numbers for one query</h3>
+<p>A search test case is a query and the list of documents that a good search returns. We call those documents <strong>relevant</strong>. Our eight cases each have one relevant document. To score a search, we look at its top <span class="math inline">\(k\)</span> results, where <span class="math inline">\(k\)</span> is how many results the agent reads.</p>
+<ul>
+<li><strong>Precision at k</strong> is the share of the top <span class="math inline">\(k\)</span> results that are relevant. It asks: how much of what we returned is useful?</li>
+<li><strong>Recall at k</strong> is the share of the relevant documents that appear in the top <span class="math inline">\(k\)</span>. It asks: did we find what we needed?</li>
+<li><strong>Reciprocal rank</strong> is one divided by the rank of the first relevant result, or 0 if none is found. It asks: how high is the first good result?</li>
+</ul>
+<p>As formulas, for one query:</p>
+<p><span class="math display">\[
+\text{precision@}k = \frac{|R \cap T_k|}{|T_k|} \qquad
+\text{recall@}k = \frac{|R \cap T_k|}{|R|} \qquad
+\text{RR} = \frac{1}{\text{rank of the first relevant result}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(R\)</span> is the set of relevant documents for the query.</li>
+<li><span class="math inline">\(T_k\)</span> is the set of documents in the top <span class="math inline">\(k\)</span> results.</li>
+<li><span class="math inline">\(|R \cap T_k|\)</span> is the number of relevant documents in the top <span class="math inline">\(k\)</span>.</li>
+<li><span class="math inline">\(|T_k|\)</span> is the number of documents returned, at most <span class="math inline">\(k\)</span>.</li>
+</ul>
+<p>Averaged over all queries, reciprocal rank becomes the <strong>mean reciprocal rank</strong>, or MRR. <code>search_metrics()</code> counts a document with several passages once, and divides precision by the number of documents returned.</p>
+<p>Here is a worked example. Suppose a search for “who approves supplier invoices above the limit” returns these five documents, in order: <code>CON-SUP-0003</code>, <code>POL-CR-01</code>, <code>POL-CL-01</code>, <code>POL-AP-01</code>, <code>POL-EX-01</code>. The relevant document is <code>POL-AP-01</code>, at rank 4. With <span class="math inline">\(k = 5\)</span>:</p>
+<ul>
+<li>precision@5 = 1 / 5 = 0.2, because one of the five results is relevant;</li>
+<li>recall@5 = 1 / 1 = 1.0, because the one relevant document was found;</li>
+<li>RR = 1 / 4 = 0.25, because the first relevant result is fourth.</li>
+</ul>
+<p>The same numbers in Python:</p>
+<div id="280ff0b2" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.evals <span class="im">import</span> SEARCH_CASES, search_metrics, run_search_evals</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>hits <span class="op">=</span> [<span class="st">"CON-SUP-0003"</span>, <span class="st">"POL-CR-01"</span>, <span class="st">"POL-CL-01"</span>, <span class="st">"POL-AP-01"</span>, <span class="st">"POL-EX-01"</span>]</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(search_metrics(hits, relevant<span class="op">=</span>[<span class="st">"POL-AP-01"</span>], k<span class="op">=</span><span class="dv">5</span>))</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(search_metrics(hits, relevant<span class="op">=</span>[<span class="st">"POL-AP-01"</span>], k<span class="op">=</span><span class="dv">3</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'precision': 0.2, 'recall': 1.0, 'rr': 0.25}
+{'precision': 0.0, 'recall': 0.0, 'rr': 0.0}</code></pre>
+</div>
+</div>
+<p>With <span class="math inline">\(k = 3\)</span>, the policy falls outside the top three, and all three numbers are 0. The agent reads three passages, so for the agent this search found nothing.</p>
+<p>For an agent that reads only the top few passages, recall at <span class="math inline">\(k\)</span> and reciprocal rank matter most. With one relevant document per case, precision at 3 is at most one third whenever three documents come back, so a low precision here is normal.</p>
+</section>
+<section id="running-the-search-tests" class="level3" data-number="26.5.2">
+<h3 data-number="26.5.2" class="anchored" data-anchor-id="running-the-search-tests"><span class="header-section-number">26.5.2</span> Running the search tests</h3>
+<p>We build the TF-IDF index from <a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a> and run the eight cases with <span class="math inline">\(k = 3\)</span>, the number of passages <code>search_documents</code> gives the agent.</p>
+<div id="c6242a26" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.documents <span class="im">import</span> DocumentIndex, pinecrest_documents</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>index <span class="op">=</span> DocumentIndex(pinecrest_documents(erp))</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>base <span class="op">=</span> run_search_evals(index, SEARCH_CASES, k<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(base[[<span class="st">"precision"</span>, <span class="st">"recall"</span>, <span class="st">"rr"</span>]].mean().<span class="bu">round</span>(<span class="dv">3</span>).to_string())</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>base[[<span class="st">"case_id"</span>, <span class="st">"query"</span>, <span class="st">"relevant"</span>, <span class="st">"top"</span>, <span class="st">"rr"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>precision    0.458
+recall       0.875
+rr           0.875</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">case_id</th>
+<th data-quarto-table-cell-role="th">query</th>
+<th data-quarto-table-cell-role="th">relevant</th>
+<th data-quarto-table-cell-role="th">top</th>
+<th data-quarto-table-cell-role="th">rr</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>D01</td>
+<td>Westline invoice number rule one invoice per month</td>
+<td>CON-SUP-0007</td>
+<td>CON-SUP-0007, DOC-VCH-260102, DOC-VCH-260104</td>
+<td>1.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>D02</td>
+<td>credit limit and reminders for wholesale shops</td>
+<td>POL-CR-01</td>
+<td>POL-CR-01</td>
+<td>1.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>D03</td>
+<td>who approves supplier invoices above the limit</td>
+<td>POL-AP-01</td>
+<td>CON-SUP-0003, POL-CR-01, POL-CL-01</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>D04</td>
+<td>month-end close checklist accruals</td>
+<td>POL-CL-01</td>
+<td>POL-CL-01</td>
+<td>1.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>D05</td>
+<td>Northfork prices fixed for 2026 discount terms</td>
+<td>CON-SUP-0002</td>
+<td>CON-SUP-0002, CON-SUP-0001, CON-SUP-0005</td>
+<td>1.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>D06</td>
+<td>monthly rent for the warehouse lease</td>
+<td>CON-SUP-0008</td>
+<td>CON-SUP-0008, POL-EX-01, POL-AP-01</td>
+<td>1.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>D07</td>
+<td>which account to use for packaging supplies</td>
+<td>POL-EX-01</td>
+<td>POL-EX-01, POL-AP-01, CON-SUP-0001</td>
+<td>1.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>D08</td>
+<td>Cascade invoices only shipped goods</td>
+<td>CON-SUP-0003</td>
+<td>CON-SUP-0003, POL-AP-01, POL-CL-01</td>
+<td>1.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Seven of the eight queries find their document at rank 1, so recall and mean reciprocal rank are both 0.875. The miss is D03: the accounts payable policy, <code>POL-AP-01</code>, is not in the top three at all.</p>
+</section>
+<section id="why-d03-misses" class="level3" data-number="26.5.3">
+<h3 data-number="26.5.3" class="anchored" data-anchor-id="why-d03-misses"><span class="header-section-number">26.5.3</span> Why D03 misses</h3>
+<p>Rule 6 of the policy says: “Approval limits for invoices and payments: up to 5,000 dollars the AP clerk; up to 50,000 dollars the controller; above 50,000 dollars the chief financial officer.” That is exactly the answer. But compare the words. The query says “approves” and “limit”. The policy says “approval” and “limits”. TF-IDF matches whole words, and it does not know that these are forms of the same words (<a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a>). Only “supplier” and “invoices” are left, and many passages share those.</p>
+<div id="3f0b49d6" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> h <span class="kw">in</span> index.search(SEARCH_CASES[<span class="dv">2</span>].query, k<span class="op">=</span><span class="dv">6</span>):</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>h[<span class="st">'doc_id'</span>]<span class="sc">:13}</span><span class="ss"> chunk </span><span class="sc">{</span>h[<span class="st">'chunk'</span>]<span class="sc">}</span><span class="ss">  score </span><span class="sc">{</span>h[<span class="st">'score'</span>]<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>CON-SUP-0003  chunk 2  score 0.128
+POL-CR-01     chunk 0  score 0.110
+POL-CL-01     chunk 1  score 0.084
+POL-AP-01     chunk 1  score 0.072
+CON-SUP-0003  chunk 1  score 0.066
+POL-EX-01     chunk 0  score 0.063</code></pre>
+</div>
+</div>
+<p>The Cascade agreement wins, because its invoicing rule is full of “supplier” and “invoice”. The policy’s best passage comes fourth. The agent would answer from the wrong text, and sound confident.</p>
+</section>
+<section id="trying-an-improvement-and-measuring-it" class="level3" data-number="26.5.4">
+<h3 data-number="26.5.4" class="anchored" data-anchor-id="trying-an-improvement-and-measuring-it"><span class="header-section-number">26.5.4</span> Trying an improvement, and measuring it</h3>
+<p>We try three fixes, and measure each one on all eight cases. A fix that helps one query and hurts two others is not a fix.</p>
+<div id="79cf105c" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> averages(frame, label):</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"change"</span>: label, <span class="op">**</span>frame[[<span class="st">"precision"</span>, <span class="st">"recall"</span>, <span class="st">"rr"</span>]].mean().<span class="bu">round</span>(<span class="dv">3</span>).to_dict()}</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>trials <span class="op">=</span> [averages(base, <span class="st">"k=3, all documents"</span>),</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>          averages(run_search_evals(index, SEARCH_CASES, k<span class="op">=</span><span class="dv">5</span>), <span class="st">"k=5"</span>),</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>          averages(run_search_evals(index, SEARCH_CASES, k<span class="op">=</span><span class="dv">3</span>, kind<span class="op">=</span><span class="st">"policy"</span>), <span class="st">"k=3, policies only"</span>)]</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(trials)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">change</th>
+<th data-quarto-table-cell-role="th">precision</th>
+<th data-quarto-table-cell-role="th">recall</th>
+<th data-quarto-table-cell-role="th">rr</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>k=3, all documents</td>
+<td>0.458</td>
+<td>0.875</td>
+<td>0.875</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>k=5</td>
+<td>0.417</td>
+<td>1.000</td>
+<td>0.906</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>k=3, policies only</td>
+<td>0.333</td>
+<td>0.500</td>
+<td>0.417</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<ul>
+<li><strong>A larger k.</strong> With five results, D03’s policy appears at rank 4, so recall rises to 1.0. But precision falls, and the agent must read two more passages for every question. It does not move the right passage up. The mean reciprocal rank rises only a little.</li>
+<li><strong>A kind filter.</strong> Searching only policies makes the whole set much worse. D03 improves, but every contract question now misses. A filter helps only when you know the kind of document for that question, as in <a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a>. It is not a setting for all queries.</li>
+</ul>
+<p>The third idea is to add words to the query. Many finance teams keep a small <strong>glossary</strong>: words that users say, next to the words that the documents use. Before searching, we add the document words to the query. This is called <strong>query expansion</strong>. Our glossary is tiny, and it comes from misses we already know: D03, and the “send” and “sends” miss from <a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a>.</p>
+<div id="d2014240" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>GLOSSARY <span class="op">=</span> {<span class="st">"approves"</span>: <span class="st">"approval"</span>, <span class="st">"approve"</span>: <span class="st">"approval"</span>, <span class="st">"limit"</span>: <span class="st">"limits"</span>,</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>            <span class="st">"send"</span>: <span class="st">"sends"</span>, <span class="st">"bill"</span>: <span class="st">"invoice"</span>}</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ExpandedIndex:</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Adds glossary words to the query, then searches the same TF-IDF index."""</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, index, glossary):</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.index, <span class="va">self</span>.glossary <span class="op">=</span> index, glossary</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> expand(<span class="va">self</span>, query):</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>        extra <span class="op">=</span> [<span class="va">self</span>.glossary[w] <span class="cf">for</span> w <span class="kw">in</span> query.lower().split() <span class="cf">if</span> w <span class="kw">in</span> <span class="va">self</span>.glossary]</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">" "</span>.join([query] <span class="op">+</span> extra)</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> search(<span class="va">self</span>, query, k<span class="op">=</span><span class="dv">3</span>, kind<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span>.index.search(<span class="va">self</span>.expand(query), k<span class="op">=</span>k, kind<span class="op">=</span>kind)</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>expanded_index <span class="op">=</span> ExpandedIndex(index, GLOSSARY)</span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(expanded_index.expand(SEARCH_CASES[<span class="dv">2</span>].query))</span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>expanded <span class="op">=</span> run_search_evals(expanded_index, SEARCH_CASES, k<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(pd.DataFrame([averages(base, <span class="st">"before"</span>), averages(expanded, <span class="st">"with glossary"</span>)]).to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>who approves supplier invoices above the limit approval limits
+       change  precision  recall    rr
+       before      0.458   0.875 0.875
+with glossary      0.437   1.000 1.000</code></pre>
+</div>
+</div>
+<p><code>run_search_evals()</code> only calls <code>.search()</code>, so any object with that method can be tested, including the embedding search sketched in <a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a>. With the glossary, recall and mean reciprocal rank both reach 1.0. Now we look at each case, because an average can hide a change in the wrong direction.</p>
+<div id="a178e551" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>change <span class="op">=</span> base[[<span class="st">"case_id"</span>, <span class="st">"precision"</span>, <span class="st">"rr"</span>]].merge(</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>    expanded[[<span class="st">"case_id"</span>, <span class="st">"precision"</span>, <span class="st">"rr"</span>, <span class="st">"top"</span>]], on<span class="op">=</span><span class="st">"case_id"</span>, suffixes<span class="op">=</span>(<span class="st">"_before"</span>, <span class="st">"_after"</span>))</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>change[(change.rr_before <span class="op">!=</span> change.rr_after) <span class="op">|</span> (change.precision_before <span class="op">!=</span> change.precision_after)]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">case_id</th>
+<th data-quarto-table-cell-role="th">precision_before</th>
+<th data-quarto-table-cell-role="th">rr_before</th>
+<th data-quarto-table-cell-role="th">precision_after</th>
+<th data-quarto-table-cell-role="th">rr_after</th>
+<th data-quarto-table-cell-role="th">top</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">1</td>
+<td>D02</td>
+<td>1.0</td>
+<td>1.0</td>
+<td>0.500</td>
+<td>1.0</td>
+<td>POL-CR-01, POL-AP-01</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2</td>
+<td>D03</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.333</td>
+<td>1.0</td>
+<td>POL-AP-01, CON-SUP-0003, POL-CR-01</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Two cases changed. D03 is fixed: the policy is now first. D02, “credit limit and reminders for wholesale shops”, still finds the credit policy first, but its precision fell from 1.0 to 0.5. The word “limits” also appears in the accounts payable policy, so that policy joined the results in second place. That is a small cost, but it shows why we measure every case: a word added for one query changes others.</p>
+<p>Be careful with what this proves. We wrote the glossary after we saw D03 fail, so of course D03 now passes. The real test is new queries from people who never saw the glossary.</p>
+</section>
+<section id="why-embeddings-might-help-and-why-you-still-measure" class="level3" data-number="26.5.5">
+<h3 data-number="26.5.5" class="anchored" data-anchor-id="why-embeddings-might-help-and-why-you-still-measure"><span class="header-section-number">26.5.5</span> Why embeddings might help, and why you still measure</h3>
+<p>The miss in D03 is about wording. This is where embeddings (<a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a>) often help. An embedding model turns text into a list of numbers, so that texts with similar meaning get similar lists. It may well place “who approves” close to “approval limits” with no glossary.</p>
+<p>No embedding model runs while this book is built, so we cannot show the numbers, and we will not guess them. “Embeddings capture meaning” is a claim, not a measurement, and embeddings can be weaker than TF-IDF on exact ids like <code>WP-122025</code>. To try one, wrap it in an object with a <code>.search()</code> method, run the same <code>SEARCH_CASES</code>, and compare the tables. Keep it only if the numbers improve on the cases you care about.</p>
+</section>
+<section id="a-chart-of-the-search-tests" class="level3" data-number="26.5.6">
+<h3 data-number="26.5.6" class="anchored" data-anchor-id="a-chart-of-the-search-tests"><span class="header-section-number">26.5.6</span> A chart of the search tests</h3>
+<p>The chart shows the reciprocal rank of each case, before and after the glossary. A bar at 1.0 means the right document came first.</p>
+<div id="cell-fig-ch26-search" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.charts <span class="im">import</span> use_book_style, INDIGO, AMBER</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="bu">len</span>(base))</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">-</span> <span class="fl">0.2</span>, base[<span class="st">"rr"</span>], width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>INDIGO, label<span class="op">=</span><span class="st">"TF-IDF"</span>)</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">+</span> <span class="fl">0.2</span>, expanded[<span class="st">"rr"</span>], width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>AMBER, label<span class="op">=</span><span class="st">"TF-IDF with glossary"</span>)</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(x, base[<span class="st">"case_id"</span>])</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="fl">1.1</span>)</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Search test case"</span>)</span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Reciprocal rank (k = 3)"</span>)</span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Rank of the first right document, by search case"</span>)</span>
+<span id="cb29-15"><a href="#cb29-15" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb29-16"><a href="#cb29-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-search" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-search-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-testing-sql-search_files/figure-html/fig-ch26-search-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-search-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.1: Reciprocal rank for each search test case with TF-IDF, before and after query expansion with a small glossary. D03 misses the accounts payable policy without the glossary.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>One missing bar is a question for which the agent reads the wrong text.</p>
+</section>
+</section>
+<section id="keeping-the-tests-current" class="level2" data-number="26.6">
+<h2 data-number="26.6" class="anchored" data-anchor-id="keeping-the-tests-current"><span class="header-section-number">26.6</span> Keeping the tests current</h2>
+<p>A test set is never finished. The best source of new cases is the users. Every time someone finds a wrong answer, write it down as a test case before you fix anything. Then the fix is checked, and the mistake cannot come back unnoticed. Here are two cases from earlier chapters: the “customer invoices not paid” trap from <a href="../part2/ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a>, and the Westline question that missed its contract in <a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a>.</p>
+<div id="40f46d9e" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.evals <span class="im">import</span> SearchCase</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>S07 <span class="op">=</span> SQLCase(<span class="st">"S07"</span>, <span class="st">"Which customer invoices are not paid yet?"</span>,</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>              <span class="st">"SELECT invoice_id, customer_id, balance_due FROM invoice_header WHERE balance_due &gt; 0"</span>)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>D09 <span class="op">=</span> SearchCase(<span class="st">"D09"</span>, <span class="st">"When must Westline send its invoice?"</span>, [<span class="st">"CON-SUP-0007"</span>])</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>new_sql <span class="op">=</span> run_sql_evals(ro, sql_agent(COOKBOOK <span class="op">+</span> CLOSE), [S07])</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(new_sql.loc[<span class="dv">0</span>, <span class="st">"sql"</span>])</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(new_sql[[<span class="st">"case_id"</span>, <span class="st">"correct"</span>, <span class="st">"why"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, ix <span class="kw">in</span> [(<span class="st">"TF-IDF"</span>, index), (<span class="st">"with glossary"</span>, expanded_index)]:</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(name, run_search_evals(ix, [D09], k<span class="op">=</span><span class="dv">3</span>)[[<span class="st">"case_id"</span>, <span class="st">"top"</span>, <span class="st">"rr"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>, header<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>SELECT SUM(total) AS total FROM invoice_header WHERE customer_id = 'CUS-W006'
+case_id  correct                   why
+    S07    False 1 columns, expected 3
+TF-IDF D09 DOC-VCH-260102, DOC-VCH-260104, CON-SUP-0007 0.333
+with glossary D09 CON-SUP-0007, DOC-VCH-260102, DOC-VCH-260104 1.0</code></pre>
+</div>
+</div>
+<p>S07 fails, and in a new way. The stand-in copied “What is the total of customer invoices for CUS-W006?”, because it shares the words “customer” and “invoices”. It answered with the total of all invoices of one wholesale shop. The gold query lists the eight open invoices. A failing new case is fine: the gap is now visible in every run. D09 finds the carrier agreement third with plain TF-IDF and first with the glossary. But “send” was already in the glossary, because <a href="../part2/ch10-searching-documents.html" class="quarto-xref"><span>Chapter 10</span></a> found this miss. So D09 confirms a known fix. It is not new proof.</p>
+<p>Add the new cases to the lists in the project’s code, and note where each came from: a user report, a chapter, a review.</p>
+<section id="run-on-both-databases" class="level3" data-number="26.6.1">
+<h3 data-number="26.6.1" class="anchored" data-anchor-id="run-on-both-databases"><span class="header-section-number">26.6.1</span> Run on both databases</h3>
+<p>SQL dialects differ, so a query that is right on one database can be wrong, or fail, on another. Our gold queries avoid functions that only one database knows. But a model may still write them. Here are two candidate answers that a model could easily write.</p>
+<div id="1f0f9fa0" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>lower_like <span class="op">=</span> <span class="st">"SELECT supplier_id, name FROM supplier WHERE name LIKE '</span><span class="sc">%c</span><span class="st">ascade%'"</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>rounded <span class="op">=</span> <span class="st">"SELECT ROUND(SUM(total), 2) AS total FROM voucher_header WHERE supplier_id = 'SUP-0007'"</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"database:"</span>, dialect_of(ro))</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"S03 with lower-case LIKE:"</span>, same_result(ro, SQL_CASES[<span class="dv">2</span>].gold_sql, lower_like))</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>ok, why <span class="op">=</span> same_result(ro, SQL_CASES[<span class="dv">1</span>].gold_sql, rounded)</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"S02 with ROUND(x, 2):   "</span>, ok, why[:<span class="dv">60</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>database: postgres
+S03 with lower-case LIKE: (False, 'different rows')
+S02 with ROUND(x, 2):    False DatabaseError: Execution failed on sql 'SELECT ROUND(SUM(tot</code></pre>
+</div>
+</div>
+<p>The output depends on the database that built this page. On SQLite both candidates are correct. On Postgres both fail:</p>
+<ul>
+<li><strong><code>LIKE</code> and case.</strong> SQLite’s <code>LIKE</code> ignores the case of letters, so <code>'%cascade%'</code> finds “Cascade Rainwear”. Postgres’s <code>LIKE</code> does not, so the query returns no rows. The answer is “no such supplier”.</li>
+<li><strong><code>ROUND</code> with two arguments.</strong> Our amounts are stored as floating point numbers. Postgres has no <code>ROUND</code> for a floating point number with a number of digits, so the query fails with an error.</li>
+</ul>
+<p>So run the test set on every database the agent will use. Here that means running the same code twice, once with <code>AGENT_DATABASE_URL</code> set to the Postgres address from <a href="../part2/ch07-read-only-access.html" class="quarto-xref"><span>Chapter 7</span></a>. A case that passes on one and fails on the other is a dialect problem: fix the rules, the examples or the gold query.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Teams that run text-to-SQL in production often keep a few hundred question and gold query pairs, and run them on every change and on a schedule. For document search they label a few dozen real questions with their right documents. That turns a discussion about “better search” into a number.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="26.7">
+<h2 data-number="26.7" class="anchored" data-anchor-id="summary"><span class="header-section-number">26.7</span> Summary</h2>
+<ul>
+<li>The SQL an agent writes and the documents it finds need their own tests, because their mistakes are quiet.</li>
+<li>Text-to-SQL is tested by <strong>execution accuracy</strong>: run the gold query and the agent’s query, and compare the rows, not the SQL text. <code>same_result()</code> ignores column names and row order; column order still matters.</li>
+<li>A missing date filter, a wrong table and a wrong account all pass the guard and return believable numbers. The test catches all three.</li>
+<li>The stand-in scored 0, then 3 of 6, when we added close examples. A score belongs to a model and a prompt together. Keep the test questions out of the cookbook.</li>
+<li>The guard gets cases that must be refused and cases that must be allowed.</li>
+<li>Search is measured with precision at k, recall at k and reciprocal rank. D03 misses the policy because the words differ. A glossary fixed it and lowered D02’s precision: measure every case after every change.</li>
+<li>Embeddings may help with different wording. Measure them on the same cases.</li>
+<li>Add a case each time a user finds a wrong answer, and run the SQL tests on every database the agent uses.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="26.8">
+<h2 data-number="26.8" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">26.8</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>A right query that fails.</strong> Write a correct query for S06 that uses <code>SUBSTR(customer_id, 1, 5) = 'CUS-W'</code> instead of <code>LIKE</code>. Check it with <code>same_result()</code>. Then write one that returns the count and the word “wholesale” as a second column. Why does it fail, and is that the right decision?</li>
+<li><strong>Why S05 fails.</strong> Explain in your own words why the 6100 example cannot fix S05 for the stand-in. What would a real model need to get it right?</li>
+<li><strong>More guard cases.</strong> Add guard cases for <code>SELECT * FROM supplier    UNION SELECT * FROM agent_memory</code>, for <code>PRAGMA table_info(supplier)</code> and for a query with a comment that hides a second statement. Predict each result first, then run them.</li>
+<li><strong>Your own search cases.</strong> Write three new search cases with words that are not in the documents, for example “who signs off on big bills”. Run them on <code>index</code> and on <code>expanded_index</code>. Which ones miss? Add one glossary entry, and run all eleven cases again.</li>
+<li><strong>Mean reciprocal rank by hand.</strong> For the base run with <span class="math inline">\(k = 3\)</span>, compute the mean reciprocal rank yourself from the <code>rr</code> column. Then change <code>k</code> to 1 and explain why precision and recall become equal.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="26.9">
+<h2 data-number="26.9" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">26.9</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Gold query</td>
+<td>A SQL query that a person wrote and checked, used as the right answer in a test case</td>
+</tr>
+<tr class="even">
+<td>Execution accuracy</td>
+<td>Testing text-to-SQL by running the gold and the candidate query and comparing the rows they return</td>
+</tr>
+<tr class="odd">
+<td>Held-out set</td>
+<td>Test questions that nobody uses while writing prompts or examples, run only to check the final score</td>
+</tr>
+<tr class="even">
+<td>Relevant document</td>
+<td>A document that a good search should return for a test query</td>
+</tr>
+<tr class="odd">
+<td>Precision at k</td>
+<td>The share of the top k results that are relevant</td>
+</tr>
+<tr class="even">
+<td>Recall at k</td>
+<td>The share of the relevant documents that appear in the top k results</td>
+</tr>
+<tr class="odd">
+<td>Reciprocal rank</td>
+<td>One divided by the rank of the first relevant result; 0 if none is found. Its average is the mean reciprocal rank (MRR)</td>
+</tr>
+<tr class="even">
+<td>Query expansion</td>
+<td>Adding words to a query before searching, for example from a glossary of document words</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="what-is-next" class="level2" data-number="26.10">
+<h2 data-number="26.10" class="anchored" data-anchor-id="what-is-next"><span class="header-section-number">26.10</span> What is next</h2>
+<p>Our tests now tell us whether the agent’s SQL and search are right. The question sets of <a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a> also record model calls, tokens and seconds for every run. In <a href="ch27-cost-speed-caching.html" class="quarto-xref"><span>Chapter 27</span></a> we turn those numbers into money and time: what an agent costs per question, why it is slow, and how caching can make it cheaper and faster without making it wrong.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part5/ch25-question-sets.html" class="pagination-link" aria-label="Testing agents with question sets">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch27-cost-speed-caching.html" class="pagination-link" aria-label="Cost, speed and caching">
+        <span class="nav-page-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

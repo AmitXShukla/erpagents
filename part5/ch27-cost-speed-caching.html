@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>27&nbsp; Cost, speed and caching – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch28-local-hosted.html" rel="next">
+<link href="../part5/ch26-testing-sql-search.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html">Part 5: Measuring and running agents</a></li><li class="breadcrumb-item"><a href="../part5/ch27-cost-speed-caching.html"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#what-will-this-cost-us" id="toc-what-will-this-cost-us" class="nav-link active" data-scroll-target="#what-will-this-cost-us"><span class="header-section-number">27.1</span> “What will this cost us?”</a></li>
+  <li><a href="#where-the-cost-comes-from" id="toc-where-the-cost-comes-from" class="nav-link" data-scroll-target="#where-the-cost-comes-from"><span class="header-section-number">27.2</span> Where the cost comes from</a></li>
+  <li><a href="#from-tokens-to-dollars" id="toc-from-tokens-to-dollars" class="nav-link" data-scroll-target="#from-tokens-to-dollars"><span class="header-section-number">27.3</span> From tokens to dollars</a>
+  <ul class="collapse">
+  <li><a href="#a-month-at-pinecrest" id="toc-a-month-at-pinecrest" class="nav-link" data-scroll-target="#a-month-at-pinecrest"><span class="header-section-number">27.3.1</span> A month at Pinecrest</a></li>
+  <li><a href="#what-about-a-local-model" id="toc-what-about-a-local-model" class="nav-link" data-scroll-target="#what-about-a-local-model"><span class="header-section-number">27.3.2</span> What about a local model?</a></li>
+  </ul></li>
+  <li><a href="#fewer-tokens" id="toc-fewer-tokens" class="nav-link" data-scroll-target="#fewer-tokens"><span class="header-section-number">27.4</span> Fewer tokens</a>
+  <ul class="collapse">
+  <li><a href="#fewer-tools-in-the-list" id="toc-fewer-tools-in-the-list" class="nav-link" data-scroll-target="#fewer-tools-in-the-list"><span class="header-section-number">27.4.1</span> Fewer tools in the list</a></li>
+  <li><a href="#smaller-tool-results" id="toc-smaller-tool-results" class="nav-link" data-scroll-target="#smaller-tool-results"><span class="header-section-number">27.4.2</span> Smaller tool results</a></li>
+  <li><a href="#shorter-history" id="toc-shorter-history" class="nav-link" data-scroll-target="#shorter-history"><span class="header-section-number">27.4.3</span> Shorter history</a></li>
+  </ul></li>
+  <li><a href="#speed" id="toc-speed" class="nav-link" data-scroll-target="#speed"><span class="header-section-number">27.5</span> Speed</a></li>
+  <li><a href="#caching" id="toc-caching" class="nav-link" data-scroll-target="#caching"><span class="header-section-number">27.6</span> Caching</a>
+  <ul class="collapse">
+  <li><a href="#a-cache-for-model-replies" id="toc-a-cache-for-model-replies" class="nav-link" data-scroll-target="#a-cache-for-model-replies"><span class="header-section-number">27.6.1</span> A cache for model replies</a></li>
+  <li><a href="#when-a-cached-answer-is-wrong" id="toc-when-a-cached-answer-is-wrong" class="nav-link" data-scroll-target="#when-a-cached-answer-is-wrong"><span class="header-section-number">27.6.2</span> When a cached answer is wrong</a></li>
+  <li><a href="#a-time-limit-on-every-result" id="toc-a-time-limit-on-every-result" class="nav-link" data-scroll-target="#a-time-limit-on-every-result"><span class="header-section-number">27.6.3</span> A time limit on every result</a></li>
+  <li><a href="#prompt-caching-at-the-provider" id="toc-prompt-caching-at-the-provider" class="nav-link" data-scroll-target="#prompt-caching-at-the-provider"><span class="header-section-number">27.6.4</span> Prompt caching at the provider</a></li>
+  </ul></li>
+  <li><a href="#a-budget" id="toc-a-budget" class="nav-link" data-scroll-target="#a-budget"><span class="header-section-number">27.7</span> A budget</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">27.8</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">27.9</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">27.10</span> Words to remember</a></li>
+  <li><a href="#what-is-next" id="toc-what-is-next" class="nav-link" data-scroll-target="#what-is-next"><span class="header-section-number">27.11</span> What is next</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch25-question-sets.html">Part 5: Measuring and running agents</a></li><li class="breadcrumb-item"><a href="../part5/ch27-cost-speed-caching.html"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch27" class="quarto-section-identifier"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Where the cost of an agent comes from: input tokens, output tokens and the number of model calls.</li>
+<li>How to turn token counts into dollars with a price table, and how to estimate a month of agent use for Pinecrest.</li>
+<li>Three ways to send fewer tokens: fewer tools, smaller tool results and shorter history.</li>
+<li>Why an agent feels slow, and why fewer model calls help more than anything else.</li>
+<li>Two kinds of cache, when a cached answer becomes wrong, and a simple monthly budget.</li>
+</ul>
+<section id="what-will-this-cost-us" class="level2" data-number="27.1">
+<h2 data-number="27.1" class="anchored" data-anchor-id="what-will-this-cost-us"><span class="header-section-number">27.1</span> “What will this cost us?”</h2>
+<p>It is Monday, 2 February 2026, at Pinecrest Outfitters. The finance assistant has passed its question set (<a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a>), and the search and SQL tests look good (<a href="ch26-testing-sql-search.html" class="quarto-xref"><span>Chapter 26</span></a>). Grace Kim, the chief financial officer, is ready to let the whole finance team use it. Grace has two questions before saying yes.</p>
+<blockquote class="blockquote">
+<p>What will it cost per month? And will people wait for it?</p>
+</blockquote>
+<p>These are fair questions. A hosted model sends a bill every month. And an assistant that takes half a minute to answer “What is our cash?” will not be used for long. So in this chapter we measure tokens, dollars and seconds, look for ways to use fewer, add two caches, and finish with a monthly budget.</p>
+</section>
+<section id="where-the-cost-comes-from" class="level2" data-number="27.2">
+<h2 data-number="27.2" class="anchored" data-anchor-id="where-the-cost-comes-from"><span class="header-section-number">27.2</span> Where the cost comes from</h2>
+<p>A <strong>token</strong> is a small piece of text, about four characters of English (<a href="../part1/ch03-what-is-an-agent.html" class="quarto-xref"><span>Chapter 3</span></a>). Models read and write tokens, and providers count them. There are two kinds.</p>
+<ul>
+<li><strong>Input tokens</strong> are everything the model reads in one call: the system prompt, the tool list, the earlier messages and the tool results.</li>
+<li><strong>Output tokens</strong> are everything the model writes back: a tool call or the answer.</li>
+</ul>
+<p>A model keeps nothing between calls (<a href="../part2/ch12-memory-context.html" class="quarto-xref"><span>Chapter 12</span></a>), so at every call the agent loop of <a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a> sends the whole conversation again. An agent needs at least two calls per question: one to pick a tool and one to write the answer. A question that needs a lookup first, such as a customer id, needs three.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">sequenceDiagram
+    participant A as Agent loop
+    participant M as Model
+    participant T as Tools
+    A-&gt;&gt;M: call 1: system prompt, tool list, question
+    M--&gt;&gt;A: tool call cash_balance
+    A-&gt;&gt;T: cash_balance as_of 2026-01-31
+    T--&gt;&gt;A: tool result
+    A-&gt;&gt;M: call 2: system prompt, tool list, question, tool call, tool result
+    M--&gt;&gt;A: answer
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Call 2 carries everything from call 1 again, plus the tool call and its result. The system prompt and the tool list are paid for twice. Let us measure it. We build Pinecrest and give the assistant the 17 read-only tools of <a href="../part4/ch23-mcp-server.html" class="quarto-xref"><span>Chapter 23</span></a>: the 13 ERP tools and the 4 ledger tools.</p>
+<div id="9b45f633" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, ToolBox, get_model</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.mcp_server <span class="im">import</span> pinecrest_read_toolbox</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()               <span class="co"># Pinecrest at the end of January 2026</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>box <span class="op">=</span> pinecrest_read_toolbox(erp)     <span class="co"># 17 read-only tools</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch27"</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(model, box)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(box.tools), <span class="st">"tools | model:"</span>, model.name)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>17 tools | model: stand-in</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers, suppliers and staff are not real. <code>build_pinecrest()</code> creates one month of business, January 2026, with the real code of books 1 to 3, and gives the same numbers every time. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<p>To see each model call, we wrap the model in a small class that writes down the usage of every call. Any object with a <code>name</code> and a <code>chat()</code> method can drive our agent (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>).</p>
+<div id="b9df815e" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CountingModel:</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Passes every call to the inner model and writes down its usage."""</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, inner):</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.inner, <span class="va">self</span>.name, <span class="va">self</span>.calls <span class="op">=</span> inner, inner.name, []</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> chat(<span class="va">self</span>, messages, tools<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        reply <span class="op">=</span> <span class="va">self</span>.inner.chat(messages, tools)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.calls.append({<span class="st">"call"</span>: <span class="bu">len</span>(<span class="va">self</span>.calls) <span class="op">+</span> <span class="dv">1</span>, <span class="st">"messages_sent"</span>: <span class="bu">len</span>(messages),</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>                           <span class="st">"input_tokens"</span>: reply.usage.get(<span class="st">"input_tokens"</span>, <span class="dv">0</span>),</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>                           <span class="st">"output_tokens"</span>: reply.usage.get(<span class="st">"output_tokens"</span>, <span class="dv">0</span>),</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>                           <span class="st">"kind"</span>: <span class="st">"tool call"</span> <span class="cf">if</span> reply.tool_calls <span class="cf">else</span> <span class="st">"answer"</span>})</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> reply</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>counting <span class="op">=</span> CountingModel(model)</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> Agent(counting, box).run(<span class="st">"What is our cash balance on 2026-01-31?"</span>)</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>result.show()</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(counting.calls)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] What is our cash balance on 2026-01-31?
+[tool call] cash_balance(as_of='2026-01-31')
+[tool result] {"as_of": "2026-01-31", "bank_account_1000": 1375753.72, "card_clearing_1050": 91290.71, "total_cash ...
+[answer] Here is what I found.
+- cash balance: as of 2026-01-31; bank account 1000 $1,375,753.72; card clearing 1050 $91,290.71; total cash $1,467,044.43</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">call</th>
+<th data-quarto-table-cell-role="th">messages_sent</th>
+<th data-quarto-table-cell-role="th">input_tokens</th>
+<th data-quarto-table-cell-role="th">output_tokens</th>
+<th data-quarto-table-cell-role="th">kind</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>2</td>
+<td>1712</td>
+<td>20</td>
+<td>tool call</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>4</td>
+<td>1797</td>
+<td>36</td>
+<td>answer</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The output comes from the book’s stand-in model (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>), not from a real language model. Its token counts are estimates: <code>estimate_tokens</code> in <code>llm.py</code> counts about four characters per token over the JSON of the messages and the tool list. A real provider reports exact counts, and they will differ, but the shape is the same.</p>
+<p>Call 1 sent two messages and the tool list. Call 2 sent four messages and the same tool list again. Output is small in both calls. The agent adds the calls up in <code>result.usage</code>.</p>
+<div id="1cc70e9d" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>result.usage</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<pre><code>{'input_tokens': 3509, 'output_tokens': 56, 'model_calls': 2}</code></pre>
+</div>
+</div>
+<p>Where do the input tokens of call 1 come from? We can estimate each part with the same rule.</p>
+<div id="cb73a024" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.llm <span class="im">import</span> estimate_tokens</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>parts <span class="op">=</span> {<span class="st">"system prompt"</span>: estimate_tokens(agent.system),</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>         <span class="st">"tool list (17 tools)"</span>: estimate_tokens(json.dumps(box.schemas())),</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>         <span class="st">"question"</span>: estimate_tokens(result.question)}</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>parts</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<pre><code>{'system prompt': 63, 'tool list (17 tools)': 1622, 'question': 9}</code></pre>
+</div>
+</div>
+<p>The tool list is by far the biggest part. Each tool brings its name, its description and a JSON Schema for its parameters (<a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a>). We come back to this when we look for savings.</p>
+</section>
+<section id="from-tokens-to-dollars" class="level2" data-number="27.3">
+<h2 data-number="27.3" class="anchored" data-anchor-id="from-tokens-to-dollars"><span class="header-section-number">27.3</span> From tokens to dollars</h2>
+<p>Providers charge per million tokens, with a higher price for output than for input, because writing a token is more work than reading one (see the section on speed). The cost of one run is</p>
+<p><span class="math display">\[
+C = \frac{I \cdot p_{in} + O \cdot p_{out}}{1{,}000{,}000}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(C\)</span> is the cost of the run in dollars.</li>
+<li><span class="math inline">\(I\)</span> is the number of input tokens, summed over all model calls.</li>
+<li><span class="math inline">\(O\)</span> is the number of output tokens, summed over all model calls.</li>
+<li><span class="math inline">\(p_{in}\)</span> is the price of one million input tokens.</li>
+<li><span class="math inline">\(p_{out}\)</span> is the price of one million output tokens.</li>
+</ul>
+<div class="callout callout-style-default callout-warning callout-titled" title="These prices are made up">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+These prices are made up
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>EXAMPLE_PRICES</code> holds round numbers for practice. They are not the prices of any provider, and real prices change often. Before you plan a budget, look up your provider’s price page and put its numbers in a <code>Price</code> of your own.</p>
+</div>
+</div>
+<div id="0731960f" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dataclasses <span class="im">import</span> asdict</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.costs <span class="im">import</span> Price, EXAMPLE_PRICES, cost_of</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>pd.DataFrame([{<span class="st">"price"</span>: name, <span class="op">**</span>asdict(p)} <span class="cf">for</span> name, p <span class="kw">in</span> EXAMPLE_PRICES.items()])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">price</th>
+<th data-quarto-table-cell-role="th">input_per_m</th>
+<th data-quarto-table-cell-role="th">output_per_m</th>
+<th data-quarto-table-cell-role="th">cached_input_per_m</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>small-hosted (example)</td>
+<td>0.25</td>
+<td>1.25</td>
+<td>0.03</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>large-hosted (example)</td>
+<td>3.00</td>
+<td>15.00</td>
+<td>0.30</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>local (electricity only)</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The <code>erp_agents.costs</code> module has a <code>Price</code> class with these example rows. Here is the formula in Python, next to <code>cost_of()</code>, for the cash question.</p>
+<div id="efbeac99" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>large <span class="op">=</span> EXAMPLE_PRICES[<span class="st">"large-hosted (example)"</span>]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>small <span class="op">=</span> EXAMPLE_PRICES[<span class="st">"small-hosted (example)"</span>]</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>u <span class="op">=</span> result.usage</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>by_hand <span class="op">=</span> (u[<span class="st">"input_tokens"</span>] <span class="op">*</span> large.input_per_m <span class="op">+</span> u[<span class="st">"output_tokens"</span>] <span class="op">*</span> large.output_per_m) <span class="op">/</span> <span class="dv">1_000_000</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"by hand: </span><span class="sc">{</span>by_hand<span class="sc">:.6f}</span><span class="ss">   cost_of: </span><span class="sc">{</span>cost_of(u, large)<span class="sc">:.6f}</span><span class="ss">   small: </span><span class="sc">{</span>cost_of(u, small)<span class="sc">:.6f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>by hand: 0.011367   cost_of: 0.011367   small: 0.000947</code></pre>
+</div>
+</div>
+<p>About one cent with the large example price, and less than a tenth of a cent with the small one. That sounds like nothing, but an agent answers many questions.</p>
+<section id="a-month-at-pinecrest" class="level3" data-number="27.3.1">
+<h3 data-number="27.3.1" class="anchored" data-anchor-id="a-month-at-pinecrest"><span class="header-section-number">27.3.1</span> A month at Pinecrest</h3>
+<p>One question is not a fair sample, so we run the 20 questions of the question set of <a href="ch25-question-sets.html" class="quarto-xref"><span>Chapter 25</span></a> once. <code>measure(agent, questions, price)</code> runs each question and records the calls, the tokens, the seconds and the cost.</p>
+<div id="071480f8" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.costs <span class="im">import</span> measure</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.evals <span class="im">import</span> PINECREST_QUESTIONS</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>questions <span class="op">=</span> [c.question <span class="cf">for</span> c <span class="kw">in</span> PINECREST_QUESTIONS]</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>costs <span class="op">=</span> measure(agent, questions, price<span class="op">=</span>large)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>costs[[<span class="st">"question"</span>, <span class="st">"model_calls"</span>, <span class="st">"input_tokens"</span>, <span class="st">"output_tokens"</span>, <span class="st">"cost"</span>]].head(<span class="dv">6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">model_calls</th>
+<th data-quarto-table-cell-role="th">input_tokens</th>
+<th data-quarto-table-cell-role="th">output_tokens</th>
+<th data-quarto-table-cell-role="th">cost</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>What was the cash balance on 2026-01-31?</td>
+<td>2</td>
+<td>3510</td>
+<td>56</td>
+<td>0.011370</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>What is the balance of account 6620 on 2026-01...</td>
+<td>2</td>
+<td>3522</td>
+<td>57</td>
+<td>0.011421</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Show the trial balance on 2026-01-31.</td>
+<td>2</td>
+<td>4204</td>
+<td>149</td>
+<td>0.014847</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Show budget vs actual for 2026-01.</td>
+<td>2</td>
+<td>4128</td>
+<td>173</td>
+<td>0.014979</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Show the income statement from 2026-01-01 to 2...</td>
+<td>2</td>
+<td>3812</td>
+<td>61</td>
+<td>0.012351</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Which supplier invoices failed the match?</td>
+<td>2</td>
+<td>4180</td>
+<td>157</td>
+<td>0.014895</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Now the month. We need an assumption about use, so here is ours, stated plainly: <strong>5 people ask 25 questions each on every working day, and a month has 21 working days.</strong> Change these numbers to fit your company.</p>
+<div id="7c515e1f" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>avg <span class="op">=</span> costs[[<span class="st">"model_calls"</span>, <span class="st">"input_tokens"</span>, <span class="st">"output_tokens"</span>]].mean()</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>per_month <span class="op">=</span> <span class="dv">5</span> <span class="op">*</span> <span class="dv">25</span> <span class="op">*</span> <span class="dv">21</span>                      <span class="co"># people x questions per day x working days</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>avg_usage <span class="op">=</span> {<span class="st">"input_tokens"</span>: avg[<span class="st">"input_tokens"</span>], <span class="st">"output_tokens"</span>: avg[<span class="st">"output_tokens"</span>]}</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>month <span class="op">=</span> pd.DataFrame([{<span class="st">"price"</span>: name, <span class="st">"per_question"</span>: <span class="bu">round</span>(cost_of(avg_usage, p), <span class="dv">5</span>),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>                       <span class="st">"per_month"</span>: <span class="bu">round</span>(cost_of(avg_usage, p) <span class="op">*</span> per_month, <span class="dv">2</span>)}</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>                      <span class="cf">for</span> name, p <span class="kw">in</span> EXAMPLE_PRICES.items()])</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>per_month<span class="sc">:,}</span><span class="ss"> questions a month; average </span><span class="sc">{</span>avg[<span class="st">'input_tokens'</span>]<span class="sc">:,.0f}</span><span class="ss"> input "</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"and </span><span class="sc">{</span>avg[<span class="st">'output_tokens'</span>]<span class="sc">:,.0f}</span><span class="ss"> output tokens per question"</span>)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>month</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>2,625 questions a month; average 3,430 input and 99 output tokens per question</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">price</th>
+<th data-quarto-table-cell-role="th">per_question</th>
+<th data-quarto-table-cell-role="th">per_month</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>small-hosted (example)</td>
+<td>0.00098</td>
+<td>2.58</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>large-hosted (example)</td>
+<td>0.01178</td>
+<td>30.92</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>local (electricity only)</td>
+<td>0.00000</td>
+<td>0.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>With the made-up prices, a month of Pinecrest questions costs a few dollars with the small example and a few tens of dollars with the large one. Treat this as a method, not a forecast. Real numbers are higher: a real model writes longer answers than the stand-in, sometimes takes an extra call to fix a wrong argument, and people ask follow-up questions that carry the history (<a href="../part2/ch12-memory-context.html" class="quarto-xref"><span>Chapter 12</span></a>). Run <code>measure()</code> again with your own model, and read your provider’s usage report after the first week.</p>
+</section>
+<section id="what-about-a-local-model" class="level3" data-number="27.3.2">
+<h3 data-number="27.3.2" class="anchored" data-anchor-id="what-about-a-local-model"><span class="header-section-number">27.3.2</span> What about a local model?</h3>
+<p>A local model, such as qwen3 with Ollama (<a href="../part1/ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a>), has no fee per token, so its row shows zero. But it is not free. Someone buys a computer with a strong graphics card, pays for its electricity and looks after it. A fair comparison divides the hardware cost by the months you will use it and adds electricity and staff time. <a href="ch28-local-hosted.html" class="quarto-xref"><span>Chapter 28</span></a> compares local and hosted models on more than price.</p>
+</section>
+</section>
+<section id="fewer-tokens" class="level2" data-number="27.4">
+<h2 data-number="27.4" class="anchored" data-anchor-id="fewer-tokens"><span class="header-section-number">27.4</span> Fewer tokens</h2>
+<p>Cost grows with tokens, so the first lever is to send fewer of them. Three things fill the prompt: the tool list, the tool results and the history. Let us measure each one.</p>
+<section id="fewer-tools-in-the-list" class="level3" data-number="27.4.1">
+<h3 data-number="27.4.1" class="anchored" data-anchor-id="fewer-tools-in-the-list"><span class="header-section-number">27.4.1</span> Fewer tools in the list</h3>
+<p>We ask the same cash question with 1, 3, 5, 9, 13 and all 17 tools. The first tool is always <code>cash_balance</code>. We also estimate the part of the input that is the tool list: its size times the number of calls.</p>
+<div id="584d0e96" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>all_tools <span class="op">=</span> <span class="bu">list</span>(box.tools.values())</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">5</span>, <span class="dv">9</span>, <span class="dv">13</span>, <span class="dv">17</span>]:</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    small_box <span class="op">=</span> ToolBox(all_tools[:n])</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> Agent(model, small_box).run(<span class="st">"What is our cash balance on 2026-01-31?"</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    list_tokens <span class="op">=</span> estimate_tokens(json.dumps(small_box.schemas())) <span class="op">*</span> r.usage[<span class="st">"model_calls"</span>]</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"tools"</span>: n, <span class="st">"tool_used"</span>: r.tool_calls[<span class="dv">0</span>].tool, <span class="st">"input_tokens"</span>: r.usage[<span class="st">"input_tokens"</span>],</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"tool_list_tokens"</span>: list_tokens,</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"other_tokens"</span>: r.usage[<span class="st">"input_tokens"</span>] <span class="op">-</span> list_tokens})</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>by_tools <span class="op">=</span> pd.DataFrame(rows)</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>by_tools</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">tools</th>
+<th data-quarto-table-cell-role="th">tool_used</th>
+<th data-quarto-table-cell-role="th">input_tokens</th>
+<th data-quarto-table-cell-role="th">tool_list_tokens</th>
+<th data-quarto-table-cell-role="th">other_tokens</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>cash_balance</td>
+<td>440</td>
+<td>176</td>
+<td>264</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>3</td>
+<td>cash_balance</td>
+<td>837</td>
+<td>572</td>
+<td>265</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>5</td>
+<td>cash_balance</td>
+<td>1249</td>
+<td>984</td>
+<td>265</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>9</td>
+<td>cash_balance</td>
+<td>1979</td>
+<td>1714</td>
+<td>265</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>13</td>
+<td>cash_balance</td>
+<td>2652</td>
+<td>2388</td>
+<td>264</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>17</td>
+<td>cash_balance</td>
+<td>3509</td>
+<td>3244</td>
+<td>265</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The answer was the same every time, and so was the tool the agent used. Only the input grew. With one tool the question used 440 input tokens. With all 17 it used 3,509, eight times as many. Almost all of the growth is the tool list.</p>
+<div id="cell-fig-ch27-tokens" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.charts <span class="im">import</span> use_book_style, INDIGO, AMBER</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.6</span>))</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> by_tools[<span class="st">"tools"</span>].astype(<span class="bu">str</span>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>ax.bar(x, by_tools[<span class="st">"other_tokens"</span>], color<span class="op">=</span>AMBER, label<span class="op">=</span><span class="st">"system prompt, question, tool result"</span>)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>ax.bar(x, by_tools[<span class="st">"tool_list_tokens"</span>], bottom<span class="op">=</span>by_tools[<span class="st">"other_tokens"</span>], color<span class="op">=</span>INDIGO,</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>       label<span class="op">=</span><span class="st">"tool list (sent with each call)"</span>)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Number of tools in the list"</span>)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Input tokens (about 4 characters each)"</span>)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"More tools, more tokens for the same question"</span>)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>))</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch27-tokens" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch27-tokens-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch27-cost-speed-caching_files/figure-html/fig-ch27-tokens-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch27-tokens-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;27.1: Input tokens for one cash question by the number of tools in the list. The tool list goes out with every model call, so it soon becomes the largest part of the prompt.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The lesson: give each agent only the tools it needs. In a team of agents (<a href="../part4/ch20-agent-teams.html" class="quarto-xref"><span>Chapter 20</span></a>) each member carries five or so tools. A real model also picks better from a short list, so fewer tools often means better answers, not only cheaper ones. Keep descriptions short too: every word is paid for at every call.</p>
+</section>
+<section id="smaller-tool-results" class="level3" data-number="27.4.2">
+<h3 data-number="27.4.2" class="anchored" data-anchor-id="smaller-tool-results"><span class="header-section-number">27.4.2</span> Smaller tool results</h3>
+<p>A tool result goes into the conversation and is sent with every later call. A tool that returns a whole table costs more than a tool that returns one number. Compare the trial balance with the balance of one account.</p>
+<div id="e945ff14" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> q <span class="kw">in</span> [<span class="st">"Show the trial balance on 2026-01-31."</span>,</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>          <span class="st">"What is the balance of account 2000 on 2026-01-31?"</span>]:</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> agent.run(q)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    tool_text <span class="op">=</span> r.messages[<span class="op">-</span><span class="dv">2</span>][<span class="st">"content"</span>]        <span class="co"># the tool result message</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>q<span class="sc">:52}</span><span class="ss"> result </span><span class="sc">{</span>estimate_tokens(tool_text)<span class="sc">:5,}</span><span class="ss"> tokens | run </span><span class="sc">{</span>r<span class="sc">.</span>usage[<span class="st">'input_tokens'</span>]<span class="sc">:,}</span><span class="ss"> input"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Show the trial balance on 2026-01-31.                result   628 tokens | run 4,204 input
+What is the balance of account 2000 on 2026-01-31?   result    28 tokens | run 3,523 input</code></pre>
+</div>
+</div>
+<p>The trial balance result is several hundred tokens. The single balance is a few dozen. In a large ERP with thousands of accounts the gap is much bigger. Our <code>to_jsonable()</code> already cuts any table at 50 rows and says so in a <code>note</code> (<a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a>), which is a cost control as well as a safety net. Return only the columns that answer the question, and offer filter parameters such as a supplier id or a date range.</p>
+</section>
+<section id="shorter-history" class="level3" data-number="27.4.3">
+<h3 data-number="27.4.3" class="anchored" data-anchor-id="shorter-history"><span class="header-section-number">27.4.3</span> Shorter history</h3>
+<p><a href="../part2/ch12-memory-context.html" class="quarto-xref"><span>Chapter 12</span></a> showed that a conversation grows with every turn, because each new question carries all the earlier ones. Here we see it in tokens. We ask the same cash question four times in one conversation, with other questions in between, and watch the input grow.</p>
+<div id="cab4cb52" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>history <span class="op">=</span> []</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> q <span class="kw">in</span> [<span class="st">"What is our cash balance on 2026-01-31?"</span>,</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>          <span class="st">"Which supplier invoices failed the three-way match?"</span>,</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>          <span class="st">"Show the trial balance on 2026-01-31."</span>,</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">"What is our cash balance on 2026-01-31?"</span>]:</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> agent.run(q, history<span class="op">=</span>history)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(history)<span class="sc">:2}</span><span class="ss"> history messages | </span><span class="sc">{</span>r<span class="sc">.</span>usage[<span class="st">'input_tokens'</span>]<span class="sc">:6,}</span><span class="ss"> input tokens | </span><span class="sc">{</span>q<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>    history <span class="op">=</span> r.messages[<span class="dv">1</span>:]                     <span class="co"># everything except the system prompt</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> 0 history messages |  3,509 input tokens | What is our cash balance on 2026-01-31?
+ 4 history messages |  4,482 input tokens | Which supplier invoices failed the three-way match?
+ 8 history messages |  6,358 input tokens | Show the trial balance on 2026-01-31.
+12 history messages |  7,539 input tokens | What is our cash balance on 2026-01-31?</code></pre>
+</div>
+</div>
+<p>The last question is the same as the first. It costs more than twice as much, only because of the history it carries. The <code>Conversation</code> class of <a href="../part2/ch12-memory-context.html" class="quarto-xref"><span>Chapter 12</span></a> keeps the history under a token budget by dropping the oldest turns. Most finance questions stand alone, and a follow-up needs only the last turn or two.</p>
+</section>
+</section>
+<section id="speed" class="level2" data-number="27.5">
+<h2 data-number="27.5" class="anchored" data-anchor-id="speed"><span class="header-section-number">27.5</span> Speed</h2>
+<p>Grace’s second question was about waiting. The time a person waits for an answer is called <strong>latency</strong>. For an agent it has three parts.</p>
+<ul>
+<li>Reading the prompt. A model reads input tokens fast, many at once.</li>
+<li>Writing the reply. A model writes output tokens one at a time, and each one needs a full pass through the model. So output is much slower than input, per token.</li>
+<li>A fixed wait per call: the network, the provider’s queue.</li>
+</ul>
+<p>So a rough time for one run is</p>
+<p><span class="math display">\[
+t = \frac{I}{r_{in}} + \frac{O}{r_{out}} + n \cdot w
+\]</span></p>
+<ul>
+<li><span class="math inline">\(t\)</span> is the time for the run in seconds.</li>
+<li><span class="math inline">\(I\)</span> and <span class="math inline">\(O\)</span> are the input and output tokens, as before.</li>
+<li><span class="math inline">\(r_{in}\)</span> is the reading speed in input tokens per second.</li>
+<li><span class="math inline">\(r_{out}\)</span> is the writing speed in output tokens per second.</li>
+<li><span class="math inline">\(n\)</span> is the number of model calls.</li>
+<li><span class="math inline">\(w\)</span> is the fixed wait per call, in seconds.</li>
+</ul>
+<p><code>estimate_seconds()</code> uses this formula with default speeds of 2,000 input tokens per second, 40 output tokens per second and 0.3 seconds per call. These are example numbers only. Measure your own model and put your numbers in (<a href="ch28-local-hosted.html" class="quarto-xref"><span>Chapter 28</span></a>).</p>
+<div id="620b8ce4" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.costs <span class="im">import</span> estimate_seconds</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>u <span class="op">=</span> result.usage</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>reading, writing, waiting <span class="op">=</span> u[<span class="st">"input_tokens"</span>] <span class="op">/</span> <span class="dv">2000</span>, u[<span class="st">"output_tokens"</span>] <span class="op">/</span> <span class="dv">40</span>, u[<span class="st">"model_calls"</span>] <span class="op">*</span> <span class="fl">0.3</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"reading </span><span class="sc">{</span>reading<span class="sc">:.2f}</span><span class="ss"> s + writing </span><span class="sc">{</span>writing<span class="sc">:.2f}</span><span class="ss"> s + waiting </span><span class="sc">{</span>waiting<span class="sc">:.2f}</span><span class="ss"> s"</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f" = </span><span class="sc">{</span>reading <span class="op">+</span> writing <span class="op">+</span> waiting<span class="sc">:.2f}</span><span class="ss"> s; estimate_seconds: </span><span class="sc">{</span>estimate_seconds(u)<span class="sc">:.2f}</span><span class="ss"> s"</span>)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>costs[<span class="st">"est_seconds"</span>] <span class="op">=</span> [<span class="bu">round</span>(estimate_seconds(row), <span class="dv">2</span>) <span class="cf">for</span> row <span class="kw">in</span> costs.to_dict(<span class="st">"records"</span>)]</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>costs[[<span class="st">"question"</span>, <span class="st">"model_calls"</span>, <span class="st">"input_tokens"</span>, <span class="st">"output_tokens"</span>, <span class="st">"est_seconds"</span>]].head(<span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>reading 1.75 s + writing 1.40 s + waiting 0.60 s = 3.75 s; estimate_seconds: 3.75 s</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">model_calls</th>
+<th data-quarto-table-cell-role="th">input_tokens</th>
+<th data-quarto-table-cell-role="th">output_tokens</th>
+<th data-quarto-table-cell-role="th">est_seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>What was the cash balance on 2026-01-31?</td>
+<td>2</td>
+<td>3510</td>
+<td>56</td>
+<td>3.75</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>What is the balance of account 6620 on 2026-01...</td>
+<td>2</td>
+<td>3522</td>
+<td>57</td>
+<td>3.79</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Show the trial balance on 2026-01-31.</td>
+<td>2</td>
+<td>4204</td>
+<td>149</td>
+<td>6.43</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Show budget vs actual for 2026-01.</td>
+<td>2</td>
+<td>4128</td>
+<td>173</td>
+<td>6.99</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>With these example speeds, the cash question spends 1.75 seconds reading its 3,509 input tokens and 1.40 seconds writing its 56 output tokens. The output has more than sixty times fewer tokens and takes almost as long. A real model that writes a friendly paragraph will spend most of its time writing.</p>
+<p>What helps most? Every extra call adds the fixed wait, reads the whole prompt again and writes another reply. So <strong>fewer calls is the biggest win.</strong> Some ways to get there:</p>
+<ul>
+<li>Tools that answer the whole question in one call. A tool that takes a customer name and returns the balance saves the <code>find_customer</code> step.</li>
+<li>Several tool calls in one reply. Our stand-in does this for questions joined by “and”, and many real models can do it too.</li>
+<li>Short answers. “Short, plain sentences” in the system prompt saves output tokens, and output is the slow part.</li>
+</ul>
+<p>Estimates are for planning. <code>measure()</code> also records the real time on the clock for each run, with <code>time.perf_counter()</code>.</p>
+<div id="d9c83b5d" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>costs[<span class="st">"seconds"</span>].describe()[[<span class="st">"mean"</span>, <span class="st">"max"</span>]].<span class="bu">round</span>(<span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<pre><code>mean    0.0252
+max     0.1710
+Name: seconds, dtype: float64</code></pre>
+</div>
+</div>
+<p>The stand-in answers in well under a second, because it only matches words. A real model takes seconds per call, and a local model on a small computer can take much longer. Run <code>measure()</code> with your own model before you promise anyone a speed.</p>
+</section>
+<section id="caching" class="level2" data-number="27.6">
+<h2 data-number="27.6" class="anchored" data-anchor-id="caching"><span class="header-section-number">27.6</span> Caching</h2>
+<p>The cheapest model call is the one we do not make. A <strong>cache</strong> keeps a result so that the same request can be answered again without the work. A request found in the cache is a <strong>cache hit</strong>. Otherwise it is a <strong>cache miss</strong>: we do the work and save the result. The <code>costs</code> module has two caches, at two places in the loop.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Cache</th>
+<th>What it keeps</th>
+<th>The key</th>
+<th>Saves</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>CachedModel</code></td>
+<td>Model replies</td>
+<td>All messages and the tool names</td>
+<td>Model calls, tokens, time</td>
+</tr>
+<tr class="even">
+<td><code>CachedToolBox</code></td>
+<td>Results of read-only tools</td>
+<td>Tool name and arguments</td>
+<td>Database work, time</td>
+</tr>
+</tbody>
+</table>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    Q[Question] --&gt; L[Agent loop]
+    L --&gt; CM[CachedModel]
+    CM -- miss --&gt; M[Model]
+    CM -- hit --&gt; L
+    L --&gt; CT[CachedToolBox]
+    CT -- miss --&gt; E[ERP tools]
+    CT -- hit --&gt; L
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<section id="a-cache-for-model-replies" class="level3" data-number="27.6.1">
+<h3 data-number="27.6.1" class="anchored" data-anchor-id="a-cache-for-model-replies"><span class="header-section-number">27.6.1</span> A cache for model replies</h3>
+<p><code>CachedModel(inner)</code> wraps any model. It builds a key from the request with the same <code>fingerprint()</code> that the cassettes of <a href="../part1/ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a> use. If the key is in the cache, it returns the saved reply and reports zero tokens. Otherwise it asks the inner model and saves the reply.</p>
+<div id="d8039cf4" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.costs <span class="im">import</span> CachedModel</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>cached <span class="op">=</span> CachedModel(model)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>cached_agent <span class="op">=</span> Agent(cached, box)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> q <span class="kw">in</span> [<span class="st">"What is our cash balance on 2026-01-31?"</span>,</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>          <span class="st">"What is our cash balance on 2026-01-31?"</span>,</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>          <span class="st">"What was the cash balance on 2026-01-31?"</span>]:</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> cached_agent.run(q)</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>r<span class="sc">.</span>usage[<span class="st">'input_tokens'</span>]<span class="sc">:5}</span><span class="ss"> input tokens | </span><span class="sc">{</span>q<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>cached.stats()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> 3509 input tokens | What is our cash balance on 2026-01-31?
+    0 input tokens | What is our cash balance on 2026-01-31?
+ 3510 input tokens | What was the cash balance on 2026-01-31?</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<pre><code>{'hits': 2, 'misses': 4, 'hit_rate': 0.333, 'items': 4}</code></pre>
+</div>
+</div>
+<p>The first run missed twice, once per call, and filled the cache. The second run asked exactly the same question: two hits, zero tokens, no wait. The agent still counts two model calls, but nothing reached the model.</p>
+<p>The third question means the same as the first, but the words differ, so the cache missed. This cache only helps with exact repeats: a dashboard that asks the same questions every morning, or a test suite that runs again after a small change. A <strong>semantic cache</strong> matches questions by meaning instead. It saves more calls, but it can answer a question with the reply to a different one, so it needs careful testing.</p>
+</section>
+<section id="when-a-cached-answer-is-wrong" class="level3" data-number="27.6.2">
+<h3 data-number="27.6.2" class="anchored" data-anchor-id="when-a-cached-answer-is-wrong"><span class="header-section-number">27.6.2</span> When a cached answer is wrong</h3>
+<p>A cache answers with what was true when it saved the result. If the data changes, the cached result is <strong>stale</strong>: old and no longer true. In finance a stale balance is a wrong balance.</p>
+<p>Let us make the data change. Utilities, account 6200, has no January cost yet, because the electricity bill had not been entered (<a href="../part3/ch18-month-end-close.html" class="quarto-xref"><span>Chapter 18</span></a>). We wrap the tools in a <code>CachedToolBox</code> and ask for the balance. We use a fake clock, a list with one number, so we can move time by hand.</p>
+<div id="7d3bbc4c" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.costs <span class="im">import</span> CachedToolBox</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>now <span class="op">=</span> [<span class="fl">0.0</span>]                                    <span class="co"># seconds on our fake clock</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>tool_cache <span class="op">=</span> CachedToolBox(box.tools.values(), ttl_seconds<span class="op">=</span><span class="dv">300</span>, clock<span class="op">=</span><span class="kw">lambda</span>: now[<span class="dv">0</span>])</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>tool_cached_agent <span class="op">=</span> Agent(model, tool_cache)</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>model_cached_agent <span class="op">=</span> Agent(CachedModel(model), box)</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> balance_in(answer):                        <span class="co"># pick "balance $..." out of the answer text</span></span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> re.search(<span class="vs">r"balance \$[\d,.]+"</span>, answer).group()</span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>q <span class="op">=</span> <span class="st">"What is the balance of account 6200 on 2026-01-31?"</span></span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"tool cache: "</span>, balance_in(tool_cached_agent.ask(q)))</span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"model cache:"</span>, balance_in(model_cached_agent.ask(q)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>tool cache:  balance $0.00
+model cache: balance $0.00</code></pre>
+</div>
+</div>
+<p>Both agents say $0.00, which is true right now. Now Dana posts the January electricity accrual through the approval queue of <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a>. An <strong>accrual</strong> records a cost that belongs to this month but has no bill yet. The close assistant proposes it, Dana approves, and our handler posts the journal entry. The agent never posts anything itself.</p>
+<div id="c17b838d" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> datetime</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> ActionLog</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.actions <span class="im">import</span> pinecrest_queue</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>clock <span class="op">=</span> <span class="kw">lambda</span>: datetime(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">9</span>, <span class="dv">0</span>)</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>queue, outbox <span class="op">=</span> pinecrest_queue(erp, ActionLog(clock<span class="op">=</span>clock), clock<span class="op">=</span>clock)</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> queue.propose(<span class="st">"close-assistant"</span>, <span class="st">"accrual"</span>, <span class="st">"Accrue January electricity, Commerce City"</span>,</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>                  {<span class="st">"date"</span>: <span class="st">"2026-01-31"</span>, <span class="st">"description"</span>: <span class="st">"Accrue January electricity"</span>,</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>                   <span class="st">"reference"</span>: <span class="st">"INB-0003"</span>, <span class="st">"source"</span>: <span class="st">"AG"</span>,</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>                   <span class="st">"lines"</span>: [{<span class="st">"account"</span>: <span class="st">"6200"</span>, <span class="st">"debit"</span>: <span class="fl">2318.45</span>, <span class="st">"credit"</span>: <span class="dv">0</span>, <span class="st">"department"</span>: <span class="st">"D300"</span>},</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>                             {<span class="st">"account"</span>: <span class="st">"2110"</span>, <span class="st">"debit"</span>: <span class="dv">0</span>, <span class="st">"credit"</span>: <span class="fl">2318.45</span>}]},</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>                  amount<span class="op">=</span><span class="fl">2318.45</span>)</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> queue.approve(p.proposal_id, <span class="st">"Dana Brooks"</span>)</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(p.proposal_id, p.status, p.result)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>PRP-0001 done {'entry_id': 7960}</code></pre>
+</div>
+</div>
+<p>The entry is in the ledger. One minute later, both agents get the same question again.</p>
+<div id="a5fbf566" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>now[<span class="dv">0</span>] <span class="op">=</span> <span class="dv">60</span>                                    <span class="co"># one minute later, well inside the 300 s</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"tool cache: "</span>, balance_in(tool_cached_agent.ask(q)))</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"model cache:"</span>, balance_in(model_cached_agent.ask(q)))</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"tool cache hits:"</span>, tool_cache.hits, <span class="st">"misses:"</span>, tool_cache.misses)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>tool cache:  balance $0.00
+model cache: balance $2,318.45
+tool cache hits: 1 misses: 1</code></pre>
+</div>
+</div>
+<p>The tool cache gave a stale answer: $0.00, although the ledger now shows $2,318.45. It found the same tool and arguments in its store and never asked the ledger.</p>
+<p>The model cache gave the right answer. Its key includes every message, and the tool result is one of them. The first call was a hit, so the agent called the real tool. The tool returned the new balance, so the second request was new and the model wrote a new answer. A model cache over fresh tools is safe from data changes. Put a tool cache under it, and both caches agree on the wrong answer.</p>
+<p>The fix is simple to write down and easy to forget: <strong>empty the cache when the data changes.</strong> <code>CachedToolBox.clear()</code> does that.</p>
+<div id="9f8dbfbb" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>tool_cache.clear()                             <span class="co"># after any posting</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"tool cache: "</span>, balance_in(tool_cached_agent.ask(q)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>tool cache:  balance $2,318.45</code></pre>
+</div>
+</div>
+<p>In a real system you call <code>clear()</code> right after a handler in the approval queue succeeds. But people also post in the ERP screens, outside our queue, so we need a second guard: a time limit.</p>
+</section>
+<section id="a-time-limit-on-every-result" class="level3" data-number="27.6.3">
+<h3 data-number="27.6.3" class="anchored" data-anchor-id="a-time-limit-on-every-result"><span class="header-section-number">27.6.3</span> A time limit on every result</h3>
+<p><code>ttl_seconds</code> sets the <strong>time to live</strong>: how long a saved result counts as fresh. With our fake clock we can show it without waiting five minutes.</p>
+<div id="9f161d59" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"before:"</span>, tool_cache.hits, <span class="st">"hits,"</span>, tool_cache.misses, <span class="st">"misses"</span>)</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>now[<span class="dv">0</span>] <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>tool_cached_agent.ask(q)                       <span class="co"># 40 s after it was saved: a hit</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>now[<span class="dv">0</span>] <span class="op">=</span> <span class="dv">361</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>tool_cached_agent.ask(q)                       <span class="co"># 301 s after it was saved: expired, a miss</span></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"after: "</span>, tool_cache.hits, <span class="st">"hits,"</span>, tool_cache.misses, <span class="st">"misses"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>before: 1 hits, 2 misses
+after:  2 hits, 3 misses</code></pre>
+</div>
+</div>
+<p>The first ask came inside the five minutes and was a hit. The second came after them and was a miss, so the tool read the ledger again. The right time to live depends on how fast the data changes.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Data</th>
+<th>Changes</th>
+<th>A reasonable time to live</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Chart of accounts, supplier names</td>
+<td>Rarely</td>
+<td>Hours</td>
+</tr>
+<tr class="even">
+<td>A closed period’s balances</td>
+<td>Never, once closed</td>
+<td>Long, until the period opens again</td>
+</tr>
+<tr class="odd">
+<td>Today’s cash, open invoices</td>
+<td>Many times a day</td>
+<td>A few minutes, and clear after postings</td>
+</tr>
+<tr class="even">
+<td>Stock on hand during order picking</td>
+<td>Every minute</td>
+<td>Do not cache</td>
+</tr>
+</tbody>
+</table>
+<p><code>CachedToolBox</code> never caches a tool marked <code>writes=True</code>, because a proposal must always reach the queue. It does not cache errors either.</p>
+</section>
+<section id="prompt-caching-at-the-provider" class="level3" data-number="27.6.4">
+<h3 data-number="27.6.4" class="anchored" data-anchor-id="prompt-caching-at-the-provider"><span class="header-section-number">27.6.4</span> Prompt caching at the provider</h3>
+<p>Some hosted providers offer a cache on their side, often called <strong>prompt caching</strong>. We describe it in words only, because no real provider is called while this book is built.</p>
+<p>The start of our prompt is the same in every call: the system prompt and the tool list. A provider can keep its work on that start for a short time. When the next request begins with exactly the same text, those tokens are charged less, and the reply may come sooner. The model still writes a fresh answer, so nothing is stale. To get the benefit, put the stable parts first and the history and question last, keep the tools in the same order, and do not put today’s date at the top of the system prompt. One changed character at the start changes the whole prefix.</p>
+<p>The rules differ between providers: the smallest prefix that counts, how long the cache lives, and whether writing to it costs extra. Read your provider’s documentation. In our code, the place to model it is the <code>cached_input_per_m</code> field of <code>Price</code> and the <code>cached_input_tokens</code> argument of <code>cost_of()</code>. Here is a what-if with the made-up large price: the system prompt and the tool list are read from the provider’s cache in both calls of the cash question.</p>
+<div id="0a20bf93" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>prefix <span class="op">=</span> parts[<span class="st">"system prompt"</span>] <span class="op">+</span> parts[<span class="st">"tool list (17 tools)"</span>]</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>cached_tokens <span class="op">=</span> prefix <span class="op">*</span> result.usage[<span class="st">"model_calls"</span>]</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"no prompt cache:   </span><span class="sc">{</span>cost_of(result.usage, large)<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"with prompt cache: </span><span class="sc">{</span>cost_of(result.usage, large, cached_input_tokens<span class="op">=</span>cached_tokens)<span class="sc">:.6f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>no prompt cache:   0.011367
+with prompt cache: 0.002268</code></pre>
+</div>
+</div>
+<p>With these made-up prices the run costs about a fifth as much. Your real saving depends on your provider’s prices and on how often the cache is still warm when the next question comes.</p>
+</section>
+</section>
+<section id="a-budget" class="level2" data-number="27.7">
+<h2 data-number="27.7" class="anchored" data-anchor-id="a-budget"><span class="header-section-number">27.7</span> A budget</h2>
+<p>Estimates are good, but a bug or a busy month can still surprise you. A script that asks a thousand questions overnight can spend a month of money in an hour. So we add a hard limit.</p>
+<p><code>Budget(monthly_limit)</code> keeps the money spent this month. Its <code>charge(amount)</code> adds the amount and returns <code>True</code>, or returns <code>False</code> and adds nothing if the limit would be passed. We call it before each run with an estimated cost, the most expensive question we measured, so the money is reserved before we spend it. When the large model’s money runs out, we switch to the cheaper one, and then we stop. In this book both “models” are the stand-in; only the price we count changes. <a href="ch28-local-hosted.html" class="quarto-xref"><span>Chapter 28</span></a> sends questions to a real smaller model with a router.</p>
+<div id="f2a2b9be" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.costs <span class="im">import</span> Budget</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>estimate <span class="op">=</span> {<span class="st">"large"</span>: <span class="bu">float</span>(costs[<span class="st">"cost"</span>].<span class="bu">max</span>()),</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>            <span class="st">"small"</span>: <span class="bu">float</span>(measure(agent, questions, price<span class="op">=</span>small)[<span class="st">"cost"</span>].<span class="bu">max</span>())}</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>tiers <span class="op">=</span> {<span class="st">"large"</span>: (agent, large), <span class="st">"small"</span>: (agent, small)}   <span class="co"># both run the stand-in here</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>budget <span class="op">=</span> Budget(monthly_limit<span class="op">=</span><span class="fl">0.05</span>)            <span class="co"># a tiny limit, so it runs out in the demo</span></span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ask_within_budget(question):</span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> tier, (tier_agent, price) <span class="kw">in</span> tiers.items():</span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> budget.charge(estimate[tier]):      <span class="co"># reserve the estimate first</span></span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a>            r <span class="op">=</span> tier_agent.run(question)</span>
+<span id="cb40-12"><a href="#cb40-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> {<span class="st">"tier"</span>: tier, <span class="st">"actual_cost"</span>: <span class="bu">round</span>(cost_of(r.usage, price), <span class="dv">5</span>)}</span>
+<span id="cb40-13"><a href="#cb40-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"tier"</span>: <span class="st">"stopped"</span>, <span class="st">"actual_cost"</span>: <span class="fl">0.0</span>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Now six questions in a row.</p>
+<div id="1705e604" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb41"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>day <span class="op">=</span> [ask_within_budget(q) <span class="cf">for</span> q <span class="kw">in</span> questions[:<span class="dv">6</span>]]</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"spent (reserved) </span><span class="sc">{</span>budget<span class="sc">.</span>spent<span class="sc">:.4f}</span><span class="ss"> of </span><span class="sc">{</span>budget<span class="sc">.</span>monthly_limit<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(day).assign(question<span class="op">=</span>questions[:<span class="dv">6</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>spent (reserved) 0.0491 of 0.05</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="23">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">tier</th>
+<th data-quarto-table-cell-role="th">actual_cost</th>
+<th data-quarto-table-cell-role="th">question</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>large</td>
+<td>0.01137</td>
+<td>What was the cash balance on 2026-01-31?</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>large</td>
+<td>0.01142</td>
+<td>What is the balance of account 6620 on 2026-01...</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>large</td>
+<td>0.01502</td>
+<td>Show the trial balance on 2026-01-31.</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>small</td>
+<td>0.00125</td>
+<td>Show budget vs actual for 2026-01.</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>stopped</td>
+<td>0.00000</td>
+<td>Show the income statement from 2026-01-01 to 2...</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>stopped</td>
+<td>0.00000</td>
+<td>Which supplier invoices failed the match?</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The first three questions used the large tier. When the next reservation would have passed the limit, the function moved to the small tier, and then it stopped. A stopped agent should tell the person, for example “The agent budget for this month is used up. Please contact Dana Brooks.” It must never quietly keep spending.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Set limits at the provider too.</strong> Our <code>Budget</code> lives in one program. A spending limit on the provider account covers every program that uses the key.</li>
+<li><strong>Log tokens with every run.</strong> <code>AgentResult.usage</code> has them, and <a href="ch29-monitoring.html" class="quarto-xref"><span>Chapter 29</span></a> can chart them per day.</li>
+<li><strong>Reconcile.</strong> Compare the reserved amounts with the provider’s bill each month, as you would reconcile a bank account.</li>
+</ul>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Trusting the stand-in’s numbers.</strong> Its tokens are estimates and its speed is not a model’s speed. Measure your real model.</li>
+<li><strong>Caching without clearing.</strong> A tool cache that is not cleared after a posting gives stale balances. Clear it, and keep the time to live short for data that changes.</li>
+<li><strong>Giving every agent every tool.</strong> The tool list is paid for at every call. Give each agent the tools it needs.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="27.8">
+<h2 data-number="27.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">27.8</span> Summary</h2>
+<ul>
+<li>Every model call reads the whole conversation again: system prompt, tool list, history and tool results. An agent makes two or three calls for a typical question.</li>
+<li><code>cost_of()</code> turns tokens into dollars with a <code>Price</code>. <code>EXAMPLE_PRICES</code> are made up. Use your provider’s price page.</li>
+<li>We estimated a month for Pinecrest from a stated assumption of use. A local model has no fee per token, but costs hardware, electricity and care.</li>
+<li>The tool list was the largest part of the prompt. Fewer tools, smaller tool results and a short history all cut tokens.</li>
+<li>Output tokens are slow because a model writes them one at a time. Fewer model calls is the biggest win for speed.</li>
+<li><code>CachedModel</code> answers exact repeats with zero tokens. <code>CachedToolBox</code> keeps read-only results for a time to live, and gives stale answers after a posting unless we call <code>clear()</code>.</li>
+<li>Provider prompt caching makes a stable prompt start cheaper; <code>cached_input_per_m</code> models it.</li>
+<li><code>Budget</code> reserves money before each run, so we can switch to a cheaper model or stop.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="27.9">
+<h2 data-number="27.9" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">27.9</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>Your own month.</strong> Change the assumption to 12 people asking 40 questions a day, and compute the month for both hosted examples. Then put the prices from your own provider’s price page into a <code>Price</code> and compute it again.</li>
+<li><strong>A smaller tool list.</strong> Build an agent with only the five buying tools of <a href="../part4/ch20-agent-teams.html" class="quarto-xref"><span>Chapter 20</span></a> (<code>find_supplier</code>, <code>payables_open</code>, <code>supplier_invoices</code>, <code>match_exceptions</code>, <code>open_purchase_orders</code>). Ask “Which supplier invoices failed the match?” and compare its input tokens with the 17-tool agent.</li>
+<li><strong>Clear after approval.</strong> Write a function <code>approve_and_clear(queue, proposal_id, person, tool_cache)</code> that approves a proposal and calls <code>tool_cache.clear()</code> only when the status is <code>done</code>. Test it with a second accrual.</li>
+<li><strong>Both caches together.</strong> Put a <code>CachedModel</code> over a <code>CachedToolBox</code>, ask the account 6200 question, post the accrual, and ask again without clearing. How many model calls reached the stand-in the second time, and what did the answer say?</li>
+<li><strong>Speed what-if.</strong> Take the average usage of our 20 questions and use <code>estimate_seconds()</code> to compare three changes: twice the output speed, one model call fewer (remember that a call also reads the whole prompt again), and 1,000 fewer input tokens. Which saves the most time?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="27.10">
+<h2 data-number="27.10" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">27.10</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Input and output tokens</td>
+<td>What the model reads in one call (prompt, tools, history, results) and what it writes back</td>
+</tr>
+<tr class="even">
+<td>Price per million tokens</td>
+<td>How providers charge, with separate prices for input and output</td>
+</tr>
+<tr class="odd">
+<td>Latency</td>
+<td>The time a person waits for an answer</td>
+</tr>
+<tr class="even">
+<td>Cache</td>
+<td>A store of results, so the same request can be answered again without the work</td>
+</tr>
+<tr class="odd">
+<td>Cache hit, cache miss</td>
+<td>The request was found in the cache; or it was not, and the work was done</td>
+</tr>
+<tr class="even">
+<td>Stale</td>
+<td>A cached result that is no longer true because the data changed</td>
+</tr>
+<tr class="odd">
+<td>Time to live</td>
+<td>How long a cached result counts as fresh</td>
+</tr>
+<tr class="even">
+<td>Prompt caching</td>
+<td>A provider feature that charges less for a repeated, stable start of the prompt</td>
+</tr>
+<tr class="odd">
+<td>Budget</td>
+<td>A spending limit that stops or redirects agent use when the month’s money is used</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="what-is-next" class="level2" data-number="27.11">
+<h2 data-number="27.11" class="anchored" data-anchor-id="what-is-next"><span class="header-section-number">27.11</span> What is next</h2>
+<p>We now know what one question costs and how long it takes, and we have three levers: fewer tokens, fewer calls and caches. One lever is still untouched: a cheaper model for easy questions. In <a href="ch28-local-hosted.html" class="quarto-xref"><span>Chapter 28</span></a> we compare local and hosted models on privacy, speed, quality and price. We build a router that sends each request to a model chosen by rules, for example “questions with bank details stay local”, and a fallback for the day a hosted model cannot be reached.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part5/ch26-testing-sql-search.html" class="pagination-link" aria-label="Testing text-to-SQL and search">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch28-local-hosted.html" class="pagination-link" aria-label="Local models and hosted models">
+        <span class="nav-page-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

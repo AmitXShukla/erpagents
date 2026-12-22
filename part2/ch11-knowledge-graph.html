@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>11&nbsp; A knowledge graph of suppliers, items, orders and accounts – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part2/ch12-memory-context.html" rel="next">
+<link href="../part2/ch10-searching-documents.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch07-read-only-access.html">Part 2: Reading the ERP safely</a></li><li class="breadcrumb-item"><a href="../part2/ch11-knowledge-graph.html"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#two-questions-about-links" id="toc-two-questions-about-links" class="nav-link active" data-scroll-target="#two-questions-about-links"><span class="header-section-number">11.1</span> Two questions about links</a></li>
+  <li><a href="#what-a-knowledge-graph-is" id="toc-what-a-knowledge-graph-is" class="nav-link" data-scroll-target="#what-a-knowledge-graph-is"><span class="header-section-number">11.2</span> What a knowledge graph is</a></li>
+  <li><a href="#building-pinecrests-graph" id="toc-building-pinecrests-graph" class="nav-link" data-scroll-target="#building-pinecrests-graph"><span class="header-section-number">11.3</span> Building Pinecrest’s graph</a></li>
+  <li><a href="#a-picture-of-northforks-corner" id="toc-a-picture-of-northforks-corner" class="nav-link" data-scroll-target="#a-picture-of-northforks-corner"><span class="header-section-number">11.4</span> A picture of Northfork’s corner</a></li>
+  <li><a href="#walking-the-graph" id="toc-walking-the-graph" class="nav-link" data-scroll-target="#walking-the-graph"><span class="header-section-number">11.5</span> Walking the graph</a>
+  <ul class="collapse">
+  <li><a href="#one-step-neighbors" id="toc-one-step-neighbors" class="nav-link" data-scroll-target="#one-step-neighbors"><span class="header-section-number">11.5.1</span> One step: neighbors</a></li>
+  <li><a href="#many-steps-paths" id="toc-many-steps-paths" class="nav-link" data-scroll-target="#many-steps-paths"><span class="header-section-number">11.5.2</span> Many steps: paths</a></li>
+  <li><a href="#who-waits-for-a-supplier" id="toc-who-waits-for-a-supplier" class="nav-link" data-scroll-target="#who-waits-for-a-supplier"><span class="header-section-number">11.5.3</span> Who waits for a supplier?</a></li>
+  <li><a href="#one-order-two-reasons" id="toc-one-order-two-reasons" class="nav-link" data-scroll-target="#one-order-two-reasons"><span class="header-section-number">11.5.4</span> One order, two reasons</a></li>
+  </ul></li>
+  <li><a href="#a-simple-risk-measure" id="toc-a-simple-risk-measure" class="nav-link" data-scroll-target="#a-simple-risk-measure"><span class="header-section-number">11.6</span> A simple risk measure</a></li>
+  <li><a href="#an-agent-with-graph-tools" id="toc-an-agent-with-graph-tools" class="nav-link" data-scroll-target="#an-agent-with-graph-tools"><span class="header-section-number">11.7</span> An agent with graph tools</a></li>
+  <li><a href="#the-same-graph-in-neo4j" id="toc-the-same-graph-in-neo4j" class="nav-link" data-scroll-target="#the-same-graph-in-neo4j"><span class="header-section-number">11.8</span> The same graph in Neo4j</a></li>
+  <li><a href="#when-a-graph-helps-and-when-sql-is-enough" id="toc-when-a-graph-helps-and-when-sql-is-enough" class="nav-link" data-scroll-target="#when-a-graph-helps-and-when-sql-is-enough"><span class="header-section-number">11.9</span> When a graph helps, and when SQL is enough</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">11.10</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">11.11</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">11.12</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch07-read-only-access.html">Part 2: Reading the ERP safely</a></li><li class="breadcrumb-item"><a href="../part2/ch11-knowledge-graph.html"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch11" class="quarto-section-identifier"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Why some ERP questions are about connections, not about amounts.</li>
+<li>What a knowledge graph is: nodes with a kind, edges with a relation.</li>
+<li>How to build Pinecrest’s graph with networkx and walk it: neighbors, paths and “who waits for this supplier”.</li>
+<li>How to give an agent three graph tools, and what a real model adds.</li>
+<li>How the same graph and the same questions look in Neo4j’s Cypher language.</li>
+</ul>
+<section id="two-questions-about-links" class="level2" data-number="11.1">
+<h2 data-number="11.1" class="anchored" data-anchor-id="two-questions-about-links"><span class="header-section-number">11.1</span> Two questions about links</h2>
+<p>It is Monday, 2 February 2026, at Pinecrest Outfitters. Sam Whitfield, the buyer, has just read an email from Northfork Down Works. Their next shipment may be late. Sam asks the finance assistant:</p>
+<blockquote class="blockquote">
+<p>If Northfork Down Works is late, which customers feel it?</p>
+</blockquote>
+<p>A few minutes later Dana Brooks, the controller, is looking at the Outbound Shipping account. It is far over budget. Dana knows that Westline Parcel was paid twice in January, and asks:</p>
+<blockquote class="blockquote">
+<p>How did the second Westline payment get from the bank to the carrier expense?</p>
+</blockquote>
+<p>Neither question asks “how much”. Both ask <strong>how things are connected</strong>. Sam’s answer is a chain: supplier to products, products to customer orders, orders to customers. Dana’s answer is another chain: bank account to payment, payment to voucher, voucher to expense account.</p>
+<p>In SQL each link in a chain is one more join. Sam’s question needs the supplier, product, order line, order and customer tables, joined one after another, and Dana’s needs about as many. That is possible, and <a href="ch08-text-to-sql.html" class="quarto-xref"><span>Chapter 8</span></a> showed that a model can write such SQL. But the joins are easy to get wrong, and the question “what is connected to this voucher?” has no fixed number of joins at all. In a graph, each of these questions is a short walk.</p>
+<p>This chapter does not use the SQL database from <a href="ch07-read-only-access.html" class="quarto-xref"><span>Chapter 7</span></a>. We build the graph straight from the ERP objects in memory.</p>
+</section>
+<section id="what-a-knowledge-graph-is" class="level2" data-number="11.2">
+<h2 data-number="11.2" class="anchored" data-anchor-id="what-a-knowledge-graph-is"><span class="header-section-number">11.2</span> What a knowledge graph is</h2>
+<p>A <strong>knowledge graph</strong> is a way to store facts as things and the links between them. It has two parts.</p>
+<ul>
+<li>A <strong>node</strong> is a thing: a supplier, a product, a purchase order, a voucher, a payment, an account, a customer or a customer order. Each node has a <strong>kind</strong> and a few facts (properties), such as a name or a date.</li>
+<li>An <strong>edge</strong> is a link between two nodes. Each edge has a <strong>relation</strong>, a word in capitals that says what the link means, such as <code>SUPPLIES</code> or <code>PAYS</code>. An edge also has a direction: it reads like a short sentence from one node to the other.</li>
+</ul>
+<p>“Northfork Down Works SUPPLIES the Merino beanie” is one edge. “Payment RUN-0130-002 PAYS voucher VCH-260104” is another. Here is the whole schema of Pinecrest’s graph: every kind of node and every relation.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+  SUP[Supplier] --&gt;|SUPPLIES| PRD[Product]
+  PO[Purchase order] --&gt;|ORDERED_FROM| SUP
+  PO --&gt;|ORDERS| PRD
+  RCV[Receipt] --&gt;|RECEIVES| PO
+  VCH[Voucher] --&gt;|BILLS| PO
+  VCH --&gt;|BILLED_BY| SUP
+  PAY[Payment] --&gt;|PAYS| VCH
+  VCH --&gt;|POSTS_TO| ACC[Account]
+  PAY --&gt;|POSTS_TO| ACC
+  CUS[Customer] --&gt;|PLACED| ORD[Customer order]
+  ORD --&gt;|CONTAINS| PRD
+  ORD --&gt;|WAITS_FOR| PRD
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Two relations need a word. <code>CONTAINS</code> links an order to a product on one of its lines. <code>WAITS_FOR</code> links an order to a product on a line that has no stock reserved yet, a <strong>backordered</strong> line. A voucher (book 2’s word for a supplier invoice entered in the ERP) <code>POSTS_TO</code> each account on its journal entry, and so does a payment.</p>
+<p>One rule stays the same as in the rest of Part 2. The ERP database is the <strong>system of record</strong>: the one place where the true data lives. The graph is a read-only copy that we build from it. Nobody edits the graph. If the data changes, we build the graph again. In a large ERP the copy is often rebuilt every night, or kept up to date from a stream of changes.</p>
+</section>
+<section id="building-pinecrests-graph" class="level2" data-number="11.3">
+<h2 data-number="11.3" class="anchored" data-anchor-id="building-pinecrests-graph"><span class="header-section-number">11.3</span> Building Pinecrest’s graph</h2>
+<p>We start with the company, as in every chapter.</p>
+<div id="236310bd" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> networkx <span class="im">as</span> nx</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> Agent, get_model</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.charts <span class="im">import</span> use_book_style, INDIGO, AMBER, TEAL, BRICK, MOSS, SKY, GREY</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.graph <span class="im">import</span> build_graph, neighbors, graph_tools, to_cypher</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(erp.as_of, <span class="st">"| suppliers:"</span>, <span class="bu">len</span>(erp.p2p.suppliers), <span class="st">"| products:"</span>, <span class="bu">len</span>(erp.o2c.products))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>2026-01-31 | suppliers: 8 | products: 42</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its customers, suppliers and staff are not real. <code>build_pinecrest()</code> creates one month of business, January 2026, with the code of books 1 to 3: web and wholesale orders, purchase orders, receipts, supplier vouchers, payments and the journal entries behind them. It gives the same data every time. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<p><code>build_graph()</code> from <code>erp_agents.graph</code> reads the three modules and returns a <strong>networkx</strong> graph. networkx is a Python package for graphs. It keeps the whole graph in memory, which is fine for thousands of nodes.</p>
+<div id="727ff533" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>g <span class="op">=</span> build_graph(erp)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">type</span>(g).<span class="va">__name__</span>, <span class="st">"with"</span>, g.number_of_nodes(), <span class="st">"nodes and"</span>, g.number_of_edges(), <span class="st">"edges"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>MultiDiGraph with 150 nodes and 317 edges</code></pre>
+</div>
+</div>
+<p>The graph is a <code>MultiDiGraph</code>. “Di” means the edges have a direction. “Multi” means two nodes may have more than one edge between them. We need that, because a purchase order has two lines for the same product, one for Denver (DEN) and one for Reno (RNO), and each line is its own <code>ORDERS</code> edge.</p>
+<p>Every node id is the kind and the ERP key joined by a colon, such as <code>supplier:SUP-0002</code> or <code>voucher:VCH-260002</code>. Here are the nodes by kind and the edges by relation.</p>
+<div id="586ad8d5" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>kinds <span class="op">=</span> pd.Series([d[<span class="st">"kind"</span>] <span class="cf">for</span> _, d <span class="kw">in</span> g.nodes(data<span class="op">=</span><span class="va">True</span>)]).value_counts()</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>relations <span class="op">=</span> pd.Series([d[<span class="st">"relation"</span>] <span class="cf">for</span> _, _, d <span class="kw">in</span> g.edges(data<span class="op">=</span><span class="va">True</span>)]).value_counts()</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(kinds.rename_axis(<span class="st">"kind"</span>).reset_index(name<span class="op">=</span><span class="st">"nodes"</span>).to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>()</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(relations.rename_axis(<span class="st">"relation"</span>).reset_index(name<span class="op">=</span><span class="st">"edges"</span>).to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    kind  nodes
+ account     46
+ product     42
+   order     19
+customer     12
+ voucher      9
+supplier      8
+      po      5
+ receipt      5
+ payment      4
+
+    relation  edges
+    CONTAINS    105
+      ORDERS     84
+    SUPPLIES     42
+    POSTS_TO     24
+      PLACED     19
+   WAITS_FOR     15
+   BILLED_BY      9
+ORDERED_FROM      5
+    RECEIVES      5
+       BILLS      5
+        PAYS      4</code></pre>
+</div>
+</div>
+<p>A few things stand out. All 46 accounts of the chart of accounts are nodes, even the ones that no voucher or payment touches. All 42 products are there, and each one has one <code>SUPPLIES</code> edge. The customers and orders are not all of Pinecrest’s 2,650 orders. By default <code>build_graph()</code> keeps the wholesale orders and only those web orders that wait for stock. A web order that shipped in full links to nothing new. Pass <code>web_orders=True</code> if you want them all.</p>
+<p>Each node carries the facts we need for a walk, and each edge carries its relation and sometimes a quantity.</p>
+<div id="b9cfe3ae" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(g.nodes[<span class="st">"supplier:SUP-0002"</span>])</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(g.nodes[<span class="st">"voucher:VCH-260002"</span>])</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(g.get_edge_data(<span class="st">"order:SO-W260012"</span>, <span class="st">"product:HAT-5003"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'kind': 'supplier', 'key': 'SUP-0002', 'name': 'Northfork Down Works', 'category': 'Insulation and sleeping', 'terms_days': 30}
+{'kind': 'voucher', 'key': 'VCH-260002', 'invoice_no': '24434', 'date': '2026-01-19', 'total': 77548.16, 'status': 'exception'}
+{0: {'relation': 'WAITS_FOR', 'qty': 24, 'qty_backordered': 24}}</code></pre>
+</div>
+</div>
+<p>The voucher node already tells a story: <code>status</code> is <code>exception</code>. This is the Northfork invoice from <a href="../part1/ch01-invoice-nobody-read.html" class="quarto-xref"><span>Chapter 1</span></a> that billed one line 6% above the purchase order price.</p>
+</section>
+<section id="a-picture-of-northforks-corner" class="level2" data-number="11.4">
+<h2 data-number="11.4" class="anchored" data-anchor-id="a-picture-of-northforks-corner"><span class="header-section-number">11.4</span> A picture of Northfork’s corner</h2>
+<p>A graph of 150 nodes is too busy to draw in one picture. We draw only Northfork’s part: the supplier, its products, its purchase order PO-260002 with the receipt and the voucher, and the customer orders that wait for its products. We place each kind of node in its own column, so the picture reads from left to right.</p>
+<div id="cell-fig-ch11-northfork" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>s <span class="op">=</span> <span class="st">"supplier:SUP-0002"</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>products <span class="op">=</span> [p <span class="cf">for</span> p <span class="kw">in</span> g.successors(s) <span class="cf">if</span> g.nodes[p][<span class="st">"kind"</span>] <span class="op">==</span> <span class="st">"product"</span>]</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>waiting <span class="op">=</span> <span class="bu">sorted</span>({o <span class="cf">for</span> p <span class="kw">in</span> products <span class="cf">for</span> o, _, d <span class="kw">in</span> g.in_edges(p, data<span class="op">=</span><span class="va">True</span>) <span class="cf">if</span> d[<span class="st">"relation"</span>] <span class="op">==</span> <span class="st">"WAITS_FOR"</span>})</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>keep <span class="op">=</span> waiting <span class="op">+</span> products <span class="op">+</span> [s, <span class="st">"po:PO-260002"</span>, <span class="st">"receipt:RCV-260002"</span>, <span class="st">"voucher:VCH-260002"</span>]</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>sub <span class="op">=</span> nx.DiGraph(g.subgraph(keep))          <span class="co"># one line per pair of nodes is enough for a picture</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>column <span class="op">=</span> {<span class="st">"order"</span>: <span class="dv">0</span>, <span class="st">"product"</span>: <span class="dv">1</span>, <span class="st">"supplier"</span>: <span class="dv">2</span>, <span class="st">"po"</span>: <span class="dv">2</span>, <span class="st">"receipt"</span>: <span class="dv">3</span>, <span class="st">"voucher"</span>: <span class="dv">3</span>}</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>colour <span class="op">=</span> {<span class="st">"order"</span>: BRICK, <span class="st">"product"</span>: TEAL, <span class="st">"supplier"</span>: INDIGO, <span class="st">"po"</span>: AMBER, <span class="st">"receipt"</span>: MOSS, <span class="st">"voucher"</span>: SKY}</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>pos <span class="op">=</span> {}</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> col <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">4</span>):</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    nodes <span class="op">=</span> [n <span class="cf">for</span> n <span class="kw">in</span> keep <span class="cf">if</span> column[g.nodes[n][<span class="st">"kind"</span>]] <span class="op">==</span> col]</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i, n <span class="kw">in</span> <span class="bu">enumerate</span>(nodes):</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>        pos[n] <span class="op">=</span> (col, <span class="dv">1</span> <span class="op">-</span> (i <span class="op">+</span> <span class="fl">0.5</span>) <span class="op">/</span> <span class="bu">len</span>(nodes))</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>pos[s], pos[<span class="st">"po:PO-260002"</span>] <span class="op">=</span> (<span class="dv">2</span>, <span class="fl">0.75</span>), (<span class="dv">2</span>, <span class="fl">0.25</span>)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">6.5</span>))</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>edge_colours <span class="op">=</span> [BRICK <span class="cf">if</span> d[<span class="st">"relation"</span>] <span class="op">==</span> <span class="st">"WAITS_FOR"</span> <span class="cf">else</span> <span class="st">"#c9ccdb"</span> <span class="cf">for</span> _, _, d <span class="kw">in</span> sub.edges(data<span class="op">=</span><span class="va">True</span>)]</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>nx.draw_networkx_edges(sub, pos, ax<span class="op">=</span>ax, edge_color<span class="op">=</span>edge_colours, arrows<span class="op">=</span><span class="va">False</span>, width<span class="op">=</span><span class="fl">1.2</span>)</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>nx.draw_networkx_nodes(sub, pos, ax<span class="op">=</span>ax, node_size<span class="op">=</span><span class="dv">120</span>,</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>                       node_color<span class="op">=</span>[colour[g.nodes[n][<span class="st">"kind"</span>]] <span class="cf">for</span> n <span class="kw">in</span> sub])</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> {n: g.nodes[n][<span class="st">"key"</span>] <span class="cf">for</span> n <span class="kw">in</span> sub}</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>labels[s] <span class="op">=</span> <span class="st">"SUP-0002</span><span class="ch">\n</span><span class="st">Northfork"</span></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>label_pos <span class="op">=</span> {n: (x, y <span class="op">+</span> <span class="fl">0.018</span>) <span class="cf">for</span> n, (x, y) <span class="kw">in</span> pos.items()}</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>nx.draw_networkx_labels(sub, label_pos, labels, ax<span class="op">=</span>ax, font_size<span class="op">=</span><span class="dv">8</span>, verticalalignment<span class="op">=</span><span class="st">"bottom"</span>)</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> col, title <span class="kw">in</span> <span class="bu">enumerate</span>([<span class="st">"Waiting orders"</span>, <span class="st">"Products"</span>, <span class="st">"Supplier and PO"</span>, <span class="st">"Receipt and voucher"</span>]):</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>    ax.text(col, <span class="fl">1.03</span>, title, ha<span class="op">=</span><span class="st">"center"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, color<span class="op">=</span>INDIGO)</span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Northfork Down Works in the graph"</span>, pad<span class="op">=</span><span class="dv">28</span>)</span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.4</span>, <span class="fl">3.4</span>)</span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>ax.axis(<span class="st">"off"</span>)</span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch11-northfork" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch11-northfork-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch11-knowledge-graph_files/figure-html/fig-ch11-northfork-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch11-northfork-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11.1: Northfork Down Works’ corner of the graph. Orders on the left wait (red lines) for Northfork products; grey lines from an order are lines that have stock. Every product links to the supplier and to PO-260002. The voucher VCH-260002 bills the PO, but has no payment and no account: it is still an exception.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The picture already answers part of Sam’s question. Seven orders wait for Northfork products. Most of the red lines go to one product, <code>HAT-5003</code>, the Merino beanie. On the right, the voucher hangs on the purchase order and the supplier, but nothing else touches it. We look at that next.</p>
+</section>
+<section id="walking-the-graph" class="level2" data-number="11.5">
+<h2 data-number="11.5" class="anchored" data-anchor-id="walking-the-graph"><span class="header-section-number">11.5</span> Walking the graph</h2>
+<section id="one-step-neighbors" class="level3" data-number="11.5.1">
+<h3 data-number="11.5.1" class="anchored" data-anchor-id="one-step-neighbors"><span class="header-section-number">11.5.1</span> One step: neighbors</h3>
+<p>The simplest walk is one step. <code>neighbors(g, node)</code> returns every node one edge away, in either direction, with the relation. It is the graph version of “what is connected to this?”.</p>
+<div id="974b0ac2" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(neighbors(g, <span class="st">"voucher:VCH-260002"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="6">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">node</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">relation</th>
+<th data-quarto-table-cell-role="th">direction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>supplier:SUP-0002</td>
+<td>supplier</td>
+<td>BILLED_BY</td>
+<td>out</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>po:PO-260002</td>
+<td>po</td>
+<td>BILLS</td>
+<td>out</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Voucher VCH-260002 has only two neighbors: the supplier that billed it and the purchase order it bills. Now compare a Westline voucher that went all the way through.</p>
+<div id="d5dcde71" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(neighbors(g, <span class="st">"voucher:VCH-260104"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">node</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">relation</th>
+<th data-quarto-table-cell-role="th">direction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>supplier:SUP-0007</td>
+<td>supplier</td>
+<td>BILLED_BY</td>
+<td>out</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>account:2000</td>
+<td>account</td>
+<td>POSTS_TO</td>
+<td>out</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>account:6620</td>
+<td>account</td>
+<td>POSTS_TO</td>
+<td>out</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>payment:RUN-0130-002</td>
+<td>payment</td>
+<td>PAYS</td>
+<td>in</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>VCH-260104 posts to two accounts, 2000 Accounts Payable and 6620 Outbound Shipping, and a payment points to it. VCH-260002 has no <code>POSTS_TO</code> edges because a match exception is not posted to the ledger, and no <code>PAYS</code> edge because nobody paid it. In a graph, a missing edge is information too. An agent that sees two neighbors where it expects four has found something to ask about.</p>
+</section>
+<section id="many-steps-paths" class="level3" data-number="11.5.2">
+<h3 data-number="11.5.2" class="anchored" data-anchor-id="many-steps-paths"><span class="header-section-number">11.5.2</span> Many steps: paths</h3>
+<p>A <strong>path</strong> is a chain of edges from one node to another. networkx can find the shortest one with <code>nx.shortest_path()</code>. Here is Dana’s question in two parts: from the payment to the expense account, and from the payment to the supplier.</p>
+<div id="8c7408c3" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>undirected <span class="op">=</span> g.to_undirected(as_view<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> target <span class="kw">in</span> [<span class="st">"account:6620"</span>, <span class="st">"supplier:SUP-0007"</span>]:</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    path <span class="op">=</span> nx.shortest_path(undirected, <span class="st">"payment:RUN-0130-002"</span>, target)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">" -&gt; "</span>.join(path))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>payment:RUN-0130-002 -&gt; voucher:VCH-260104 -&gt; account:6620
+payment:RUN-0130-002 -&gt; voucher:VCH-260104 -&gt; supplier:SUP-0007</code></pre>
+</div>
+</div>
+<p>Notice <code>to_undirected()</code>. We walk the graph as if the edges had no direction. Why? The direction of an edge comes from how we wrote the sentence, not from how money or goods move. The voucher <code>BILLED_BY</code> the supplier points from voucher to supplier. The payment <code>POSTS_TO</code> the bank account points into the account. So with directions, many sensible walks are impossible.</p>
+<div id="ec7d6ce4" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"bank -&gt; expense, with directions:"</span>, nx.has_path(g, <span class="st">"account:1000"</span>, <span class="st">"account:6620"</span>))</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"bank -&gt; expense, without:        "</span>, nx.has_path(undirected, <span class="st">"account:1000"</span>, <span class="st">"account:6620"</span>))</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">" -&gt; "</span>.join(nx.shortest_path(undirected, <span class="st">"account:1000"</span>, <span class="st">"account:6620"</span>)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>bank -&gt; expense, with directions: False
+bank -&gt; expense, without:         True
+account:1000 -&gt; payment:RUN-0130-002 -&gt; voucher:VCH-260104 -&gt; account:6620</code></pre>
+</div>
+</div>
+<p>Both <code>POSTS_TO</code> edges point into the accounts, so no directed path leaves account 1000. Without directions the walk is easy: bank account, payment, voucher, expense account. The <code>as_view=True</code> part means networkx does not copy the graph. It only reads it in a different way.</p>
+<p>There is a catch. <code>shortest_path()</code> returns <em>one</em> shortest path. Often there are several of the same length.</p>
+<div id="858134fa" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> path <span class="kw">in</span> nx.all_shortest_paths(undirected, <span class="st">"account:1000"</span>, <span class="st">"account:6620"</span>):</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">" -&gt; "</span>.join(path))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>account:1000 -&gt; payment:RUN-0116-002 -&gt; voucher:VCH-260102 -&gt; account:6620
+account:1000 -&gt; payment:RUN-0130-002 -&gt; voucher:VCH-260104 -&gt; account:6620</code></pre>
+</div>
+</div>
+<p>Two paths lead from the bank to Outbound Shipping, one for each Westline payment. That is the duplicate payment from <a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a>, seen as a shape: two parallel chains between the same two accounts. Dana asked about the <em>second</em> payment, so we must choose. A small walk from the supplier gives us the dates.</p>
+<div id="a7e97665" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> v, _, d <span class="kw">in</span> g.in_edges(<span class="st">"supplier:SUP-0007"</span>, data<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> d[<span class="st">"relation"</span>] <span class="op">==</span> <span class="st">"BILLED_BY"</span>:</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> pay, _, e <span class="kw">in</span> g.in_edges(v, data<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> e[<span class="st">"relation"</span>] <span class="op">==</span> <span class="st">"PAYS"</span>:</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>                rows.append({<span class="st">"voucher"</span>: g.nodes[v][<span class="st">"key"</span>], <span class="st">"invoice_no"</span>: g.nodes[v][<span class="st">"invoice_no"</span>],</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>                             <span class="st">"invoice_date"</span>: g.nodes[v][<span class="st">"date"</span>], <span class="st">"payment"</span>: g.nodes[pay][<span class="st">"key"</span>],</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>                             <span class="st">"paid_on"</span>: g.nodes[pay][<span class="st">"date"</span>], <span class="st">"amount"</span>: g.nodes[pay][<span class="st">"amount"</span>]})</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows).sort_values(<span class="st">"paid_on"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">voucher</th>
+<th data-quarto-table-cell-role="th">invoice_no</th>
+<th data-quarto-table-cell-role="th">invoice_date</th>
+<th data-quarto-table-cell-role="th">payment</th>
+<th data-quarto-table-cell-role="th">paid_on</th>
+<th data-quarto-table-cell-role="th">amount</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>VCH-260102</td>
+<td>WP-122025</td>
+<td>2026-01-06</td>
+<td>RUN-0116-002</td>
+<td>2026-01-16</td>
+<td>41260.35</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>VCH-260104</td>
+<td>WP122025</td>
+<td>2026-01-21</td>
+<td>RUN-0130-002</td>
+<td>2026-01-30</td>
+<td>41260.35</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The second payment is RUN-0130-002 on 30 January. It paid VCH-260104, invoice <code>WP122025</code>, the copy without the dash. So the full answer to Dana’s question is the path account 1000, RUN-0130-002, VCH-260104, account 6620, for $41,260.35.</p>
+</section>
+<section id="who-waits-for-a-supplier" class="level3" data-number="11.5.3">
+<h3 data-number="11.5.3" class="anchored" data-anchor-id="who-waits-for-a-supplier"><span class="header-section-number">11.5.3</span> Who waits for a supplier?</h3>
+<p>Sam’s question is a walk of three steps: from the supplier along <code>SUPPLIES</code> to its products, back along <code>WAITS_FOR</code> to the orders, and back along <code>PLACED</code> to the customers. The package wraps this walk in a tool, <code>orders_waiting_on_supplier</code>. A tool object can also be called like a normal function, so we run it for each merchandise supplier.</p>
+<div id="c6eaf9db" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> {t.name: t <span class="cf">for</span> t <span class="kw">in</span> graph_tools(g)}</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>summary <span class="op">=</span> []</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> sup <span class="kw">in</span> [<span class="st">"SUP-0001"</span>, <span class="st">"SUP-0002"</span>, <span class="st">"SUP-0003"</span>, <span class="st">"SUP-0004"</span>, <span class="st">"SUP-0005"</span>]:</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    lines <span class="op">=</span> tools[<span class="st">"orders_waiting_on_supplier"</span>](supplier<span class="op">=</span>sup)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    summary.append({<span class="st">"supplier"</span>: sup, <span class="st">"name"</span>: g.nodes[<span class="ss">f"supplier:</span><span class="sc">{</span>sup<span class="sc">}</span><span class="ss">"</span>][<span class="st">"name"</span>],</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"waiting_lines"</span>: <span class="bu">len</span>(lines),</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"orders"</span>: <span class="bu">len</span>({l[<span class="st">"order"</span>] <span class="cf">for</span> l <span class="kw">in</span> lines}),</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"customers"</span>: <span class="bu">len</span>({l[<span class="st">"customer"</span>] <span class="cf">for</span> l <span class="kw">in</span> lines}),</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"units"</span>: <span class="bu">sum</span>(l[<span class="st">"qty_backordered"</span>] <span class="cf">for</span> l <span class="kw">in</span> lines)})</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>waiting_df <span class="op">=</span> pd.DataFrame(summary)</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>waiting_df</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">supplier</th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">waiting_lines</th>
+<th data-quarto-table-cell-role="th">orders</th>
+<th data-quarto-table-cell-role="th">customers</th>
+<th data-quarto-table-cell-role="th">units</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>SUP-0001</td>
+<td>Summit Shelter Co.</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>42</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>SUP-0002</td>
+<td>Northfork Down Works</td>
+<td>9</td>
+<td>7</td>
+<td>7</td>
+<td>45</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>SUP-0003</td>
+<td>Cascade Rainwear</td>
+<td>3</td>
+<td>1</td>
+<td>1</td>
+<td>36</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>SUP-0004</td>
+<td>Granite Trail Footwear</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>SUP-0005</td>
+<td>Alpine Camp Kitchen</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Northfork has the most waiting orders by far: seven orders from seven customers. Here are its waiting lines.</p>
+<div id="ac671e67" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(tools[<span class="st">"orders_waiting_on_supplier"</span>](supplier<span class="op">=</span><span class="st">"SUP-0002"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">order</th>
+<th data-quarto-table-cell-role="th">customer</th>
+<th data-quarto-table-cell-role="th">product</th>
+<th data-quarto-table-cell-role="th">qty_backordered</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>SO-W260012</td>
+<td>CUS-W006</td>
+<td>DJK-5001-L</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>SO-W260012</td>
+<td>CUS-W006</td>
+<td>FLC-5002-L</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>SO-W260012</td>
+<td>CUS-W006</td>
+<td>HAT-5003</td>
+<td>24</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>SO-26002542</td>
+<td>CUS-100014</td>
+<td>HAT-5003</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>SO-26002631</td>
+<td>CUS-101436</td>
+<td>HAT-5003</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>SO-26002601</td>
+<td>CUS-100845</td>
+<td>HAT-5003</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>SO-26002583</td>
+<td>CUS-100200</td>
+<td>HAT-5003</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>SO-26002634</td>
+<td>CUS-100541</td>
+<td>HAT-5003</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>SO-26002628</td>
+<td>CUS-101434</td>
+<td>HAT-5003</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>So the answer to Sam is: one wholesale customer, CUS-W006 Lake Champlain Outdoor, with order SO-W260012, and six web customers who each wait for the Merino beanie, <code>HAT-5003</code>.</p>
+</section>
+<section id="one-order-two-reasons" class="level3" data-number="11.5.4">
+<h3 data-number="11.5.4" class="anchored" data-anchor-id="one-order-two-reasons"><span class="header-section-number">11.5.4</span> One order, two reasons</h3>
+<p>The table shows SO-W260012 for four of the five suppliers. That is odd, so we look closer. The graph has a <code>status</code> on the order and a <code>credit_limit</code> on the customer.</p>
+<div id="3604b318" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(g.nodes[<span class="st">"order:SO-W260012"</span>])</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(g.nodes[<span class="st">"customer:CUS-W006"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'kind': 'order', 'key': 'SO-W260012', 'date': '2026-01-25', 'status': 'credit_hold', 'channel': 'wholesale'}
+{'kind': 'customer', 'key': 'CUS-W006', 'name': 'Lake Champlain Outdoor', 'status': 'active', 'credit_limit': 15000.0}</code></pre>
+</div>
+</div>
+<p>The order is on <code>credit_hold</code>. Lake Champlain Outdoor has a credit limit of $15,000 and December invoices past due. This order would take what it owes over the limit, so the ERP held it (book 3 tells the story of credit holds). An order on credit hold gets no stock reserved. Every one of its lines is therefore “open with nothing reserved”, which is exactly how the graph decides <code>WAITS_FOR</code>. The edge means “not reserved yet”, not “out of stock”.</p>
+<p>This is an important lesson about any graph. An edge means what the code that built it says, and nothing more. To know if the goods are really missing, we check the stock in Denver, where the order ships from.</p>
+<div id="85fa62ab" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>stock <span class="op">=</span> erp.o2c.inventory_frame()</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>den <span class="op">=</span> stock[stock.location <span class="op">==</span> <span class="st">"DEN"</span>].set_index(<span class="st">"sku"</span>)[<span class="st">"available"</span>]</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> [{<span class="st">"product"</span>: p, <span class="st">"supplier"</span>: <span class="bu">next</span>(g.nodes[s][<span class="st">"key"</span>] <span class="cf">for</span> s <span class="kw">in</span> g.predecessors(<span class="ss">f"product:</span><span class="sc">{</span>p<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>                                     <span class="cf">if</span> s.startswith(<span class="st">"supplier"</span>)),</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">"qty_waiting"</span>: d[<span class="st">"qty_backordered"</span>], <span class="st">"available_in_DEN"</span>: <span class="bu">int</span>(den[p])}</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>         <span class="cf">for</span> _, n, d <span class="kw">in</span> g.out_edges(<span class="st">"order:SO-W260012"</span>, data<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>         <span class="cf">for</span> p <span class="kw">in</span> [g.nodes[n][<span class="st">"key"</span>]]]</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(lines).sort_values(<span class="st">"available_in_DEN"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">product</th>
+<th data-quarto-table-cell-role="th">supplier</th>
+<th data-quarto-table-cell-role="th">qty_waiting</th>
+<th data-quarto-table-cell-role="th">available_in_DEN</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>HAT-5003</td>
+<td>SUP-0002</td>
+<td>24</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">4</td>
+<td>DJK-5001-L</td>
+<td>SUP-0002</td>
+<td>6</td>
+<td>21</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>RJK-4001-S</td>
+<td>SUP-0003</td>
+<td>12</td>
+<td>57</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">0</td>
+<td>BOT-6001-9</td>
+<td>SUP-0004</td>
+<td>6</td>
+<td>69</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>RPT-4003-M</td>
+<td>SUP-0003</td>
+<td>6</td>
+<td>69</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>FLC-5002-L</td>
+<td>SUP-0002</td>
+<td>6</td>
+<td>75</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">1</td>
+<td>RJK-4001-XL</td>
+<td>SUP-0003</td>
+<td>18</td>
+<td>95</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>PCK-3001</td>
+<td>SUP-0001</td>
+<td>24</td>
+<td>155</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">3</td>
+<td>PCK-3002</td>
+<td>SUP-0001</td>
+<td>18</td>
+<td>232</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Eight of the nine products are on the shelf in Denver. One is not: the Merino beanie from Northfork, with nothing available in Denver. So SO-W260012 has <strong>two</strong> reasons not to ship. First, it is on credit hold, and only Priya Raman, who looks after credit, can release it. Second, even after a release, the beanie line still waits for Northfork. Sam’s late shipment hurts Lake Champlain Outdoor and the six web customers. Priya’s credit decision decides whether the other eight lines go out at all.</p>
+<p>A good assistant reports both facts. The graph found the connection quickly. The stock table and the order status explained it.</p>
+</section>
+</section>
+<section id="a-simple-risk-measure" class="level2" data-number="11.6">
+<h2 data-number="11.6" class="anchored" data-anchor-id="a-simple-risk-measure"><span class="header-section-number">11.6</span> A simple risk measure</h2>
+<p>The graph also gives a quick view of <strong>supplier risk</strong>: how much of the business depends on each supplier. The simplest measure is the <strong>degree</strong> of a node: the number of edges it has. A supplier’s <code>SUPPLIES</code> edges count its products. We add the waiting orders from above. We also check how many suppliers each product has.</p>
+<div id="43e1b19c" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>supplies <span class="op">=</span> [(a, b) <span class="cf">for</span> a, b, d <span class="kw">in</span> g.edges(data<span class="op">=</span><span class="va">True</span>) <span class="cf">if</span> d[<span class="st">"relation"</span>] <span class="op">==</span> <span class="st">"SUPPLIES"</span>]</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>per_product <span class="op">=</span> pd.Series([b <span class="cf">for</span> _, b <span class="kw">in</span> supplies]).value_counts()</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"products with exactly one supplier:"</span>, <span class="bu">int</span>((per_product <span class="op">==</span> <span class="dv">1</span>).<span class="bu">sum</span>()), <span class="st">"of"</span>, <span class="bu">len</span>(per_product))</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>risk <span class="op">=</span> waiting_df.set_index(<span class="st">"supplier"</span>)[[<span class="st">"name"</span>, <span class="st">"orders"</span>]].rename(columns<span class="op">=</span>{<span class="st">"orders"</span>: <span class="st">"waiting_orders"</span>})</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>risk[<span class="st">"products"</span>] <span class="op">=</span> [<span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> a, _ <span class="kw">in</span> supplies <span class="cf">if</span> a <span class="op">==</span> <span class="ss">f"supplier:</span><span class="sc">{</span>s<span class="sc">}</span><span class="ss">"</span>) <span class="cf">for</span> s <span class="kw">in</span> risk.index]</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>risk <span class="op">=</span> risk[[<span class="st">"name"</span>, <span class="st">"products"</span>, <span class="st">"waiting_orders"</span>]]</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>risk</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>products with exactly one supplier: 42 of 42</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">products</th>
+<th data-quarto-table-cell-role="th">waiting_orders</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">supplier</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SUP-0001</td>
+<td>Summit Shelter Co.</td>
+<td>5</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SUP-0002</td>
+<td>Northfork Down Works</td>
+<td>12</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SUP-0003</td>
+<td>Cascade Rainwear</td>
+<td>10</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SUP-0004</td>
+<td>Granite Trail Footwear</td>
+<td>5</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">SUP-0005</td>
+<td>Alpine Camp Kitchen</td>
+<td>10</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Every product has exactly one supplier. In procurement this is called <strong>single-source</strong>: if that one supplier stops, the product stops. Pinecrest’s catalog is small and each supplier owns one category, so this is no surprise. But it means Northfork alone stands behind 12 of the 42 products and seven of the waiting orders.</p>
+<div id="cell-fig-ch11-risk" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.6</span>))</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> <span class="bu">range</span>(<span class="bu">len</span>(risk))</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>ax.barh([i <span class="op">+</span> <span class="fl">0.2</span> <span class="cf">for</span> i <span class="kw">in</span> y], risk[<span class="st">"products"</span>], height<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>INDIGO, label<span class="op">=</span><span class="st">"products supplied"</span>)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>ax.barh([i <span class="op">-</span> <span class="fl">0.2</span> <span class="cf">for</span> i <span class="kw">in</span> y], risk[<span class="st">"waiting_orders"</span>], height<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span>AMBER, label<span class="op">=</span><span class="st">"orders waiting"</span>)</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">list</span>(y), risk[<span class="st">"name"</span>])</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>ax.invert_yaxis()</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"count"</span>)</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"What depends on each supplier"</span>)</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper center"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="op">-</span><span class="fl">0.2</span>), ncol<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch11-risk" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch11-risk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch11-knowledge-graph_files/figure-html/fig-ch11-risk-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch11-risk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11.2: How much depends on each merchandise supplier: products it supplies and customer orders that wait for its goods. Northfork Down Works stands behind the most of both.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Keep the last section in mind when you read the chart. The one waiting order for Summit, Cascade and Granite is SO-W260012, which waits because of its credit hold, not because those suppliers are late. This is only a first look. Degree counts links, not money or weeks of stock. Book 2, chapter 21, builds the full story for Cedar Valley Health: spend on each link, “what if this supplier stops” tests and graph algorithms that find the suppliers that hold the network together.</p>
+</section>
+<section id="an-agent-with-graph-tools" class="level2" data-number="11.7">
+<h2 data-number="11.7" class="anchored" data-anchor-id="an-agent-with-graph-tools"><span class="header-section-number">11.7</span> An agent with graph tools</h2>
+<p>Now we give the three graph tools to an agent. <code>graph_tools(g)</code> returns <code>graph_neighbors</code>, <code>graph_path</code> and <code>orders_waiting_on_supplier</code>. Each one accepts an ERP id such as <code>VCH-260002</code>, a node id such as <code>voucher:VCH-260002</code>, or part of a name such as <code>Cascade</code>.</p>
+<div id="a5d348bf" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch11"</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> Agent(model, graph_tools(g), name<span class="op">=</span><span class="st">"graph-assistant"</span>)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> agent.tools.schemas():</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>t[<span class="st">'name'</span>]<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>t[<span class="st">'description'</span>][:<span class="dv">90</span>]<span class="sc">}</span><span class="ss">..."</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>graph_neighbors: What is directly connected to one thing in the ERP graph: a supplier, product, purchase or...
+graph_path: The shortest chain of links between two things in the ERP graph, for example from a paymen...
+orders_waiting_on_supplier: Customer orders that wait (backordered) for products made by one supplier, found by walkin...</code></pre>
+</div>
+</div>
+<p>As in every chapter, the output below comes from the book’s stand-in model, a set of plain rules that picks tools by matching words (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>). First, Sam’s question exactly as Sam typed it.</p>
+<div id="3254dbdd" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>agent.run(<span class="st">"If Northfork Down Works is late, which customers feel it?"</span>).show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] If Northfork Down Works is late, which customers feel it?
+[tool call] orders_waiting_on_supplier(supplier='If Northfork Down Works')
+[tool result] {"error": "ValueError: Nothing in the graph matches 'If Northfork Down Works'."}
+[answer] Here is what I found.
+- orders waiting on supplier: the tool returned an error: ValueError: Nothing in the graph matches 'If Northfork Down Works'.</code></pre>
+</div>
+</div>
+<p>The stand-in picked the right tool, but it filled the supplier name with every capitalized word at the start of the sentence, including “If”. The tool found nothing called “If Northfork Down Works” and returned an error. The error went back to the model as a result, as <a href="../part1/ch06-tools-function-calling.html" class="quarto-xref"><span>Chapter 6</span></a> showed, and the stand-in passed it on. Here is the same question in words the stand-in can handle.</p>
+<div id="e1937e20" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>agent.run(<span class="st">"Which customer orders are waiting on Northfork Down Works?"</span>).show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Which customer orders are waiting on Northfork Down Works?
+[tool call] orders_waiting_on_supplier(supplier='Northfork Down Works')
+[tool result] [{"order": "SO-W260012", "customer": "CUS-W006", "product": "DJK-5001-L", "qty_backordered": 6}, {"o ...
+[answer] Here is what I found.
+- orders waiting on supplier: 9 rows. The first 5:
+  - order SO-W260012, customer CUS-W006, product DJK-5001-L, qty backordered 6
+  - order SO-W260012, customer CUS-W006, product FLC-5002-L, qty backordered 6
+  - order SO-W260012, customer CUS-W006, product HAT-5003, qty backordered 24
+  - order SO-26002542, customer CUS-100014, product HAT-5003, qty backordered 1
+  - order SO-26002631, customer CUS-101436, product HAT-5003, qty backordered 1</code></pre>
+</div>
+</div>
+<p>The path and neighbor questions work the same way.</p>
+<div id="069e9106" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>agent.run(<span class="st">"Show the path between RUN-0130-002 and SUP-0007"</span>).show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Show the path between RUN-0130-002 and SUP-0007
+[tool call] graph_path(from_node='RUN-0130-002', to_node='SUP-0007')
+[tool result] [{"step": 0, "node": "payment:RUN-0130-002", "kind": "payment", "name": ""}, {"step": 1, "node": "vo ...
+[answer] Here is what I found.
+- graph path: 3 rows.
+  - step 0, node payment:RUN-0130-002, kind payment, name 
+  - step 1, node voucher:VCH-260104, kind voucher, name 
+  - step 2, node supplier:SUP-0007, kind supplier, name Westline Parcel</code></pre>
+</div>
+</div>
+<div id="17ec9821" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>agent.run(<span class="st">"What is connected to VCH-260002?"</span>).show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] What is connected to VCH-260002?
+[tool call] graph_neighbors(node='VCH-260002')
+[tool result] [{"node": "supplier:SUP-0002", "kind": "supplier", "relation": "BILLED_BY", "direction": "out"}, {"n ...
+[answer] Here is what I found.
+- graph neighbors: 2 rows.
+  - node supplier:SUP-0002, kind supplier, relation BILLED_BY, direction out
+  - node po:PO-260002, kind po, relation BILLS, direction out</code></pre>
+</div>
+</div>
+<p>The stand-in also reaches the expense account when we name it.</p>
+<div id="da04c640" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>agent.run(<span class="st">"Show the path between RUN-0130-002 and Outbound Shipping"</span>).show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Show the path between RUN-0130-002 and Outbound Shipping
+[tool call] graph_path(from_node='RUN-0130-002', to_node='Outbound Shipping')
+[tool result] [{"step": 0, "node": "payment:RUN-0130-002", "kind": "payment", "name": ""}, {"step": 1, "node": "vo ...
+[answer] Here is what I found.
+- graph path: 3 rows.
+  - step 0, node payment:RUN-0130-002, kind payment, name 
+  - step 1, node voucher:VCH-260104, kind voucher, name 
+  - step 2, node account:6620, kind account, name Outbound Shipping</code></pre>
+</div>
+</div>
+<p>What would a real model do differently? We do not show a real model’s output here, because none runs when the book is built. In words:</p>
+<ul>
+<li>It would read Sam’s first sentence correctly and pass <code>Northfork Down Works</code> to the tool, without “If”.</li>
+<li>It would choose the walk itself. For Dana’s question it might call <code>graph_neighbors</code> on <code>SUP-0007</code> with relation <code>BILLED_BY</code>, look at the dates, decide which payment is the second one, and only then call <code>graph_path</code>. The stand-in cannot plan a chain like that.</li>
+<li>It would notice that SO-W260012 appears for four suppliers and mention it, if the system prompt asks it to point out odd results.</li>
+<li>It can also make mistakes: pick the first shortest path when there are two, or read <code>WAITS_FOR</code> as “out of stock”. The tool descriptions and the tests in chapter 25 are how we guard against that.</li>
+</ul>
+<p>To try it, set <code>ERP_AGENT_MODEL</code> as in <a href="../part1/ch04-setting-up.html" class="quarto-xref"><span>Chapter 4</span></a> and run the cells again.</p>
+</section>
+<section id="the-same-graph-in-neo4j" class="level2" data-number="11.8">
+<h2 data-number="11.8" class="anchored" data-anchor-id="the-same-graph-in-neo4j"><span class="header-section-number">11.8</span> The same graph in Neo4j</h2>
+<p>networkx is fine for a graph that fits in memory and lives for one program run. Many companies keep a graph in a <strong>graph database</strong> instead. The best known is <strong>Neo4j</strong>. It stores nodes and edges on disk and answers questions written in <strong>Cypher</strong>, a query language made for graphs. In Cypher, Neo4j calls our kinds <strong>labels</strong> and our edges <strong>relationships</strong>.</p>
+<p><code>to_cypher(g)</code> writes one Cypher statement for every node and every edge. <code>MERGE</code> means “create it if it does not exist yet”, so running the statements twice is safe.</p>
+<div id="91467b0f" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>statements <span class="op">=</span> to_cypher(g)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(statements), <span class="st">"statements"</span>)</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> st <span class="kw">in</span> statements[:<span class="dv">2</span>] <span class="op">+</span> [x <span class="cf">for</span> x <span class="kw">in</span> statements <span class="cf">if</span> <span class="st">"SUP-0002"</span> <span class="kw">in</span> x][:<span class="dv">3</span>]:</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(st)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>467 statements
+MERGE (:Account {key: '1000', name: 'Cash - Operating Bank', type: 'asset'})
+MERGE (:Account {key: '1050', name: 'Card Payments Clearing', type: 'asset'})
+MERGE (:Supplier {key: 'SUP-0002', name: 'Northfork Down Works', category: 'Insulation and sleeping', terms_days: 30})
+MATCH (a:Supplier {key: 'SUP-0002'}), (b:Product {key: 'SLP-2001'}) MERGE (a)-[:SUPPLIES {}]-&gt;(b)
+MATCH (a:Supplier {key: 'SUP-0002'}), (b:Product {key: 'SLP-2002'}) MERGE (a)-[:SUPPLIES {}]-&gt;(b)</code></pre>
+</div>
+</div>
+<p>Neo4j is not running in this book’s build, so we only print the statements. On your own computer you can start Neo4j (book 2, chapter 21 shows how with Docker) and send them with the Neo4j Python driver.</p>
+<p>Here are our questions in Cypher. Sam’s question is one pattern. The arrows follow the directions of our edges, and the pattern reads almost like the sentence.</p>
+<pre class="cypher"><code>MATCH (s:Supplier {key: 'SUP-0002'})-[:SUPPLIES]-&gt;(p:Product)
+      &lt;-[w:WAITS_FOR]-(o:Order)&lt;-[:PLACED]-(c:Customer)
+RETURN c.key AS customer, o.key AS order, p.key AS product, w.qty_backordered AS qty
+ORDER BY order;</code></pre>
+<p>Dana’s question uses <code>shortestPath</code>. The pattern <code>-[*..6]-</code> means “any relationships, up to six steps, in any direction”, the same idea as our undirected view.</p>
+<pre class="cypher"><code>MATCH (pay:Payment {key: 'RUN-0130-002'}), (a:Account {key: '6620'})
+MATCH path = shortestPath((pay)-[*..6]-(a))
+RETURN [n IN nodes(path) | n.key] AS keys;</code></pre>
+<p>To see both Westline paths from the bank, use <code>allShortestPaths</code>.</p>
+<pre class="cypher"><code>MATCH (bank:Account {key: '1000'}), (exp:Account {key: '6620'})
+MATCH path = allShortestPaths((bank)-[*..6]-(exp))
+RETURN [n IN nodes(path) | n.key] AS keys;</code></pre>
+<p>And “what is connected to VCH-260002?” is one step in any direction.</p>
+<pre class="cypher"><code>MATCH (v:Voucher {key: 'VCH-260002'})-[r]-(other)
+RETURN type(r) AS relation, labels(other)[0] AS kind, other.key AS key;</code></pre>
+<p>We have not run these queries here. On the graph that <code>to_cypher()</code> loads, they return the same rows as the networkx walks above, because both work on the same nodes and edges. In production you would also put a read-only user in front of Neo4j, exactly as <a href="ch07-read-only-access.html" class="quarto-xref"><span>Chapter 7</span></a> did for the SQL database, and give the agent tools with fixed queries like these, not a tool that runs any Cypher a model writes.</p>
+</section>
+<section id="when-a-graph-helps-and-when-sql-is-enough" class="level2" data-number="11.9">
+<h2 data-number="11.9" class="anchored" data-anchor-id="when-a-graph-helps-and-when-sql-is-enough"><span class="header-section-number">11.9</span> When a graph helps, and when SQL is enough</h2>
+<p>A graph is not a replacement for the database. It is a second view of the same data. Use the one that fits the question.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Question</th>
+<th>Better tool</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>What is our cash on 31 January?</td>
+<td>SQL or a ledger tool</td>
+<td>A sum over rows, no links</td>
+</tr>
+<tr class="even">
+<td>Top 10 customers by sales</td>
+<td>SQL</td>
+<td>Group, sort and limit</td>
+</tr>
+<tr class="odd">
+<td>What is connected to this voucher?</td>
+<td>Graph</td>
+<td>Unknown number of links of many kinds</td>
+</tr>
+<tr class="even">
+<td>Which customers wait for this supplier?</td>
+<td>Graph (SQL also works)</td>
+<td>A fixed chain of three steps; short in a graph</td>
+</tr>
+<tr class="odd">
+<td>How is this payment linked to that account?</td>
+<td>Graph</td>
+<td>A path of unknown length</td>
+</tr>
+<tr class="even">
+<td>Which products have only one supplier?</td>
+<td>Either</td>
+<td>A count of links; easy in both</td>
+</tr>
+<tr class="odd">
+<td>Budget against actual for January</td>
+<td>SQL or a ledger tool</td>
+<td>Amounts by account and period</td>
+</tr>
+</tbody>
+</table>
+<p>A simple rule: if the answer is a number, start with SQL. If the answer is a chain or a shape, start with a graph.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Large ERPs already store links: a purchase order line points to a requisition, a voucher line to a receipt line, a payment to vouchers. The links live in many tables, often with different key names. A knowledge graph puts them in one place, with one way to walk them. That is why graphs are common in supply chain risk, fraud checks (people and bank accounts shared between suppliers) and audit questions such as “show me everything this payment touched”. Keep the graph read-only, rebuild it from the system of record, and record which build an agent used, so its answers can be checked later.</p>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="11.10">
+<h2 data-number="11.10" class="anchored" data-anchor-id="summary"><span class="header-section-number">11.10</span> Summary</h2>
+<ul>
+<li>Some ERP questions ask how things are connected, not how much. In SQL they need many joins; in a graph they are short walks.</li>
+<li>A knowledge graph has nodes (things with a kind and properties) and edges (links with a relation and a direction).</li>
+<li><code>build_graph(erp)</code> builds Pinecrest’s graph with networkx: 150 nodes and 317 edges, from suppliers and products to vouchers, payments, accounts, customers and waiting orders. The ERP stays the system of record; the graph is a read-only copy.</li>
+<li><code>neighbors()</code> shows one step. A missing edge is information: VCH-260002 has no <code>POSTS_TO</code> and no <code>PAYS</code> edge because it is an unposted match exception.</li>
+<li><code>nx.shortest_path()</code> on the undirected view finds chains such as bank, payment, voucher, expense. <code>all_shortest_paths()</code> showed the two parallel Westline payments.</li>
+<li><code>orders_waiting_on_supplier</code> answered Sam: seven orders wait for Northfork. SO-W260012 waits because of a credit hold and because the Merino beanie is out of stock in Denver. An edge means only what the building code says.</li>
+<li>Degree gives a first supplier risk measure. Every product is single-source, and Northfork stands behind the most.</li>
+<li>The same graph loads into Neo4j with <code>to_cypher()</code>, and the same questions are short Cypher patterns.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="11.11">
+<h2 data-number="11.11" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">11.11</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>Web orders too.</strong> Build <code>build_graph(erp, web_orders=True)</code>. How many nodes and edges does it have now? Which relation grows the most, and why does the answer to Sam’s question not change?</li>
+<li><strong>Another path.</strong> Find the path from <code>receipt:RCV-260003</code> to <code>voucher:VCH-260003</code> with <code>nx.shortest_path()</code> on the undirected view. Then look at the <code>ORDERS</code> edges of PO-260003 and their <code>qty_received</code>. Which lines did Cascade bill before they arrived?</li>
+<li><strong>A new tool.</strong> Write a tool <code>products_of_supplier(supplier)</code> with <code>@tool</code> that returns each product’s key and name. Add it to the agent’s tools and ask “Which products does Cascade supply?”. Does the stand-in pick your tool or <code>graph_neighbors</code>? Change the description or keywords until it picks yours.</li>
+<li><strong>Cypher by hand.</strong> Write a Cypher query that returns every voucher that has no <code>PAYS</code> relationship pointing to it. Then write the same check with networkx in Python and compare the answer.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="11.12">
+<h2 data-number="11.12" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">11.12</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Knowledge graph</td>
+<td>Facts stored as things (nodes) and the links between them (edges)</td>
+</tr>
+<tr class="even">
+<td>Node</td>
+<td>One thing in the graph, such as a supplier or a voucher, with a kind and properties</td>
+</tr>
+<tr class="odd">
+<td>Edge</td>
+<td>A link between two nodes, with a relation and a direction</td>
+</tr>
+<tr class="even">
+<td>Relation</td>
+<td>The word on an edge that says what the link means, such as <code>SUPPLIES</code> or <code>PAYS</code></td>
+</tr>
+<tr class="odd">
+<td>Path</td>
+<td>A chain of edges from one node to another</td>
+</tr>
+<tr class="even">
+<td>Degree</td>
+<td>The number of edges a node has; a simple measure of how much depends on it</td>
+</tr>
+<tr class="odd">
+<td>Cypher</td>
+<td>The query language of Neo4j, where patterns of arrows describe walks</td>
+</tr>
+<tr class="even">
+<td>Neo4j</td>
+<td>A database made for graphs that stores nodes and relationships on disk</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part2/ch10-searching-documents.html" class="pagination-link" aria-label="Searching invoices, policies and contracts">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part2/ch12-memory-context.html" class="pagination-link" aria-label="Memory and context">
+        <span class="nav-page-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

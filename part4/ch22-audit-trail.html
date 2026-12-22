@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>22&nbsp; The audit trail – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch23-mcp-server.html" rel="next">
+<link href="../part4/ch21-guardrails.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-planning.html">Part 4: Many agents and production</a></li><li class="breadcrumb-item"><a href="../part4/ch22-audit-trail.html"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#show-me-where-this-entry-came-from" id="toc-show-me-where-this-entry-came-from" class="nav-link active" data-scroll-target="#show-me-where-this-entry-came-from"><span class="header-section-number">22.1</span> “Show me where this entry came from”</a></li>
+  <li><a href="#six-questions-about-every-change" id="toc-six-questions-about-every-change" class="nav-link" data-scroll-target="#six-questions-about-every-change"><span class="header-section-number">22.2</span> Six questions about every change</a></li>
+  <li><a href="#a-small-working-day" id="toc-a-small-working-day" class="nav-link" data-scroll-target="#a-small-working-day"><span class="header-section-number">22.3</span> A small working day</a>
+  <ul class="collapse">
+  <li><a href="#the-agents-and-their-tools" id="toc-the-agents-and-their-tools" class="nav-link" data-scroll-target="#the-agents-and-their-tools"><span class="header-section-number">22.3.1</span> The agents and their tools</a></li>
+  <li><a href="#the-agents-run" id="toc-the-agents-run" class="nav-link" data-scroll-target="#the-agents-run"><span class="header-section-number">22.3.2</span> The agents run</a></li>
+  <li><a href="#people-decide" id="toc-people-decide" class="nav-link" data-scroll-target="#people-decide"><span class="header-section-number">22.3.3</span> People decide</a></li>
+  </ul></li>
+  <li><a href="#the-two-tables" id="toc-the-two-tables" class="nav-link" data-scroll-target="#the-two-tables"><span class="header-section-number">22.4</span> The two tables</a></li>
+  <li><a href="#asking-the-trail-with-sql" id="toc-asking-the-trail-with-sql" class="nav-link" data-scroll-target="#asking-the-trail-with-sql"><span class="header-section-number">22.5</span> Asking the trail with SQL</a></li>
+  <li><a href="#following-one-entry-back" id="toc-following-one-entry-back" class="nav-link" data-scroll-target="#following-one-entry-back"><span class="header-section-number">22.6</span> Following one entry back</a></li>
+  <li><a href="#separation-of-duties-checked-from-the-records" id="toc-separation-of-duties-checked-from-the-records" class="nav-link" data-scroll-target="#separation-of-duties-checked-from-the-records"><span class="header-section-number">22.7</span> Separation of duties, checked from the records</a></li>
+  <li><a href="#tamper-evidence" id="toc-tamper-evidence" class="nav-link" data-scroll-target="#tamper-evidence"><span class="header-section-number">22.8</span> Tamper evidence</a></li>
+  <li><a href="#what-to-log-and-what-not-to-log" id="toc-what-to-log-and-what-not-to-log" class="nav-link" data-scroll-target="#what-to-log-and-what-not-to-log"><span class="header-section-number">22.9</span> What to log, and what not to log</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">22.10</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">22.11</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">22.12</span> Words to remember</a></li>
+  <li><a href="#what-is-next" id="toc-what-is-next" class="nav-link" data-scroll-target="#what-is-next"><span class="header-section-number">22.13</span> What is next</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch19-planning.html">Part 4: Many agents and production</a></li><li class="breadcrumb-item"><a href="../part4/ch22-audit-trail.html"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch22" class="quarto-section-identifier"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>The six questions an auditor asks about any change in the books, and where each answer lives in our records.</li>
+<li>How a refused approval now leaves a row, so the trail shows who tried as well as who approved.</li>
+<li>How to save the action log and the approval queue to a database and answer audit questions with plain SQL.</li>
+<li>How to follow one journal entry back to the question that started it, and how to check separation of duties from the records.</li>
+<li>How a hash chain makes changes to old log rows visible, and what to log and what to keep out of the log.</li>
+</ul>
+<section id="show-me-where-this-entry-came-from" class="level2" data-number="22.1">
+<h2 data-number="22.1" class="anchored" data-anchor-id="show-me-where-this-entry-came-from"><span class="header-section-number">22.1</span> “Show me where this entry came from”</h2>
+<p>It is March 2026. Pinecrest Outfitters’ auditors are at the office for the year-end review. They pick a few journal entries from January and February and ask the same thing about each one: where did this come from?</p>
+<p>For an entry that an agent prepared, they want the usual answers (who entered it, on what document, who approved it) and two more. Which agent prepared it? What did the agent read first?</p>
+<p>Nobody remembers what an agent did on a Monday six weeks ago, and agents have no memory between runs at all (<a href="../part2/ch12-memory-context.html" class="quarto-xref"><span>Chapter 12</span></a>). So the answers must come from records written at the time. That set of records is the <strong>audit trail</strong>: the history of a change, from the first request to the final posting, kept so that someone else can check it later.</p>
+<p>We have written this trail since <a href="../part1/ch05-data-model.html" class="quarto-xref"><span>Chapter 5</span></a>: the action log, and the approval queue of <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a>. In this chapter we put the pieces together, close a gap that chapters 13 and 16 pointed out, and make the trail hard to change without anyone noticing.</p>
+</section>
+<section id="six-questions-about-every-change" class="level2" data-number="22.2">
+<h2 data-number="22.2" class="anchored" data-anchor-id="six-questions-about-every-change"><span class="header-section-number">22.2</span> Six questions about every change</h2>
+<p>Here are the six questions an auditor asks about a change in the books, and the place where our records answer each one.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Question</th>
+<th>Where the answer lives</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Who asked?</td>
+<td>The <code>question</code> row of the run, column <code>user_name</code></td>
+</tr>
+<tr class="even">
+<td>Which agent proposed it?</td>
+<td>The <code>proposal</code> row, and <code>agent</code> in the <code>agent_proposal</code> table</td>
+</tr>
+<tr class="odd">
+<td>What did it read?</td>
+<td>The <code>tool_call</code> rows of the same run, with their arguments and results</td>
+</tr>
+<tr class="even">
+<td>Who approved it, and who tried?</td>
+<td>The <code>decision</code> rows, and <code>decided_by</code> in <code>agent_proposal</code></td>
+</tr>
+<tr class="odd">
+<td>When?</td>
+<td><code>ts</code> on every log row, <code>created_at</code> and <code>decided_at</code> on the proposal</td>
+</tr>
+<tr class="even">
+<td>What changed?</td>
+<td>The proposal’s <code>result</code> (an entry id or voucher id) and the entry in the ledger</td>
+</tr>
+</tbody>
+</table>
+<p>One idea from book 1 holds the whole trail together: the ledger never edits. A posted journal entry is never changed or deleted. A mistake is fixed with a new entry, a <strong>reversal</strong>, that undoes the old one. Book 1’s ledger says so in its code: “We never delete.” The audit trail follows the same rule. We only add rows. A wrong decision is followed by a new one, never by an edited old one.</p>
+<p>The picture shows the chain we want to follow, and the record each link leaves behind.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    Q["Question from a person: question row with user_name"] --&gt; T["Tool calls: tool_call rows, what the agent read"]
+    T --&gt; P["Proposal: proposal row and agent_proposal row"]
+    P --&gt; D{"Decision by a person: decision row"}
+    D -- refused --&gt; R["Refused row, proposal still waits"]
+    R --&gt; D
+    D -- rejected --&gt; X["No change, reason in the note"]
+    D -- approved --&gt; H["Handler, our own code"]
+    H --&gt; E["Ledger entry or voucher: entry id in the proposal result"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Two ids carry the links. The <strong>run id</strong> (RUN-0001, RUN-0002 and so on) ties a question to its tool calls, its proposal and every decision on that proposal. The <strong>proposal id</strong> (PRP-0001 and so on) ties a decision to the proposal, and the proposal’s result ties it to the ledger.</p>
+</section>
+<section id="a-small-working-day" class="level2" data-number="22.3">
+<h2 data-number="22.3" class="anchored" data-anchor-id="a-small-working-day"><span class="header-section-number">22.3</span> A small working day</h2>
+<p>We need some history to audit. We build the company, one log, one queue and a fixed clock, as in Part 3. The fixed clock gives every row the same time, 9:00 on Monday 2 February, so the book prints the same output on every build. In a real system you leave the clock out and every row gets the real time.</p>
+<div id="244ac1a6" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> datetime</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> ActionLog, Agent, get_model, tool</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.actions <span class="im">import</span> pinecrest_queue</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.inbox <span class="im">import</span> supplier_inbox, parse_invoice, check_invoice</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>clock <span class="op">=</span> <span class="kw">lambda</span>: datetime(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">9</span>, <span class="dv">0</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> ActionLog(clock<span class="op">=</span>clock)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>queue, outbox <span class="op">=</span> pinecrest_queue(erp, log<span class="op">=</span>log, clock<span class="op">=</span>clock)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>queue.log_refusals <span class="op">=</span> <span class="va">True</span>          <span class="co"># a refused approval now leaves a row</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> {d.doc_id: d <span class="cf">for</span> d <span class="kw">in</span> supplier_inbox()}</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> current_run() <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""The run id of the agent run in progress (its question row was logged first)."""</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> log.rows[<span class="op">-</span><span class="dv">1</span>][<span class="st">"run_id"</span>] <span class="cf">if</span> log.rows <span class="cf">else</span> <span class="st">""</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(erp.gl.entries)<span class="sc">:,}</span><span class="ss"> journal entries, </span><span class="sc">{</span><span class="bu">len</span>(inbox)<span class="sc">}</span><span class="ss"> invoices in the inbox"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>7,959 journal entries, 5 invoices in the inbox</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its staff, suppliers and auditors are not real. We generate January 2026 with the real code of books 1 to 3 and five supplier invoices that arrived on 2 February. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<p>One line is new: <code>queue.log_refusals = True</code>. In <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a> and <a href="../part3/ch16-collections-agent.html" class="quarto-xref"><span>Chapter 16</span></a>, a refused approval left no row, because the policy raised its error before the queue wrote anything. <a href="../part3/ch18-month-end-close.html" class="quarto-xref"><span>Chapter 18</span></a> had to add the row by hand. With <code>log_refusals</code> switched on, the queue writes a <code>decision</code> row with the status <code>refused</code> first, and then raises the error. The default is still off, so the earlier chapters print what they printed before. For an audit trail it should be on. Repeated refused attempts can be an early sign of a mistake, or of someone testing the limits.</p>
+<section id="the-agents-and-their-tools" class="level3" data-number="22.3.1">
+<h3 data-number="22.3.1" class="anchored" data-anchor-id="the-agents-and-their-tools"><span class="header-section-number">22.3.1</span> The agents and their tools</h3>
+<p>Two agents work today. The invoice agent of <a href="../part3/ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a> reads supplier bills and proposes vouchers. We write a short version of its two tools. <code>read_invoice</code> reads and checks one bill. <code>propose_voucher</code> proposes a voucher for a clean bill without a purchase order. The coding table comes from the expense coding guide, as in <a href="../part3/ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a>.</p>
+<div id="ed075ecd" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>CODING <span class="op">=</span> {<span class="st">"SUP-0007"</span>: (<span class="st">"6620"</span>, <span class="st">"D300"</span>), <span class="st">"SUP-0006"</span>: (<span class="st">"6630"</span>, <span class="st">"D300"</span>)}   <span class="co"># POL-EX-01</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"read"</span>, <span class="st">"check"</span>, <span class="st">"findings"</span>, <span class="st">"clean"</span>))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> read_invoice(doc_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Read one supplier invoice from the inbox and check it against the ERP.</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co">        doc_id: The inbox document id, like INB-0001.</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    f <span class="op">=</span> parse_invoice(inbox[doc_id].text)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> check_invoice(erp, f)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"doc_id"</span>: doc_id, <span class="st">"supplier_id"</span>: c[<span class="st">"supplier_id"</span>], <span class="st">"invoice_no"</span>: f.invoice_no,</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>            <span class="st">"total"</span>: f.total, <span class="st">"clean"</span>: c[<span class="st">"clean"</span>], <span class="st">"findings"</span>: [x[<span class="st">"check"</span>] <span class="cf">for</span> x <span class="kw">in</span> c[<span class="st">"findings"</span>]]}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>propose_voucher</code> calls the same two checks and proposes only when the bill is clean and the supplier is in the coding table.</p>
+<div id="90690cdc" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(writes<span class="op">=</span><span class="va">True</span>, keywords<span class="op">=</span>(<span class="st">"propose"</span>, <span class="st">"voucher"</span>, <span class="st">"enter"</span>, <span class="st">"bill"</span>))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> propose_voucher(doc_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Propose a voucher for a clean invoice without a purchase order. A person must approve it.</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co">        doc_id: The inbox document id, like INB-0001.</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    f <span class="op">=</span> parse_invoice(inbox[doc_id].text)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> check_invoice(erp, f)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> c[<span class="st">"clean"</span>] <span class="kw">or</span> c[<span class="st">"supplier_id"</span>] <span class="kw">not</span> <span class="kw">in</span> CODING:</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">"doc_id"</span>: doc_id, <span class="st">"proposed"</span>: <span class="va">False</span>, <span class="st">"findings"</span>: [x[<span class="st">"check"</span>] <span class="cf">for</span> x <span class="kw">in</span> c[<span class="st">"findings"</span>]]}</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    account, dept <span class="op">=</span> CODING[c[<span class="st">"supplier_id"</span>]]</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    waiting <span class="op">=</span> <span class="bu">sum</span>(p.kind <span class="op">==</span> <span class="st">"supplier_voucher"</span> <span class="cf">for</span> p <span class="kw">in</span> queue.proposals.values())</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    voucher_id <span class="op">=</span> <span class="ss">f"VCH-</span><span class="sc">{</span><span class="dv">260105</span> <span class="op">+</span> waiting<span class="sc">}</span><span class="ss">"</span>         <span class="co"># next number after VCH-260104</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    payload <span class="op">=</span> {<span class="st">"voucher_id"</span>: voucher_id, <span class="st">"supplier_id"</span>: c[<span class="st">"supplier_id"</span>], <span class="st">"invoice_no"</span>: f.invoice_no,</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>               <span class="st">"invoice_date"</span>: f.invoice_date, <span class="st">"source_doc"</span>: doc_id,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>               <span class="st">"lines"</span>: [{<span class="st">"amount"</span>: f.total, <span class="st">"account"</span>: account, <span class="st">"department"</span>: dept}]}</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    summary <span class="op">=</span> <span class="ss">f"Voucher </span><span class="sc">{</span>voucher_id<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>f<span class="sc">.</span>supplier_name<span class="sc">}</span><span class="ss"> </span><span class="sc">{</span>f<span class="sc">.</span>invoice_no<span class="sc">}</span><span class="ss">, </span><span class="sc">{</span>f<span class="sc">.</span>total<span class="sc">:,.2f}</span><span class="ss"> to </span><span class="sc">{</span>account<span class="sc">}</span><span class="ss">"</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> queue.propose(<span class="st">"invoice_agent"</span>, <span class="st">"supplier_voucher"</span>, summary, payload,</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>                      amount<span class="op">=</span>f.total, run_id<span class="op">=</span>current_run())</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"proposed"</span>: <span class="va">True</span>, <span class="st">"proposal_id"</span>: p.proposal_id, <span class="st">"summary"</span>: summary}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The payload carries one field the handler does not need: <code>source_doc</code>, the inbox document behind the voucher. The handler ignores it, but the proposal keeps it, so an auditor can open the original bill.</p>
+<p>The second agent is the close assistant of <a href="../part3/ch18-month-end-close.html" class="quarto-xref"><span>Chapter 18</span></a>. Its tool proposes the accrual of the January electricity bill: debit 6200 Utilities, credit 2110 Accrued Expenses. An <strong>accrual</strong> records a cost in the month it was used, before the bill is booked.</p>
+<div id="4785ac37" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(writes<span class="op">=</span><span class="va">True</span>, keywords<span class="op">=</span>(<span class="st">"accrual"</span>, <span class="st">"accrue"</span>, <span class="st">"unbilled"</span>, <span class="st">"electricity"</span>))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> propose_accrual(doc_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Propose a month-end accrual for a bill that has no voucher yet (Dr 6200 Utilities, Cr 2110 Accrued Expenses). A person approves it.</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">        doc_id: The inbox document id, like INB-0003.</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    f <span class="op">=</span> parse_invoice(inbox[doc_id].text)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    amount <span class="op">=</span> <span class="bu">round</span>(f.total, <span class="dv">2</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    payload <span class="op">=</span> {<span class="st">"date"</span>: <span class="st">"2026-01-31"</span>, <span class="st">"reference"</span>: doc_id, <span class="st">"source"</span>: <span class="st">"GL"</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>               <span class="st">"description"</span>: <span class="ss">f"Accrue </span><span class="sc">{</span>f<span class="sc">.</span>supplier_name<span class="sc">}</span><span class="ss"> </span><span class="sc">{</span>f<span class="sc">.</span>invoice_no<span class="sc">}</span><span class="ss">, January 2026"</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>               <span class="st">"lines"</span>: [{<span class="st">"account"</span>: <span class="st">"6200"</span>, <span class="st">"debit"</span>: amount, <span class="st">"department"</span>: <span class="st">"D300"</span>},</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>                         {<span class="st">"account"</span>: <span class="st">"2110"</span>, <span class="st">"credit"</span>: amount}]}</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> queue.propose(<span class="st">"close_assistant"</span>, <span class="st">"accrual"</span>, <span class="ss">f"Accrue </span><span class="sc">{</span>f<span class="sc">.</span>supplier_name<span class="sc">}</span><span class="ss"> </span><span class="sc">{</span>f<span class="sc">.</span>invoice_no<span class="sc">}</span><span class="ss">, </span><span class="sc">{</span>amount<span class="sc">:,.2f}</span><span class="ss">"</span>,</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>                      payload, amount<span class="op">=</span>amount, run_id<span class="op">=</span>current_run())</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"proposed"</span>: <span class="va">True</span>, <span class="st">"proposal_id"</span>: p.proposal_id, <span class="st">"amount"</span>: amount}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The entry’s <code>reference</code> is the inbox document id. That reference ends up in the ledger, so the ledger itself points back to the bill.</p>
+</section>
+<section id="the-agents-run" class="level3" data-number="22.3.2">
+<h3 data-number="22.3.2" class="anchored" data-anchor-id="the-agents-run"><span class="header-section-number">22.3.2</span> The agents run</h3>
+<p>Luis Ortega, the accounts payable clerk, asks the invoice agent about the first two bills. The runs below come from the book’s stand-in model (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>), a set of word-matching rules, not a real language model.</p>
+<div id="bf96c938" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch22"</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>invoice_agent <span class="op">=</span> Agent(model, [read_invoice, propose_voucher], name<span class="op">=</span><span class="st">"invoice_agent"</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                      log<span class="op">=</span>log, user<span class="op">=</span><span class="st">"Luis Ortega"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>invoice_agent.run(<span class="st">"Read invoice INB-0001, check it and propose a voucher."</span>).show(width<span class="op">=</span><span class="dv">110</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Read invoice INB-0001, check it and propose a voucher.
+[tool call] read_invoice(doc_id='INB-0001')
+[tool result] {"doc_id": "INB-0001", "supplier_id": "SUP-0007", "invoice_no": "WP-012026", "total": 39870.1, "clean": true,  ...
+[tool call] propose_voucher(doc_id='INB-0001')
+[tool result] {"proposed": true, "proposal_id": "PRP-0001", "summary": "Voucher VCH-260105: Westline Parcel WP-012026, 39,87 ...
+[answer] Here is what I found.
+- read invoice: doc id INB-0001; supplier id SUP-0007; invoice no WP-012026; total $39,870.10; clean True
+- propose voucher: proposed True; proposal id PRP-0001; summary Voucher VCH-260105: Westline Parcel WP-012026, 39,870.10 to 6620</code></pre>
+</div>
+</div>
+<p>The stand-in split the question at “and” and called both tools. A real model would choose the order itself and write a shorter answer. For the audit trail the wording does not matter. What matters is that both tool calls, with their arguments and results, are in the log.</p>
+<p>The second bill, and then Dana Brooks, the controller, asks the close assistant about the electricity bill.</p>
+<div id="65453278" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> invoice_agent.run(<span class="st">"Read invoice INB-0002, check it and propose a voucher."</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(r.steps[<span class="op">-</span><span class="dv">2</span>].result[<span class="st">"summary"</span>])</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>close_assistant <span class="op">=</span> Agent(model, [read_invoice, propose_accrual], name<span class="op">=</span><span class="st">"close_assistant"</span>,</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>                        log<span class="op">=</span>log, user<span class="op">=</span><span class="st">"Dana Brooks"</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>close_assistant.run(<span class="st">"Read invoice INB-0003, check it and propose an accrual."</span>).show(width<span class="op">=</span><span class="dv">110</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Voucher VCH-260106: Front Range Box and Tape FRB-89140, 4,105.20 to 6630
+[question] Read invoice INB-0003, check it and propose an accrual.
+[tool call] read_invoice(doc_id='INB-0003')
+[tool result] {"doc_id": "INB-0003", "supplier_id": null, "invoice_no": "FRPL-2026-0117", "total": 2318.45, "clean": false,  ...
+[tool call] propose_accrual(doc_id='INB-0003')
+[tool result] {"proposed": true, "proposal_id": "PRP-0003", "amount": 2318.45}
+[answer] Here is what I found.
+- read invoice: doc id INB-0003; supplier id None; invoice no FRPL-2026-0117; total $2,318.45; clean False
+- propose accrual: proposed True; proposal id PRP-0003; amount $2,318.45</code></pre>
+</div>
+</div>
+<p>The read shows <code>clean False</code>: Front Range Power and Light is not a supplier yet, so the bill cannot become a voucher, and the close assistant proposes an accrual instead (<a href="../part3/ch18-month-end-close.html" class="quarto-xref"><span>Chapter 18</span></a>). The finding sits in the log next to the proposal it led to.</p>
+</section>
+<section id="people-decide" class="level3" data-number="22.3.3">
+<h3 data-number="22.3.3" class="anchored" data-anchor-id="people-decide"><span class="header-section-number">22.3.3</span> People decide</h3>
+<p>Three proposals wait. Luis opens the queue first and tries to approve the Westline bill.</p>
+<div id="fe8dc12e" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> try_approve(proposal_id: <span class="bu">str</span>, person: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> queue.approve(proposal_id, person)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>proposal_id<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>p<span class="sc">.</span>status<span class="sc">}</span><span class="ss"> by </span><span class="sc">{</span>person<span class="sc">}</span><span class="ss"> -&gt; </span><span class="sc">{</span>p<span class="sc">.</span>result<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">PermissionError</span> <span class="im">as</span> e:</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>proposal_id<span class="sc">}</span><span class="ss">: refused for </span><span class="sc">{</span>person<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>e<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>try_approve(<span class="st">"PRP-0001"</span>, <span class="st">"Luis Ortega"</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>try_approve(<span class="st">"PRP-0001"</span>, <span class="st">"Dana Brooks"</span>)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>try_approve(<span class="st">"PRP-0002"</span>, <span class="st">"Dana Brooks"</span>)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>try_approve(<span class="st">"PRP-0003"</span>, <span class="st">"Dana Brooks"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>PRP-0001: refused for Luis Ortega: 39,870.10 is above the ap_clerk limit of 5,000 for supplier_voucher.
+PRP-0001: done by Dana Brooks -&gt; {'voucher_id': 'VCH-260105', 'status': 'posted', 'entry_id': 7960}
+PRP-0002: done by Dana Brooks -&gt; {'voucher_id': 'VCH-260106', 'status': 'posted', 'entry_id': 7961}
+PRP-0003: done by Dana Brooks -&gt; {'entry_id': 7962}</code></pre>
+</div>
+</div>
+<p>The policy refused Luis, because 39,870.10 is above the clerk’s limit of 5,000 for a supplier voucher. Dana may approve up to 50,000 and approved all three. Each handler made its change: two vouchers and three journal entries.</p>
+</section>
+</section>
+<section id="the-two-tables" class="level2" data-number="22.4">
+<h2 data-number="22.4" class="anchored" data-anchor-id="the-two-tables"><span class="header-section-number">22.4</span> The two tables</h2>
+<p>Here is the whole day in the action log. We leave out the long <code>arguments</code> and <code>result</code> columns for now.</p>
+<div id="dc0ae1aa" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>trail <span class="op">=</span> log.frame()</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>trail[[<span class="st">"action_id"</span>, <span class="st">"run_id"</span>, <span class="st">"agent"</span>, <span class="st">"user_name"</span>, <span class="st">"kind"</span>, <span class="st">"tool"</span>, <span class="st">"status"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">action_id</th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">user_name</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">tool</th>
+<th data-quarto-table-cell-role="th">status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td>Luis Ortega</td>
+<td>question</td>
+<td></td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td></td>
+<td>tool_call</td>
+<td>read_invoice</td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>3</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td></td>
+<td>proposal</td>
+<td>supplier_voucher</td>
+<td>proposed</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>4</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td></td>
+<td>tool_call</td>
+<td>propose_voucher</td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>5</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td></td>
+<td>answer</td>
+<td></td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>6</td>
+<td>RUN-0002</td>
+<td>invoice_agent</td>
+<td>Luis Ortega</td>
+<td>question</td>
+<td></td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>7</td>
+<td>RUN-0002</td>
+<td>invoice_agent</td>
+<td></td>
+<td>tool_call</td>
+<td>read_invoice</td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>8</td>
+<td>RUN-0002</td>
+<td>invoice_agent</td>
+<td></td>
+<td>proposal</td>
+<td>supplier_voucher</td>
+<td>proposed</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">8</td>
+<td>9</td>
+<td>RUN-0002</td>
+<td>invoice_agent</td>
+<td></td>
+<td>tool_call</td>
+<td>propose_voucher</td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9</td>
+<td>10</td>
+<td>RUN-0002</td>
+<td>invoice_agent</td>
+<td></td>
+<td>answer</td>
+<td></td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">10</td>
+<td>11</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td>Dana Brooks</td>
+<td>question</td>
+<td></td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">11</td>
+<td>12</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td></td>
+<td>tool_call</td>
+<td>read_invoice</td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">12</td>
+<td>13</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td></td>
+<td>proposal</td>
+<td>accrual</td>
+<td>proposed</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">13</td>
+<td>14</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td></td>
+<td>tool_call</td>
+<td>propose_accrual</td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">14</td>
+<td>15</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td></td>
+<td>answer</td>
+<td></td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">15</td>
+<td>16</td>
+<td>RUN-0001</td>
+<td>Luis Ortega</td>
+<td>Luis Ortega</td>
+<td>decision</td>
+<td>supplier_voucher</td>
+<td>refused</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">16</td>
+<td>17</td>
+<td>RUN-0001</td>
+<td>Dana Brooks</td>
+<td>Dana Brooks</td>
+<td>decision</td>
+<td>supplier_voucher</td>
+<td>done</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">17</td>
+<td>18</td>
+<td>RUN-0002</td>
+<td>Dana Brooks</td>
+<td>Dana Brooks</td>
+<td>decision</td>
+<td>supplier_voucher</td>
+<td>done</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">18</td>
+<td>19</td>
+<td>RUN-0003</td>
+<td>Dana Brooks</td>
+<td>Dana Brooks</td>
+<td>decision</td>
+<td>accrual</td>
+<td>done</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read it from the top. Each run starts with a <code>question</code> row that names the person the agent worked for. Then come the agent’s <code>tool_call</code> rows and the <code>proposal</code> row that the proposing tool wrote while it ran. At the bottom are the <code>decision</code> rows. In a decision row the <code>agent</code> column holds a person, never an agent. Action 16 is new: Luis’s refused attempt, with the status <code>refused</code>. It carries the proposal’s run id, so it stays connected to the question behind it.</p>
+<p>The second table is the approval queue: one row per proposal, with its final state.</p>
+<div id="14de14a8" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>queue.frame()[[<span class="st">"proposal_id"</span>, <span class="st">"run_id"</span>, <span class="st">"agent"</span>, <span class="st">"kind"</span>, <span class="st">"amount"</span>, <span class="st">"status"</span>, <span class="st">"decided_by"</span>, <span class="st">"result"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">proposal_id</th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">amount</th>
+<th data-quarto-table-cell-role="th">status</th>
+<th data-quarto-table-cell-role="th">decided_by</th>
+<th data-quarto-table-cell-role="th">result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>PRP-0001</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td>supplier_voucher</td>
+<td>39870.10</td>
+<td>done</td>
+<td>Dana Brooks</td>
+<td>{"voucher_id": "VCH-260105", "status": "posted...</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>PRP-0002</td>
+<td>RUN-0002</td>
+<td>invoice_agent</td>
+<td>supplier_voucher</td>
+<td>4105.20</td>
+<td>done</td>
+<td>Dana Brooks</td>
+<td>{"voucher_id": "VCH-260106", "status": "posted...</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>PRP-0003</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td>accrual</td>
+<td>2318.45</td>
+<td>done</td>
+<td>Dana Brooks</td>
+<td>{"entry_id": 7962}</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The log tells the story step by step. The queue tells the outcome of each proposal. An auditor needs both.</p>
+</section>
+<section id="asking-the-trail-with-sql" class="level2" data-number="22.5">
+<h2 data-number="22.5" class="anchored" data-anchor-id="asking-the-trail-with-sql"><span class="header-section-number">22.5</span> Asking the trail with SQL</h2>
+<p>Auditors read tables, often with SQL, not Python objects. <code>log.save(engine)</code> writes the log to the <code>agent_action</code> table, and <code>queue.save(engine)</code> writes the queue to the <code>agent_proposal</code> table. Both tables were described in <a href="../part1/ch05-data-model.html" class="quarto-xref"><span>Chapter 5</span></a>. Here we use an in-memory SQLite database from <code>memory_engine()</code>, so nothing is written to disk.</p>
+<div id="211878d8" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.audit <span class="im">import</span> memory_engine</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>engine <span class="op">=</span> memory_engine()</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"agent_action rows:  "</span>, log.save(engine))</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"agent_proposal rows:"</span>, queue.save(engine))</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sql(query: <span class="bu">str</span>) <span class="op">-&gt;</span> pd.DataFrame:</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.read_sql(query, engine)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>agent_action rows:   19
+agent_proposal rows: 3</code></pre>
+</div>
+</div>
+<p>The SQL below uses only standard parts (SELECT, JOIN, GROUP BY and REPLACE), so the same queries work on other databases too.</p>
+<p><strong>Who approved what?</strong> The first question is the simplest.</p>
+<div id="1b9477ce" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>sql(<span class="st">"""SELECT proposal_id, agent, kind, amount, status, decided_by</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="st">       FROM agent_proposal ORDER BY proposal_id"""</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">proposal_id</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">amount</th>
+<th data-quarto-table-cell-role="th">status</th>
+<th data-quarto-table-cell-role="th">decided_by</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>PRP-0001</td>
+<td>invoice_agent</td>
+<td>supplier_voucher</td>
+<td>39870.1</td>
+<td>done</td>
+<td>Dana Brooks</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>PRP-0002</td>
+<td>invoice_agent</td>
+<td>supplier_voucher</td>
+<td>4105.2</td>
+<td>done</td>
+<td>Dana Brooks</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>PRP-0003</td>
+<td>close_assistant</td>
+<td>accrual</td>
+<td>2318.45</td>
+<td>done</td>
+<td>Dana Brooks</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p><strong>Which approvals were refused?</strong> The refused row is in the action log, not in the proposal table, because a refusal does not change the proposal. It still waits.</p>
+<div id="dba7618f" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>sql(<span class="st">"""SELECT action_id, run_id, agent AS person, tool AS kind, arguments, result</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="st">       FROM agent_action WHERE kind = 'decision' AND status = 'refused'"""</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">action_id</th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">person</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">arguments</th>
+<th data-quarto-table-cell-role="th">result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>16</td>
+<td>RUN-0001</td>
+<td>Luis Ortega</td>
+<td>supplier_voucher</td>
+<td>{"proposal_id": "PRP-0001"}</td>
+<td>"39,870.10 is above the ap_clerk limit of 5,00...</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p><strong>How many proposals per agent, and decisions per person?</strong> An agent that suddenly proposes ten times more than usual, or one person who approves almost everything, deserves a closer look.</p>
+<div id="1f084213" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(sql(<span class="st">"""SELECT agent, kind, COUNT(*) AS proposals</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="st">             FROM agent_proposal GROUP BY agent, kind ORDER BY agent"""</span>).to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>()</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(sql(<span class="st">"""SELECT agent AS person, status, COUNT(*) AS decisions</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="st">             FROM agent_action WHERE kind = 'decision'</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="st">             GROUP BY agent, status ORDER BY agent, status"""</span>).to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>          agent             kind  proposals
+close_assistant          accrual          1
+  invoice_agent supplier_voucher          2
+
+     person  status  decisions
+Dana Brooks    done          3
+Luis Ortega refused          1</code></pre>
+</div>
+</div>
+<p><strong>From the proposal back to the question.</strong> This query joins the two tables by run id. For each proposal it finds the question row of the run that made it. The question is stored as JSON text, with quotes around it, so <code>REPLACE</code> removes the quotes for reading.</p>
+<div id="6bb3e425" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>sql(<span class="st">"""SELECT p.proposal_id, q.user_name AS asked_by,</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="st">              REPLACE(q.result, '"', '') AS question, p.agent, p.decided_by</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="st">       FROM agent_proposal p</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="st">       JOIN agent_action q ON q.run_id = p.run_id AND q.kind = 'question'</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="st">       ORDER BY p.proposal_id"""</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">proposal_id</th>
+<th data-quarto-table-cell-role="th">asked_by</th>
+<th data-quarto-table-cell-role="th">question</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">decided_by</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>PRP-0001</td>
+<td>Luis Ortega</td>
+<td>Read invoice INB-0001, check it and propose a ...</td>
+<td>invoice_agent</td>
+<td>Dana Brooks</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>PRP-0002</td>
+<td>Luis Ortega</td>
+<td>Read invoice INB-0002, check it and propose a ...</td>
+<td>invoice_agent</td>
+<td>Dana Brooks</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>PRP-0003</td>
+<td>Dana Brooks</td>
+<td>Read invoice INB-0003, check it and propose an...</td>
+<td>close_assistant</td>
+<td>Dana Brooks</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>One query answers who asked, which agent proposed and who approved. The join works because every proposing tool passed <code>run_id=current_run()</code>. A proposal without a run id cannot be joined to its question.</p>
+</section>
+<section id="following-one-entry-back" class="level2" data-number="22.6">
+<h2 data-number="22.6" class="anchored" data-anchor-id="following-one-entry-back"><span class="header-section-number">22.6</span> Following one entry back</h2>
+<p>The auditors do not start from a proposal. They start from the ledger. They point at a journal entry and ask where it came from. The function <code>trace(log, queue, value)</code> from <code>erp_agents.audit</code> answers that. It finds the proposal whose result contains the value, such as a journal entry id or a voucher id. Then it returns the log rows of the run that made the proposal, plus every decision on it, in time order.</p>
+<p>We start with the accrual. Its entry id is in the proposal’s result.</p>
+<div id="d0e06ebb" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.audit <span class="im">import</span> trace</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>accrual_entry <span class="op">=</span> queue.proposals[<span class="st">"PRP-0003"</span>].result[<span class="st">"entry_id"</span>]</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>story <span class="op">=</span> trace(log, queue, accrual_entry)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>story[<span class="st">"what"</span>] <span class="op">=</span> story[<span class="st">"tool"</span>].where(story[<span class="st">"tool"</span>] <span class="op">!=</span> <span class="st">""</span>, story[<span class="st">"result"</span>].<span class="bu">str</span>[:<span class="dv">60</span>])</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>story[[<span class="st">"action_id"</span>, <span class="st">"run_id"</span>, <span class="st">"agent"</span>, <span class="st">"user_name"</span>, <span class="st">"kind"</span>, <span class="st">"what"</span>, <span class="st">"status"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">action_id</th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">user_name</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">what</th>
+<th data-quarto-table-cell-role="th">status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>11</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td>Dana Brooks</td>
+<td>question</td>
+<td>"Read invoice INB-0003, check it and propose a...</td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>12</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td></td>
+<td>tool_call</td>
+<td>read_invoice</td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>13</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td></td>
+<td>proposal</td>
+<td>accrual</td>
+<td>proposed</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>14</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td></td>
+<td>tool_call</td>
+<td>propose_accrual</td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>15</td>
+<td>RUN-0003</td>
+<td>close_assistant</td>
+<td></td>
+<td>answer</td>
+<td>"Here is what I found.\n- read invoice: doc id...</td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>19</td>
+<td>RUN-0003</td>
+<td>Dana Brooks</td>
+<td>Dana Brooks</td>
+<td>decision</td>
+<td>accrual</td>
+<td>done</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Six rows answer every question for this entry. Dana asked the close assistant. The assistant read INB-0003 and saw that the supplier is unknown. It proposed the accrual. Dana approved it, and the handler posted the entry.</p>
+<p>Now the ledger side of the same entry. Book 1’s journal entry is a small record.</p>
+<div id="ad9b2d15" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>entry <span class="op">=</span> <span class="bu">next</span>(e <span class="cf">for</span> e <span class="kw">in</span> erp.gl.entries <span class="cf">if</span> e.entry_id <span class="op">==</span> accrual_entry)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(entry.entry_id, entry.entry_date, entry.source, entry.reference, <span class="st">"|"</span>, entry.description)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> line <span class="kw">in</span> entry.lines:</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>line<span class="sc">.</span>account<span class="sc">}</span><span class="ss">  debit </span><span class="sc">{</span>line<span class="sc">.</span>debit<span class="sc">:&gt;10}</span><span class="ss">  credit </span><span class="sc">{</span>line<span class="sc">.</span>credit<span class="sc">:&gt;10}</span><span class="ss">"</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"fields:"</span>, <span class="bu">list</span>(<span class="bu">vars</span>(entry)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>7962 2026-01-31 GL INB-0003 | Accrue Front Range Power and Light FRPL-2026-0117, January 2026
+  6200  debit    2318.45  credit       0.00
+  2110  debit       0.00  credit    2318.45
+fields: ['entry_date', 'description', 'lines', 'source', 'reference', 'entry_id', 'status']</code></pre>
+</div>
+</div>
+<p>The entry has a date, a description, a source, a reference and its lines. The reference INB-0003 points to the bill. But look at the list of fields: there is no field for the person who approved it. The queue passes <code>approved_by</code> to every handler, as <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a> showed, but book 1’s journal entry has nowhere to store it, so the journal handler cannot record it. The same is true for vouchers, for another reason.</p>
+<div id="ca257538" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>voucher <span class="op">=</span> erp.p2p.invoices[<span class="st">"VCH-260105"</span>]</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(voucher.voucher_id, voucher.status, <span class="st">"entry"</span>, voucher.entry_id,</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>      <span class="st">"| approved_by on the voucher:"</span>, <span class="bu">repr</span>(voucher.approved_by))</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"decided_by in the queue:   "</span>, queue.proposals[<span class="st">"PRP-0001"</span>].decided_by)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>VCH-260105 posted entry 7960 | approved_by on the voucher: ''
+decided_by in the queue:    Dana Brooks</code></pre>
+</div>
+</div>
+<p>Book 2’s voucher has an <code>approved_by</code> field, but the <code>supplier_voucher</code> handler does not fill it, as <a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a> pointed out. So for both records the person’s name lives in the queue and the decision row, not in the ERP. Our trail is complete, because <code>trace</code> follows the entry id into the queue. But someone who looks only at the ERP sees no approver. A large ERP stores “approved by” on the journal header itself. Exercise 1 closes this gap.</p>
+<p>Now a voucher, traced by its id.</p>
+<div id="7e80c04c" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>story <span class="op">=</span> trace(log, queue, <span class="st">"VCH-260105"</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>story[[<span class="st">"action_id"</span>, <span class="st">"run_id"</span>, <span class="st">"agent"</span>, <span class="st">"user_name"</span>, <span class="st">"kind"</span>, <span class="st">"tool"</span>, <span class="st">"status"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="18">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">action_id</th>
+<th data-quarto-table-cell-role="th">run_id</th>
+<th data-quarto-table-cell-role="th">agent</th>
+<th data-quarto-table-cell-role="th">user_name</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">tool</th>
+<th data-quarto-table-cell-role="th">status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td>Luis Ortega</td>
+<td>question</td>
+<td></td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td></td>
+<td>tool_call</td>
+<td>read_invoice</td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>3</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td></td>
+<td>proposal</td>
+<td>supplier_voucher</td>
+<td>proposed</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>4</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td></td>
+<td>tool_call</td>
+<td>propose_voucher</td>
+<td>ok</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>5</td>
+<td>RUN-0001</td>
+<td>invoice_agent</td>
+<td></td>
+<td>answer</td>
+<td></td>
+<td>ok</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>16</td>
+<td>RUN-0001</td>
+<td>Luis Ortega</td>
+<td>Luis Ortega</td>
+<td>decision</td>
+<td>supplier_voucher</td>
+<td>refused</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>17</td>
+<td>RUN-0001</td>
+<td>Dana Brooks</td>
+<td>Dana Brooks</td>
+<td>decision</td>
+<td>supplier_voucher</td>
+<td>done</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>This trail has seven rows, and one of them is Luis’s refused attempt. The auditors can see that the policy worked: the clerk tried, the limit stopped it, and the controller approved. Without <code>log_refusals</code>, that row would not exist and the story would look simpler than it was.</p>
+</section>
+<section id="separation-of-duties-checked-from-the-records" class="level2" data-number="22.7">
+<h2 data-number="22.7" class="anchored" data-anchor-id="separation-of-duties-checked-from-the-records"><span class="header-section-number">22.7</span> Separation of duties, checked from the records</h2>
+<p><strong>Separation of duties</strong> means that one person should not do every step of a money transaction alone (<a href="../part3/ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a>). With agents, a quiet way to break it is this: a person asks an agent to prepare a change, and then the same person approves it. The agent did the typing, but one person did both the asking and the approving. Nobody else looked at it.</p>
+<p>The records can show this. We compare the person on the question row with the person who decided.</p>
+<div id="35fef362" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>sod <span class="op">=</span> sql(<span class="st">"""SELECT p.proposal_id, p.kind, p.amount, q.user_name AS asked_by, p.decided_by</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="st">             FROM agent_proposal p</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="st">             JOIN agent_action q ON q.run_id = p.run_id AND q.kind = 'question'</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="st">             WHERE q.user_name = p.decided_by AND p.status IN ('approved', 'done')"""</span>)</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>sod</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">proposal_id</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">amount</th>
+<th data-quarto-table-cell-role="th">asked_by</th>
+<th data-quarto-table-cell-role="th">decided_by</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>PRP-0003</td>
+<td>accrual</td>
+<td>2318.45</td>
+<td>Dana Brooks</td>
+<td>Dana Brooks</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The report finds one case. Dana asked the close assistant for the accrual and then approved it. The policy allowed it, because it checks the role and the amount, not who asked. Is this a problem? That is for Pinecrest’s policy to say. Many small companies accept it for small entries and have the CFO review such cases at month end. Others require a second person every time. The point is that one query can answer the question. Exercise 3 turns the check into a policy that refuses such an approval.</p>
+<p>A report like this is a <strong>detective control</strong>: it finds a problem after the fact. The approval policy is a <strong>preventive control</strong>: it stops a problem before it happens. A good trail supports both.</p>
+</section>
+<section id="tamper-evidence" class="level2" data-number="22.8">
+<h2 data-number="22.8" class="anchored" data-anchor-id="tamper-evidence"><span class="header-section-number">22.8</span> Tamper evidence</h2>
+<p>The log is only useful if people trust it. What if someone deletes Luis’s refused attempt, or changes an amount in a proposal row? In a plain table nobody would notice.</p>
+<p>A <strong>hash</strong> is a short fingerprint of a piece of text. SHA-256 is a common hash function. It turns any text into 64 hex characters, and a change of a single character gives a completely different fingerprint. A <strong>hash chain</strong> goes one step further: the hash of each row is computed from the row and from the hash of the row before it.</p>
+<p><span class="math display">\[
+h_i = \operatorname{SHA256}\left(h_{i-1} \,\|\, r_i\right), \qquad h_0 = \texttt{000}\ldots\texttt{0}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(h_i\)</span> is the hash of row <span class="math inline">\(i\)</span>.</li>
+<li><span class="math inline">\(r_i\)</span> is row <span class="math inline">\(i\)</span> written as JSON text (its ten log columns).</li>
+<li><span class="math inline">\(\|\)</span> means the two texts are joined end to end.</li>
+<li><span class="math inline">\(h_0\)</span> is a start value of 64 zeros, used for the first row.</li>
+</ul>
+<p>So the last hash depends on every row in the log. In Python the formula is <code>row_hash(row, prev_hash)</code>. <code>seal(frame)</code> adds the columns <code>prev_hash</code> and <code>hash</code> to a copy of the log, and <code>verify_seal(frame)</code> returns the action ids of the rows whose hash does not match.</p>
+<div id="145894a6" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.audit <span class="im">import</span> seal, verify_seal, row_hash</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>sealed <span class="op">=</span> seal(log.frame())</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>head <span class="op">=</span> sealed[<span class="st">"hash"</span>].iloc[<span class="op">-</span><span class="dv">1</span>]            <span class="co"># the last hash: write it down somewhere else</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>row2 <span class="op">=</span> sealed.iloc[<span class="dv">1</span>].to_dict()</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"row 2 recomputed:"</span>, row_hash(row2, row2[<span class="st">"prev_hash"</span>]) <span class="op">==</span> row2[<span class="st">"hash"</span>])</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"broken rows:"</span>, verify_seal(sealed))</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"head hash:"</span>, head[:<span class="dv">16</span>], <span class="st">"..."</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>row 2 recomputed: True
+broken rows: []
+head hash: f1da23bfb8ccbd11 ...</code></pre>
+</div>
+</div>
+<p>The seal is intact. Now someone changes the accrual’s amount in the proposal row (action 13) from 2,318.45 to 3,318.45.</p>
+<div id="970fdf69" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>edited <span class="op">=</span> sealed.copy()</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>edited.loc[edited.action_id <span class="op">==</span> <span class="dv">13</span>, <span class="st">"arguments"</span>] <span class="op">=</span> (</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>    edited.loc[edited.action_id <span class="op">==</span> <span class="dv">13</span>, <span class="st">"arguments"</span>].<span class="bu">str</span>.replace(<span class="st">"2318.45"</span>, <span class="st">"3318.45"</span>))</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"broken rows after an edit:"</span>, verify_seal(edited))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>broken rows after an edit: [13]</code></pre>
+</div>
+</div>
+<p>The changed row no longer matches its hash. Next, someone deletes Luis’s refused attempt (action 16).</p>
+<div id="7efbc4f8" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>deleted <span class="op">=</span> sealed[sealed.action_id <span class="op">!=</span> <span class="dv">16</span>]</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"broken rows after a delete:"</span>, verify_seal(deleted))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>broken rows after a delete: [17]</code></pre>
+</div>
+</div>
+<p>This time action 17 breaks. Its <code>prev_hash</code> still holds the hash of the deleted row, so the gap shows up in the row after it.</p>
+<p>There is one weakness. Someone who can change the log can also compute all the hashes again. Then every row matches, and <code>verify_seal</code> finds nothing.</p>
+<div id="c1ff3b32" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>forged <span class="op">=</span> seal(deleted.drop(columns<span class="op">=</span>[<span class="st">"prev_hash"</span>, <span class="st">"hash"</span>]))</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"broken rows after a full re-seal:"</span>, verify_seal(forged))</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"head hash still the same?"</span>, forged[<span class="st">"hash"</span>].iloc[<span class="op">-</span><span class="dv">1</span>] <span class="op">==</span> head)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>broken rows after a full re-seal: []
+head hash still the same? False</code></pre>
+</div>
+</div>
+<p>The forged log passes its own check, but its last hash is different. That is why the last hash, the <strong>head</strong>, is written down where the person who can change the log cannot reach it: in the daily close report, or in a second system run by another team.</p>
+<p>So a seal shows tampering. It does not prevent it. In production the log also goes to <strong>append-only storage</strong>, where new rows can be added but old rows cannot be changed or deleted: for example a table where the application’s login may insert but not update or delete, or file storage with a write-once lock. Another team owns its access rules. Note that our <code>log.save(engine)</code> replaces the whole table each time, which is handy for examples. A production log only inserts.</p>
+</section>
+<section id="what-to-log-and-what-not-to-log" class="level2" data-number="22.9">
+<h2 data-number="22.9" class="anchored" data-anchor-id="what-to-log-and-what-not-to-log"><span class="header-section-number">22.9</span> What to log, and what not to log</h2>
+<p>The log should hold enough to answer the six questions, and nothing that makes the log itself a risk.</p>
+<p><strong>Results are cut.</strong> The package cuts the JSON text of every <code>arguments</code> and <code>result</code> value at 2,000 characters and adds “…(cut)”. A trial balance with 46 accounts is longer than that.</p>
+<div id="53f93664" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>scratch <span class="op">=</span> ActionLog(clock<span class="op">=</span>clock)          <span class="co"># a separate log, so the day's log stays clean</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>row <span class="op">=</span> scratch.record(<span class="st">"RUN-9999"</span>, <span class="st">"demo"</span>, <span class="st">"tool_call"</span>, tool<span class="op">=</span><span class="st">"trial_balance"</span>,</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>                     result<span class="op">=</span>erp.gl.trial_balance(erp.as_of))</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(row[<span class="st">"result"</span>]), <span class="st">"characters, ends with:"</span>, row[<span class="st">"result"</span>][<span class="op">-</span><span class="dv">24</span>:])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>2008 characters, ends with: {"account": "620...(cut)</code></pre>
+</div>
+</div>
+<p>The log still shows which tool ran with which arguments. If an auditor needs the full result, the tool can be run again. For a closed period the answer will be the same, because nothing can be posted into it.</p>
+<p><strong>Secrets stay out.</strong> Never log passwords, API keys or full bank account and card numbers. Tool results can contain them by accident: a supplier record with bank details, an email with a card number. The <code>redact()</code> function of <a href="../part2/ch12-memory-context.html" class="quarto-xref"><span>Chapter 12</span></a> can clean every row before it is stored.</p>
+<div id="b9168418" class="cell" data-execution_count="25">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.memory <span class="im">import</span> redact</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RedactingLog(ActionLog):</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""An action log that masks emails, phones, card and bank numbers before it keeps a row."""</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> record(<span class="va">self</span>, <span class="op">*</span>args, <span class="op">**</span>kwargs) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>        row <span class="op">=</span> <span class="bu">super</span>().record(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>        row[<span class="st">"arguments"</span>], row[<span class="st">"result"</span>] <span class="op">=</span> redact(row[<span class="st">"arguments"</span>]), redact(row[<span class="st">"result"</span>])</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> row</span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>safe <span class="op">=</span> RedactingLog(clock<span class="op">=</span>clock)</span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>row <span class="op">=</span> safe.record(<span class="st">"RUN-9998"</span>, <span class="st">"demo"</span>, <span class="st">"tool_call"</span>, tool<span class="op">=</span><span class="st">"supplier_bank_details"</span>,</span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a>                  result<span class="op">=</span>{<span class="st">"remit_to"</span>: <span class="st">"ACH account 4410229938"</span>, <span class="st">"contact"</span>: <span class="st">"ap@cascade.example.com"</span>})</span>
+<span id="cb38-13"><a href="#cb38-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(row[<span class="st">"result"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{"remit_to": "ACH [bank details removed]", "contact": "[email removed]"}</code></pre>
+</div>
+</div>
+<p>Redaction happens before the row is stored, and before it is sealed. A secret that reaches the log once stays in every copy and every backup.</p>
+<p><strong>Keep it as long as the records it explains.</strong> How long should the log be kept? Follow the company’s record rules. An audit trail explains journal entries, vouchers and payments, so it is usually kept at least as long as those records. The exact period depends on the law in each country and on the company’s own policy. Ask the finance and legal teams for the number, and write it into the storage settings.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Large ERP systems keep their own audit trail. Many have <strong>audit tables</strong> that record the old value, the new value, the user and the time for every change to an important field, such as a supplier’s bank account. Their journal headers store who entered and who approved each entry. Give each agent its own user id in such a system. Then the ERP’s reports show which documents an agent prepared, and the agent log adds what the ERP cannot see: the question, the tool calls and the answer. Many companies also send application logs to a central log system run by the security team. Keep the agent log joinable to the ERP by document id, entry id and time.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Proposals without a run id.</strong> A proposing tool that does not pass <code>run_id</code> breaks the link to the question. The proposal exists, but nobody can say who asked for it or what the agent read.</li>
+<li><strong>Logging only the outcome.</strong> A table of approved proposals answers “who approved”. It does not answer “what did the agent read” or “who tried and was refused”. Log every step.</li>
+<li><strong>Editing the log to fix a mistake.</strong> A wrong decision is followed by a new row, exactly like a reversal in the ledger. An edited row breaks the seal, and it should.</li>
+<li><strong>Keeping the head hash next to the log.</strong> Whoever can change the log can then change the head too.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="22.10">
+<h2 data-number="22.10" class="anchored" data-anchor-id="summary"><span class="header-section-number">22.10</span> Summary</h2>
+<ul>
+<li>An audit trail answers six questions about every change: who asked, which agent proposed it, what it read, who approved it, when, and what changed. The <code>agent_action</code> and <code>agent_proposal</code> tables hold every answer, tied together by the run id and the proposal id.</li>
+<li>With <code>queue.log_refusals = True</code>, a refused approval leaves a <code>decision</code> row with the status <code>refused</code>, like Luis’s attempt on the Westline voucher.</li>
+<li>Saved to a database, the two tables answer audit questions with plain SQL, including a join from each proposal to its question.</li>
+<li><code>trace()</code> follows a journal entry or voucher back to its run. The person’s name lives in the queue, because neither handler stores it in the ERP record.</li>
+<li>A separation of duties report compares who asked with who approved. It found Dana’s accrual.</li>
+<li><code>seal()</code> and <code>verify_seal()</code> show edited and deleted rows. Keep the head hash elsewhere, and keep the log in append-only storage.</li>
+<li>Results are cut at 2,000 characters, secrets are redacted before a row is stored, and the log is kept as long as the company’s record rules say.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="22.11">
+<h2 data-number="22.11" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">22.11</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>Store the approver in the ERP.</strong> Write your own handler for <code>supplier_voucher</code> that also sets <code>approved_by</code> on the voucher from the payload, and register it with <code>queue.register()</code>. Propose and approve INB-0002 on a fresh <code>build_pinecrest()</code> and print the voucher’s <code>approved_by</code>. Book 1’s journal entry has no such field. Write a journal handler that adds “approved by” and the name to the entry’s description. Why is a real field better than text in a description?</li>
+<li><strong>A rejection in the trail.</strong> Ask the invoice agent about INB-0001 twice, so two proposals for the same bill wait. Reject the second one with a note. Write the SQL query that lists rejected proposals with their notes and the person who rejected them.</li>
+<li><strong>A preventive check.</strong> Write a policy function <code>no_self_approval(proposal, approver)</code> that looks up the question row of <code>proposal.run_id</code> in the log and raises <code>PermissionError</code> when its <code>user_name</code> equals the approver. Combine it with <code>ApprovalPolicy()</code> and set it as <code>queue.policy</code>. Try Dana’s accrual again. Is the refused row in the log?</li>
+<li><strong>What did the agent read?</strong> Write a function <code>inputs_of(entry_id)</code> that uses <code>trace()</code> and returns only the <code>tool_call</code> rows, with each tool’s name and arguments. Run it for the accrual and for VCH-260106.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="22.12">
+<h2 data-number="22.12" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">22.12</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Audit trail</td>
+<td>The records that show the history of a change, from the request to the posting, kept so someone else can check it</td>
+</tr>
+<tr class="even">
+<td>Run id</td>
+<td>The id of one agent run; it ties the question, tool calls, proposal and decisions together</td>
+</tr>
+<tr class="odd">
+<td>Refused row</td>
+<td>A decision row with the status <code>refused</code>: a person tried to approve and the policy said no</td>
+</tr>
+<tr class="even">
+<td>Separation of duties</td>
+<td>One person should not do every step of a money transaction alone</td>
+</tr>
+<tr class="odd">
+<td>Detective control</td>
+<td>A check that finds a problem after it happened, such as a report</td>
+</tr>
+<tr class="even">
+<td>Preventive control</td>
+<td>A check that stops a problem before it happens, such as an approval policy</td>
+</tr>
+<tr class="odd">
+<td>Hash</td>
+<td>A short fingerprint of a text; a change of one character gives a different hash</td>
+</tr>
+<tr class="even">
+<td>Hash chain</td>
+<td>Hashes where each row’s hash includes the hash of the row before it</td>
+</tr>
+<tr class="odd">
+<td>Head hash</td>
+<td>The last hash of a chain; it depends on every row, so it is kept somewhere else</td>
+</tr>
+<tr class="even">
+<td>Append-only storage</td>
+<td>Storage where new rows can be added but old rows cannot be changed or deleted</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="what-is-next" class="level2" data-number="22.13">
+<h2 data-number="22.13" class="anchored" data-anchor-id="what-is-next"><span class="header-section-number">22.13</span> What is next</h2>
+<p>Our agents call tools that live in the same Python process. In a company, many different agents and applications want the same tools: the ERP’s read-only lookups, a reporting tool, an assistant in a chat window. In <a href="ch23-mcp-server.html" class="quarto-xref"><span>Chapter 23</span></a> we put Pinecrest’s tools behind a standard protocol, the Model Context Protocol, so that any agent that speaks it can use them. The audit rules of this chapter go with the tools: every call through the server is a call we can log.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch21-guardrails.html" class="pagination-link" aria-label="Guardrails">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch23-mcp-server.html" class="pagination-link" aria-label="The ERP as an MCP server">
+        <span class="nav-page-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

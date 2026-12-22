@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>18&nbsp; The month-end close assistant – AI Agents from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch19-planning.html" rel="next">
+<link href="../part3/ch17-replenishment-agent.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-e00be8ebb51dd31a3ece6132c572a312.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part3/ch13-proposals-not-postings.html">Part 3: Agents that act, with a person approving</a></li><li class="breadcrumb-item"><a href="../part3/ch18-month-end-close.html"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">AI Agents from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/erpagents" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: The story and the basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-invoice-nobody-read.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">The invoice nobody read</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-first-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">A first agent in 50 lines</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-what-is-an-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">What an agent is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-setting-up.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Setting up Python, the packages and a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The data the agents see</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-tools-function-calling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Tools and function calling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Reading the ERP safely</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch07-read-only-access.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Read-only access to the ERP database</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch08-text-to-sql.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">A text-to-SQL finance assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch09-asking-the-ledger.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Asking the ledger</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch10-searching-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Searching invoices, policies and contracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-knowledge-graph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">A knowledge graph of suppliers, items, orders and accounts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-memory-context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Memory and context</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Agents that act, with a person approving</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch13-proposals-not-postings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Proposals, not postings</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch14-invoice-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">The invoice processing agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch15-duplicate-fraud-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">The duplicate and fraud alert agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch16-collections-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">The collections and customer service agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch17-replenishment-agent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-month-end-close.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Many agents and production</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch19-planning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch20-agent-teams.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Teams of agents across modules</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-guardrails.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Guardrails</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-audit-trail.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">The audit trail</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-mcp-server.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">The ERP as an MCP server</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-framework.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">The same agent in a framework</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: Measuring and running agents</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch25-question-sets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Testing agents with question sets</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch26-testing-sql-search.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Testing text-to-SQL and search</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch27-cost-speed-caching.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Cost, speed and caching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch28-local-hosted.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Local models and hosted models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch29-monitoring.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Monitoring agents in production</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch30-agent-api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">An agent API and an approvals inbox</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#monday-2-february-closing-january" id="toc-monday-2-february-closing-january" class="nav-link active" data-scroll-target="#monday-2-february-closing-january"><span class="header-section-number">18.1</span> Monday, 2 February: closing January</a></li>
+  <li><a href="#the-checklist-read-from-the-policy" id="toc-the-checklist-read-from-the-policy" class="nav-link" data-scroll-target="#the-checklist-read-from-the-policy"><span class="header-section-number">18.2</span> The checklist, read from the policy</a></li>
+  <li><a href="#step-1-costs-used-but-not-yet-billed" id="toc-step-1-costs-used-but-not-yet-billed" class="nav-link" data-scroll-target="#step-1-costs-used-but-not-yet-billed"><span class="header-section-number">18.3</span> Step 1: costs used but not yet billed</a>
+  <ul class="collapse">
+  <li><a href="#accruals-and-reversals-in-plain-words" id="toc-accruals-and-reversals-in-plain-words" class="nav-link" data-scroll-target="#accruals-and-reversals-in-plain-words"><span class="header-section-number">18.3.1</span> Accruals and reversals in plain words</a></li>
+  <li><a href="#finding-the-unbilled-cost" id="toc-finding-the-unbilled-cost" class="nav-link" data-scroll-target="#finding-the-unbilled-cost"><span class="header-section-number">18.3.2</span> Finding the unbilled cost</a></li>
+  <li><a href="#the-proposing-tool" id="toc-the-proposing-tool" class="nav-link" data-scroll-target="#the-proposing-tool"><span class="header-section-number">18.3.3</span> The proposing tool</a></li>
+  </ul></li>
+  <li><a href="#step-2-grir-stays-open-and-that-is-correct" id="toc-step-2-grir-stays-open-and-that-is-correct" class="nav-link" data-scroll-target="#step-2-grir-stays-open-and-that-is-correct"><span class="header-section-number">18.4</span> Step 2: GR/IR stays open, and that is correct</a></li>
+  <li><a href="#step-3-reconciliations" id="toc-step-3-reconciliations" class="nav-link" data-scroll-target="#step-3-reconciliations"><span class="header-section-number">18.5</span> Step 3: reconciliations</a></li>
+  <li><a href="#step-4-possible-duplicate-payments" id="toc-step-4-possible-duplicate-payments" class="nav-link" data-scroll-target="#step-4-possible-duplicate-payments"><span class="header-section-number">18.6</span> Step 4: possible duplicate payments</a></li>
+  <li><a href="#step-5-variance-notes" id="toc-step-5-variance-notes" class="nav-link" data-scroll-target="#step-5-variance-notes"><span class="header-section-number">18.7</span> Step 5: variance notes</a></li>
+  <li><a href="#the-assistant-at-work" id="toc-the-assistant-at-work" class="nav-link" data-scroll-target="#the-assistant-at-work"><span class="header-section-number">18.8</span> The assistant at work</a></li>
+  <li><a href="#step-6-the-close-package" id="toc-step-6-the-close-package" class="nav-link" data-scroll-target="#step-6-the-close-package"><span class="header-section-number">18.9</span> Step 6: the close package</a>
+  <ul class="collapse">
+  <li><a href="#who-may-close-the-month" id="toc-who-may-close-the-month" class="nav-link" data-scroll-target="#who-may-close-the-month"><span class="header-section-number">18.9.1</span> Who may close the month</a></li>
+  </ul></li>
+  <li><a href="#part-3-in-one-monday" id="toc-part-3-in-one-monday" class="nav-link" data-scroll-target="#part-3-in-one-monday"><span class="header-section-number">18.10</span> Part 3 in one Monday</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">18.11</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">18.12</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">18.13</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part3/ch13-proposals-not-postings.html">Part 3: Agents that act, with a person approving</a></li><li class="breadcrumb-item"><a href="../part3/ch18-month-end-close.html"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch18" class="quarto-section-identifier"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">The month-end close assistant</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What the month-end close is, and why every step ends with a person’s signature.</li>
+<li>How to turn a close checklist into data and a tool for each step.</li>
+<li>What an accrual and a reversal are, and how the assistant proposes one for an unbilled electricity bill.</li>
+<li>How to reconcile control accounts, handle an open item, and write variance notes from tool results.</li>
+<li>How a close package ends with one proposal that only the CFO may approve, and what a locked period means.</li>
+</ul>
+<section id="monday-2-february-closing-january" class="level2" data-number="18.1">
+<h2 data-number="18.1" class="anchored" data-anchor-id="monday-2-february-closing-january"><span class="header-section-number">18.1</span> Monday, 2 February: closing January</h2>
+<p>It is Monday 2 February 2026, the first working day of February. All morning, four agents from the earlier chapters of Part 3 have been busy at Pinecrest Outfitters. The invoice agent read the supplier inbox (<a href="ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a>). The duplicate and fraud alert agent found the Westline pair (<a href="ch15-duplicate-fraud-agent.html" class="quarto-xref"><span>Chapter 15</span></a>). The collections agent drafted emails to late customers (<a href="ch16-collections-agent.html" class="quarto-xref"><span>Chapter 16</span></a>). The replenishment agent proposed new purchase orders (<a href="ch17-replenishment-agent.html" class="quarto-xref"><span>Chapter 17</span></a>).</p>
+<p>Now Dana Brooks, the controller, starts the most important job of the week: closing January. To <strong>close</strong> a month means to check that the books for that month are complete and correct, fix what is missing, and then lock the month so nobody can post into it again. After the close, January’s numbers are final. Grace Kim, the CFO, reports them to the owners and the bank.</p>
+<p>Pinecrest’s close follows a written checklist, policy POL-CL-01. In this chapter we build a <strong>close assistant</strong>: an agent that works through the checklist, runs the checks, and prepares every entry and every note. Dana and Grace approve. The assistant never closes the month itself. It cannot, because the close is a proposal like every other change in Part 3 (<a href="ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a>).</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A[Close checklist POL-CL-01] --&gt; B[1 Unbilled costs]
+    B --&gt; B1{Dana approves the accrual}
+    B1 --&gt; C[2 GR/IR review]
+    C --&gt; D[3 Reconciliations]
+    D --&gt; D1{Dana reconciles the bank statement}
+    D1 --&gt; E[4 Possible duplicate payments]
+    E --&gt; E1[Open item: wait for Westline]
+    E1 --&gt; F[5 Variance notes]
+    F --&gt; G[6 Close package]
+    G --&gt; G1{Grace approves the close}
+    G1 --&gt; H[January 2026 locked]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>The diamonds are the points where a person decides. Everything else is the assistant’s work: reading, checking, drafting and proposing.</p>
+</section>
+<section id="the-checklist-read-from-the-policy" class="level2" data-number="18.2">
+<h2 data-number="18.2" class="anchored" data-anchor-id="the-checklist-read-from-the-policy"><span class="header-section-number">18.2</span> The checklist, read from the policy</h2>
+<p>We build the company, a log and the approval queue with Pinecrest’s rules. The clock is fixed, so the log prints the same times every time the book is built.</p>
+<div id="2fe7f72f" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date, datetime</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents <span class="im">import</span> ActionLog, Agent, ToolBox, get_model, tool</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.actions <span class="im">import</span> pinecrest_queue</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.company <span class="im">import</span> build_pinecrest</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.documents <span class="im">import</span> pinecrest_documents</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.ledger_tools <span class="im">import</span> ledger_toolbox</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>erp <span class="op">=</span> build_pinecrest()                       <span class="co"># Pinecrest at the end of January 2026</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>clock <span class="op">=</span> <span class="kw">lambda</span>: datetime(<span class="dv">2026</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">9</span>, <span class="dv">0</span>)    <span class="co"># Monday morning, fixed for the book</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>log <span class="op">=</span> ActionLog(clock<span class="op">=</span>clock)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>queue, outbox <span class="op">=</span> pinecrest_queue(erp, log<span class="op">=</span>log, clock<span class="op">=</span>clock)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>ledger <span class="op">=</span> ledger_toolbox(erp)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>policies <span class="op">=</span> {d.doc_id: d <span class="cf">for</span> d <span class="kw">in</span> pinecrest_documents(erp)}</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(policies[<span class="st">"POL-CL-01"</span>].text.strip())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Pinecrest Outfitters month-end close checklist. Owner: Dana Brooks.
+
+Day 1: post all supplier invoices received by the last day of the month. Accrue for goods received but not
+invoiced (GR/IR stays open) and for services used but not yet billed, such as utilities.
+Day 2: reconcile the bank account, card clearing, accounts receivable, accounts payable and GR/IR to their
+sub-ledgers. Review match exceptions and possible duplicate payments.
+Day 3: compare every income statement account with the budget. Explain any variance above 10 percent and above
+2,000 dollars in a short note.
+Day 4: the controller reviews and the CFO approves the close. The period is locked.</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pinecrest Outfitters, its staff, suppliers, budget and close checklist are not real. We generate January 2026 with the real code of books 1 to 3, add a small budget and a few loose ends on purpose. Real ERP data has the same shape, so everything you learn here works on real data too.</p>
+</div>
+</div>
+<p>The policy has four days. We turn it into six steps, each with a day, an owner, a status and a short result. A checklist as data is better than a checklist in a document: code can update it, the agent can read it, and anyone can print it at any time.</p>
+<div id="22885883" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>CHECKLIST <span class="op">=</span> [</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"step"</span>: <span class="dv">1</span>, <span class="st">"day"</span>: <span class="dv">1</span>, <span class="st">"task"</span>: <span class="st">"Accrue costs used but not yet billed"</span>, <span class="st">"owner"</span>: <span class="st">"Dana Brooks"</span>},</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"step"</span>: <span class="dv">2</span>, <span class="st">"day"</span>: <span class="dv">1</span>, <span class="st">"task"</span>: <span class="st">"Review GR/IR: goods received, not invoiced"</span>, <span class="st">"owner"</span>: <span class="st">"Dana Brooks"</span>},</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"step"</span>: <span class="dv">3</span>, <span class="st">"day"</span>: <span class="dv">2</span>, <span class="st">"task"</span>: <span class="st">"Reconcile bank, card clearing, AR, AP and GR/IR"</span>, <span class="st">"owner"</span>: <span class="st">"Dana Brooks"</span>},</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"step"</span>: <span class="dv">4</span>, <span class="st">"day"</span>: <span class="dv">2</span>, <span class="st">"task"</span>: <span class="st">"Review possible duplicate payments"</span>, <span class="st">"owner"</span>: <span class="st">"Luis Ortega"</span>},</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"step"</span>: <span class="dv">5</span>, <span class="st">"day"</span>: <span class="dv">3</span>, <span class="st">"task"</span>: <span class="st">"Explain variances above 10% and $2,000"</span>, <span class="st">"owner"</span>: <span class="st">"Dana Brooks"</span>},</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"step"</span>: <span class="dv">6</span>, <span class="st">"day"</span>: <span class="dv">4</span>, <span class="st">"task"</span>: <span class="st">"Controller reviews, CFO approves the close"</span>, <span class="st">"owner"</span>: <span class="st">"Grace Kim"</span>},</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> CHECKLIST:</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    s.update(status<span class="op">=</span><span class="st">"open"</span>, result<span class="op">=</span><span class="st">""</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mark(step: <span class="bu">int</span>, status: <span class="bu">str</span>, result: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Record the outcome of one checklist step."""</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    CHECKLIST[step <span class="op">-</span> <span class="dv">1</span>].update(status<span class="op">=</span>status, result<span class="op">=</span>result)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> current_run() <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""The run id of the agent run in progress, so a proposal links to the question behind it."""</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    last <span class="op">=</span> log.rows[<span class="op">-</span><span class="dv">1</span>] <span class="cf">if</span> log.rows <span class="cf">else</span> {}</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> last.get(<span class="st">"run_id"</span>, <span class="st">""</span>) <span class="cf">if</span> last.get(<span class="st">"kind"</span>) <span class="kw">in</span> (<span class="st">"question"</span>, <span class="st">"tool_call"</span>) <span class="cf">else</span> <span class="st">""</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The <code>current_run()</code> helper is a small trick. While an agent runs, the last row in the log belongs to its run. A tool that proposes something reads that run id, so the proposal points back to the question that caused it. When we call a tool directly from Python, there is no run and the id stays empty.</p>
+<p>The first tool shows the checklist.</p>
+<div id="dc8bb39d" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"checklist"</span>, <span class="st">"status"</span>, <span class="st">"step"</span>, <span class="st">"todo"</span>, <span class="st">"progress"</span>, <span class="st">"close"</span>))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close_checklist() <span class="op">-&gt;</span> <span class="bu">list</span>[<span class="bu">dict</span>]:</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""The month-end close checklist (policy POL-CL-01) with the status and result of every step."""</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [{k: s[k] <span class="cf">for</span> k <span class="kw">in</span> (<span class="st">"step"</span>, <span class="st">"day"</span>, <span class="st">"task"</span>, <span class="st">"status"</span>, <span class="st">"result"</span>, <span class="st">"owner"</span>)} <span class="cf">for</span> s <span class="kw">in</span> CHECKLIST]</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(close_checklist())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">step</th>
+<th data-quarto-table-cell-role="th">day</th>
+<th data-quarto-table-cell-role="th">task</th>
+<th data-quarto-table-cell-role="th">status</th>
+<th data-quarto-table-cell-role="th">result</th>
+<th data-quarto-table-cell-role="th">owner</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>1</td>
+<td>Accrue costs used but not yet billed</td>
+<td>open</td>
+<td></td>
+<td>Dana Brooks</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>1</td>
+<td>Review GR/IR: goods received, not invoiced</td>
+<td>open</td>
+<td></td>
+<td>Dana Brooks</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>3</td>
+<td>2</td>
+<td>Reconcile bank, card clearing, AR, AP and GR/IR</td>
+<td>open</td>
+<td></td>
+<td>Dana Brooks</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>4</td>
+<td>2</td>
+<td>Review possible duplicate payments</td>
+<td>open</td>
+<td></td>
+<td>Luis Ortega</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>5</td>
+<td>3</td>
+<td>Explain variances above 10% and $2,000</td>
+<td>open</td>
+<td></td>
+<td>Dana Brooks</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>6</td>
+<td>4</td>
+<td>Controller reviews, CFO approves the close</td>
+<td>open</td>
+<td></td>
+<td>Grace Kim</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Six open steps. Let us work through them one at a time.</p>
+</section>
+<section id="step-1-costs-used-but-not-yet-billed" class="level2" data-number="18.3">
+<h2 data-number="18.3" class="anchored" data-anchor-id="step-1-costs-used-but-not-yet-billed"><span class="header-section-number">18.3</span> Step 1: costs used but not yet billed</h2>
+<section id="accruals-and-reversals-in-plain-words" class="level3" data-number="18.3.1">
+<h3 data-number="18.3.1" class="anchored" data-anchor-id="accruals-and-reversals-in-plain-words"><span class="header-section-number">18.3.1</span> Accruals and reversals in plain words</h3>
+<p>Pinecrest used electricity all through January. The power company sends its bill after the month ends. If nobody does anything, January shows no electricity cost at all, and February shows it instead. January’s profit would look too high, and February’s too low.</p>
+<p>An <strong>accrual</strong> fixes this. It is a journal entry that records a cost in the month it was used, before the bill is in the books. The entry debits the expense (6200 Utilities) and credits a liability, 2110 Accrued Expenses. A <strong>liability</strong> is money the company owes. “Accrued expenses” means “costs we owe but have not been billed for in the books yet”.</p>
+<p>An accrual is temporary. When the real bill is entered in February, it also debits 6200. Without a correction, the cost would be counted twice. So the accrual is undone in February with a <strong>reversal</strong>: the same entry with debit and credit swapped. After the reversal and the real bill, February carries no extra cost, and January carries the right one. Book 1 tells this story in full, with its own accruals and reversals.</p>
+</section>
+<section id="finding-the-unbilled-cost" class="level3" data-number="18.3.2">
+<h3 data-number="18.3.2" class="anchored" data-anchor-id="finding-the-unbilled-cost"><span class="header-section-number">18.3.2</span> Finding the unbilled cost</h3>
+<p>Which costs are missing? A simple and useful test: an expense account that has a budget but no actual at all. Then we look in today’s supplier inbox (<a href="ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a>) for a bill that explains it.</p>
+<div id="f3fcb454" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.inbox <span class="im">import</span> supplier_inbox, parse_invoice, check_invoice</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>bva <span class="op">=</span> ledger[<span class="st">"budget_vs_actual"</span>](period<span class="op">=</span><span class="st">"2026-01"</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>missing <span class="op">=</span> bva[(bva.account_type <span class="op">==</span> <span class="st">"expense"</span>) <span class="op">&amp;</span> (bva.budget <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">&amp;</span> (bva.actual <span class="op">==</span> <span class="dv">0</span>)]</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(missing[[<span class="st">"account"</span>, <span class="st">"account_name"</span>, <span class="st">"budget"</span>, <span class="st">"actual"</span>]].to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> {d.doc_id: d <span class="cf">for</span> d <span class="kw">in</span> supplier_inbox()}</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>bill <span class="op">=</span> parse_invoice(inbox[<span class="st">"INB-0003"</span>].text)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(bill.invoice_no, bill.supplier_name, bill.invoice_date, bill.total, bill.notes)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(check_invoice(erp, bill)[<span class="st">"findings"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>account account_name  budget  actual
+   6200    Utilities  2400.0     0.0
+FRPL-2026-0117 Front Range Power and Light 2026-01-31 2318.45 ['Electricity, Commerce City fulfillment center, 1 to 31 January 2026.']
+[{'check': 'unknown_supplier', 'detail': 'Front Range Power and Light is not in the supplier master. Someone must set it up and check it before any payment.'}]</code></pre>
+</div>
+</div>
+<p>One account, 6200 Utilities, and one bill that explains it: Front Range Power and Light, $2,318.45, for electricity from 1 to 31 January. The invoice agent could not enter this bill as a voucher, because Front Range Power and Light is not set up as a supplier. Setting up a supplier is a person’s job, with checks on the bank account (book 2). That takes time. The close cannot wait for it, so the cost is accrued.</p>
+</section>
+<section id="the-proposing-tool" class="level3" data-number="18.3.3">
+<h3 data-number="18.3.3" class="anchored" data-anchor-id="the-proposing-tool"><span class="header-section-number">18.3.3</span> The proposing tool</h3>
+<p>The tool builds the entry from the bill and proposes it. It never posts. It also checks whether the same accrual was already proposed. An agent may be asked the same thing twice, and a second identical proposal would only confuse the approver.</p>
+<div id="e1cac0cf" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>ACCRUAL_REF <span class="op">=</span> <span class="st">"ACC-2601-UTIL"</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(writes<span class="op">=</span><span class="va">True</span>, keywords<span class="op">=</span>(<span class="st">"accrual"</span>, <span class="st">"accrue"</span>, <span class="st">"utilities"</span>, <span class="st">"unbilled"</span>, <span class="st">"electricity"</span>))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> propose_utilities_accrual() <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Propose the January accrual for the electricity bill that is not entered yet (Dr 6200 Utilities, Cr 2110 Accrued Expenses), to be reversed in February. A person approves it."""</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    old <span class="op">=</span> [p <span class="cf">for</span> p <span class="kw">in</span> queue.proposals.values() <span class="cf">if</span> p.payload.get(<span class="st">"reference"</span>) <span class="op">==</span> ACCRUAL_REF]</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> old:</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> old[<span class="dv">0</span>]</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">"proposal_id"</span>: p.proposal_id, <span class="st">"status"</span>: p.status, <span class="st">"amount"</span>: p.amount, <span class="st">"note"</span>: <span class="st">"already proposed"</span>}</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    amount <span class="op">=</span> <span class="bu">round</span>(bill.total, <span class="dv">2</span>)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    payload <span class="op">=</span> {<span class="st">"date"</span>: <span class="st">"2026-01-31"</span>, <span class="st">"reference"</span>: ACCRUAL_REF, <span class="st">"source"</span>: <span class="st">"GL"</span>,</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>               <span class="st">"description"</span>: <span class="ss">f"Accrue </span><span class="sc">{</span>bill<span class="sc">.</span>supplier_name<span class="sc">}</span><span class="ss"> </span><span class="sc">{</span>bill<span class="sc">.</span>invoice_no<span class="sc">}</span><span class="ss">, electricity January 2026"</span>,</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>               <span class="st">"lines"</span>: [{<span class="st">"account"</span>: <span class="st">"6200"</span>, <span class="st">"debit"</span>: amount, <span class="st">"department"</span>: <span class="st">"D300"</span>, <span class="st">"location"</span>: <span class="st">"DEN"</span>},</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>                         {<span class="st">"account"</span>: <span class="st">"2110"</span>, <span class="st">"credit"</span>: amount}],</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>               <span class="st">"reverse_on"</span>: <span class="st">"2026-02-01"</span>,</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>               <span class="st">"note"</span>: <span class="st">"Reverse when the bill is entered in February, after the supplier is set up."</span>}</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> queue.propose(<span class="st">"close_assistant"</span>, <span class="st">"accrual"</span>, <span class="ss">f"Accrue electricity for January, </span><span class="sc">{</span>amount<span class="sc">:,.2f}</span><span class="ss">"</span>,</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>                      payload, amount<span class="op">=</span>amount, run_id<span class="op">=</span>current_run())</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"proposal_id"</span>: p.proposal_id, <span class="st">"status"</span>: p.status, <span class="st">"amount"</span>: amount,</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>            <span class="st">"approvers"</span>: queue.policy.who_can_approve(<span class="st">"accrual"</span>, amount)}</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>propose_utilities_accrual()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<pre><code>{'proposal_id': 'PRP-0001',
+ 'status': 'proposed',
+ 'amount': 2318.45,
+ 'approvers': ['Dana Brooks', 'Grace Kim']}</code></pre>
+</div>
+</div>
+<p>The payload carries everything a person needs to judge the entry: the date, both lines, the reference to the bill and a note about the reversal. <code>who_can_approve</code> tells us that Dana, as controller, may approve an accrual of this size, and so may Grace. Dana compares the amount with the bill in the inbox and approves.</p>
+<div id="c4923ee7" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> queue.approve(<span class="st">"PRP-0001"</span>, <span class="st">"Dana Brooks"</span>, note<span class="op">=</span><span class="st">"Checked against FRPL-2026-0117"</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(p.status, p.result)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> acct <span class="kw">in</span> (<span class="st">"6200"</span>, <span class="st">"2110"</span>):</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(acct, erp.gl.chart[acct].name, erp.gl.balance(acct, erp.as_of))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>mark(<span class="dv">1</span>, <span class="st">"done"</span>, <span class="ss">f"</span><span class="sc">{</span>ACCRUAL_REF<span class="sc">}</span><span class="ss"> posted as entry </span><span class="sc">{</span>p<span class="sc">.</span>result[<span class="st">'entry_id'</span>]<span class="sc">}</span><span class="ss">; reverse in February"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>done {'entry_id': 7960}
+6200 Utilities 2318.45
+2110 Accrued Expenses 2318.45</code></pre>
+</div>
+</div>
+<p>The handler from <a href="ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a> posted the entry, and the proposal and its decision row record Dana as the approver. Utilities now shows $2,318.45 for January, and 2110 shows the same amount owed.</p>
+</section>
+</section>
+<section id="step-2-grir-stays-open-and-that-is-correct" class="level2" data-number="18.4">
+<h2 data-number="18.4" class="anchored" data-anchor-id="step-2-grir-stays-open-and-that-is-correct"><span class="header-section-number">18.4</span> Step 2: GR/IR stays open, and that is correct</h2>
+<p><strong>GR/IR</strong> (goods received, invoice received) is a clearing account from book 2. When goods arrive, procure to pay debits inventory and credits GR/IR. When the matching supplier invoice is approved, GR/IR is debited and accounts payable is credited. So the GR/IR balance is the value of goods received but not yet invoiced in the books. In other words, GR/IR is an accrual that the ERP keeps by itself.</p>
+<div id="ffacba81" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"grir"</span>, <span class="st">"gr/ir"</span>, <span class="st">"received"</span>, <span class="st">"not"</span>, <span class="st">"invoiced"</span>, <span class="st">"2010"</span>, <span class="st">"clearing"</span>))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> grir_review() <span class="op">-&gt;</span> <span class="bu">list</span>[<span class="bu">dict</span>]:</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""What is behind GR/IR account 2010: receipts not yet matched to an approved invoice, by purchase order, with the voucher and the match exception that holds it."""</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    open_ <span class="op">=</span> erp.p2p.gr_ir_open()</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    exc <span class="op">=</span> erp.p2p.exceptions().drop_duplicates(<span class="st">"voucher_id"</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> []</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (po_id, supplier), g <span class="kw">in</span> open_.groupby([<span class="st">"po_id"</span>, <span class="st">"supplier"</span>]):</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>        v <span class="op">=</span> exc[exc.po_id <span class="op">==</span> po_id]</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        rows.append({<span class="st">"po_id"</span>: po_id, <span class="st">"supplier"</span>: supplier, <span class="st">"open_value"</span>: <span class="bu">round</span>(g.open_value.<span class="bu">sum</span>(), <span class="dv">2</span>),</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"voucher_id"</span>: v.voucher_id.iloc[<span class="dv">0</span>] <span class="cf">if</span> <span class="bu">len</span>(v) <span class="cf">else</span> <span class="st">""</span>,</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"exception"</span>: v.detail.iloc[<span class="dv">0</span>] <span class="cf">if</span> <span class="bu">len</span>(v) <span class="cf">else</span> <span class="st">""</span>, <span class="st">"lines"</span>: <span class="bu">len</span>(g)})</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> rows</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>grir <span class="op">=</span> pd.DataFrame(grir_review())</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(grir.to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Total:"</span>, <span class="bu">round</span>(grir.open_value.<span class="bu">sum</span>(), <span class="dv">2</span>), <span class="st">" GL 2010:"</span>, erp.gl.balance(<span class="st">"2010"</span>, erp.as_of))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    po_id             supplier  open_value voucher_id                                        exception  lines
+PO-260002 Northfork Down Works     77285.0 VCH-260002                          price 36.04 vs PO 34.00     24
+PO-260003     Cascade Rainwear     19818.0 VCH-260003 billed 26 but only 0 received and not yet billed     10
+Total: 97103.0  GL 2010: 97103.00</code></pre>
+</div>
+</div>
+<p>Account 2010 holds $97,103.00, and every dollar is explained by the two match exceptions from <a href="ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a>:</p>
+<ul>
+<li>Northfork Down Works (<code>VCH-260002</code>) billed line 3 at 36.04 instead of the PO price of 34.00. The whole voucher waits in exception, so all 24 received lines of PO-260002 are still in GR/IR.</li>
+<li>Cascade Rainwear (<code>VCH-260003</code>) billed the Reno lines that never arrived. The Denver lines did arrive, so their value sits in GR/IR until the voucher is fixed.</li>
+</ul>
+<p>The goods are on Pinecrest’s shelves, and Pinecrest owes for them. GR/IR records exactly that. Leaving it open is correct, and the checklist says so (“GR/IR stays open”). The close does not need to fix the exceptions; the buyer and accounts payable do that in February. It only needs to know why the balance is there.</p>
+<div id="4dd877a8" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>mark(<span class="dv">2</span>, <span class="st">"done, open items"</span>, <span class="st">"97,103.00 behind VCH-260002 and VCH-260003 (match exceptions)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="step-3-reconciliations" class="level2" data-number="18.5">
+<h2 data-number="18.5" class="anchored" data-anchor-id="step-3-reconciliations"><span class="header-section-number">18.5</span> Step 3: reconciliations</h2>
+<p>To <strong>reconcile</strong> an account means to prove that its balance is right by comparing it with a second, independent record. For a control account the second record is the sub-ledger: the list of open customer invoices for receivables, open supplier invoices for payables, open receipts for GR/IR. Books 1 to 3 each have a <code>reconcile()</code> method. Card clearing has none, so we compare it ourselves.</p>
+<p><strong>Card clearing</strong> (account 1050) holds card payments that the card processor has captured but not yet paid out to the bank. The last payout was on Monday 26 January, for captures through 25 January. So 1050 should equal the card payments that are not in any payout yet.</p>
+<div id="1bf6d657" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> erp_o2c</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"reconcile"</span>, <span class="st">"reconciliation"</span>, <span class="st">"tie"</span>, <span class="st">"subledger"</span>, <span class="st">"difference"</span>, <span class="st">"control"</span>))</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reconciliation_report(as_of: date) <span class="op">-&gt;</span> <span class="bu">list</span>[<span class="bu">dict</span>]:</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Reconcile the control accounts with their sub-ledgers on a date: receivables, payables, GR/IR, card clearing and the bank.</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="co">        as_of: The date, like 2026-01-31.</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    ar <span class="op">=</span> erp.o2c.reconcile(as_of)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> [(<span class="st">"Accounts receivable"</span>, <span class="st">"1100"</span>, ar[<span class="st">"general_ledger"</span>], ar[<span class="st">"subledger"</span>])]</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> r <span class="kw">in</span> erp.p2p.reconcile(as_of).itertuples():</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>        rows.append((r.control, r.account, r.gl, r.subledger))</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    pay <span class="op">=</span> erp_o2c.to_frames(erp.o2c)[<span class="st">"payment"</span>]</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    waiting <span class="op">=</span> pay[(pay.method <span class="op">==</span> <span class="st">"card"</span>) <span class="op">&amp;</span> (pay.payout_id.fillna(<span class="st">""</span>) <span class="op">==</span> <span class="st">""</span>)</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>                  <span class="op">&amp;</span> (pay.payment_date <span class="op">&lt;=</span> as_of)]</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>    rows.append((<span class="st">"Card clearing"</span>, <span class="st">"1050"</span>, erp.gl.balance(<span class="st">"1050"</span>, as_of), <span class="bu">round</span>(waiting.amount.<span class="bu">sum</span>(), <span class="dv">2</span>)))</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> [{<span class="st">"control"</span>: c, <span class="st">"status"</span>: <span class="st">"ties"</span> <span class="cf">if</span> <span class="bu">abs</span>(<span class="bu">float</span>(g) <span class="op">-</span> <span class="bu">float</span>(s)) <span class="op">&lt;</span> <span class="fl">0.005</span> <span class="cf">else</span> <span class="st">"DIFFERENCE"</span>,</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>            <span class="st">"difference"</span>: <span class="bu">round</span>(<span class="bu">float</span>(g) <span class="op">-</span> <span class="bu">float</span>(s), <span class="dv">2</span>), <span class="st">"gl"</span>: <span class="bu">float</span>(g), <span class="st">"subledger"</span>: <span class="bu">float</span>(s), <span class="st">"account"</span>: a}</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>           <span class="cf">for</span> c, a, g, s <span class="kw">in</span> rows]</span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>    out.append({<span class="st">"control"</span>: <span class="st">"Bank"</span>, <span class="st">"status"</span>: <span class="st">"needs the bank statement"</span>, <span class="st">"difference"</span>: <span class="va">None</span>,</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>                <span class="st">"gl"</span>: <span class="bu">float</span>(erp.gl.balance(<span class="st">"1000"</span>, as_of)), <span class="st">"subledger"</span>: <span class="va">None</span>, <span class="st">"account"</span>: <span class="st">"1000"</span>})</span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a>recon <span class="op">=</span> pd.DataFrame(reconciliation_report(as_of<span class="op">=</span>erp.as_of))</span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>recon</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">control</th>
+<th data-quarto-table-cell-role="th">status</th>
+<th data-quarto-table-cell-role="th">difference</th>
+<th data-quarto-table-cell-role="th">gl</th>
+<th data-quarto-table-cell-role="th">subledger</th>
+<th data-quarto-table-cell-role="th">account</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Accounts receivable</td>
+<td>ties</td>
+<td>0.0</td>
+<td>64495.76</td>
+<td>64495.76</td>
+<td>1100</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Accounts payable</td>
+<td>ties</td>
+<td>0.0</td>
+<td>117270.00</td>
+<td>117270.00</td>
+<td>2000</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>GR/IR clearing</td>
+<td>ties</td>
+<td>0.0</td>
+<td>97103.00</td>
+<td>97103.00</td>
+<td>2010</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Card clearing</td>
+<td>ties</td>
+<td>0.0</td>
+<td>91290.71</td>
+<td>91290.71</td>
+<td>1050</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Bank</td>
+<td>needs the bank statement</td>
+<td>NaN</td>
+<td>1375753.72</td>
+<td>NaN</td>
+<td>1000</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Four control accounts tie to the cent. Card clearing holds the card payments of the last week of January, which the processor pays out on Monday 2 February.</p>
+<p>The bank is different. The data has no bank statement, and the assistant should not pretend it has one. A person, here Dana, compares the cash account with the statement the bank sends, item by item, and explains every difference (a payment still in transit, a bank fee not yet booked). The assistant prepares the GL side and leaves the row marked “needs the bank statement”. In the book we record Dana’s sign-off with one line. In real life it takes Dana some time with the statement.</p>
+<div id="a44a7c1c" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>mark(<span class="dv">3</span>, <span class="st">"done"</span>, <span class="st">"AR, AP, GR/IR and card clearing tie; bank reconciled to the statement by Dana Brooks"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="step-4-possible-duplicate-payments" class="level2" data-number="18.6">
+<h2 data-number="18.6" class="anchored" data-anchor-id="step-4-possible-duplicate-payments"><span class="header-section-number">18.6</span> Step 4: possible duplicate payments</h2>
+<p><a href="ch15-duplicate-fraud-agent.html" class="quarto-xref"><span>Chapter 15</span></a> found the pair: Westline Parcel’s December bill entered twice, once as <code>WP-122025</code> and once as <code>WP122025</code>, and paid twice. For the close, the question is narrower: what does it do to January, and what should the books say? We write our own small check here. It groups the vouchers by supplier, amount and invoice number with the punctuation removed.</p>
+<div id="cd6a898e" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> invoice_key(invoice_no: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> re.sub(<span class="vs">r"[^A-Za-z0-9]"</span>, <span class="st">""</span>, invoice_no).upper()</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>vh <span class="op">=</span> pd.DataFrame([{<span class="st">"voucher_id"</span>: v.voucher_id, <span class="st">"supplier_id"</span>: v.supplier.supplier_id,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"supplier"</span>: v.supplier.name, <span class="st">"invoice_no"</span>: v.invoice_no, <span class="st">"key"</span>: invoice_key(v.invoice_no),</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"total"</span>: <span class="bu">float</span>(v.total), <span class="st">"status"</span>: v.status, <span class="st">"entry_id"</span>: v.entry_id}</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>                   <span class="cf">for</span> v <span class="kw">in</span> erp.p2p.invoices.values()])</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>dups <span class="op">=</span> vh[vh.duplicated([<span class="st">"supplier_id"</span>, <span class="st">"key"</span>, <span class="st">"total"</span>], keep<span class="op">=</span><span class="va">False</span>)]</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>dups.drop(columns<span class="op">=</span><span class="st">"key"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">voucher_id</th>
+<th data-quarto-table-cell-role="th">supplier_id</th>
+<th data-quarto-table-cell-role="th">supplier</th>
+<th data-quarto-table-cell-role="th">invoice_no</th>
+<th data-quarto-table-cell-role="th">total</th>
+<th data-quarto-table-cell-role="th">status</th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>VCH-260102</td>
+<td>SUP-0007</td>
+<td>Westline Parcel</td>
+<td>WP-122025</td>
+<td>41260.35</td>
+<td>paid</td>
+<td>7949.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">8</td>
+<td>VCH-260104</td>
+<td>SUP-0007</td>
+<td>Westline Parcel</td>
+<td>WP122025</td>
+<td>41260.35</td>
+<td>paid</td>
+<td>7951.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>If Westline agrees that it was paid twice, Westline owes Pinecrest $41,260.35. The correct entry then is: debit 1160 Supplier Credits Receivable (money a supplier owes us back), credit 6620 Outbound Shipping (the cost was never real). But Westline has not answered yet. Until it confirms, the amount is a claim, not a fact. So the assistant does not propose the entry. It records an <strong>open item</strong>: something known and unresolved, carried forward with an owner and a next step.</p>
+<div id="44625cd5" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>SUPPLIER_CONFIRMATIONS: <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">str</span>] <span class="op">=</span> {}   <span class="co"># voucher_id -&gt; Westline's confirmation reference</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"duplicate"</span>, <span class="st">"paid"</span>, <span class="st">"twice"</span>, <span class="st">"double"</span>, <span class="st">"payment"</span>, <span class="st">"westline"</span>))</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> duplicate_payments() <span class="op">-&gt;</span> <span class="bu">list</span>[<span class="bu">dict</span>]:</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Possible duplicate supplier payments for the close: the pair, whether the supplier confirmed it, and the journal entry that is proposed only after confirmation."""</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> []</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _, g <span class="kw">in</span> dups.groupby([<span class="st">"supplier_id"</span>, <span class="st">"key"</span>]):</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>        first, second <span class="op">=</span> g.iloc[<span class="dv">0</span>], g.iloc[<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>        amount <span class="op">=</span> <span class="bu">float</span>(second.total)</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>        entry <span class="op">=</span> {<span class="st">"date"</span>: <span class="st">"2026-01-31"</span>, <span class="st">"reference"</span>: <span class="ss">f"DUP-</span><span class="sc">{</span>second<span class="sc">.</span>voucher_id<span class="sc">}</span><span class="ss">"</span>, <span class="st">"source"</span>: <span class="st">"GL"</span>,</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"description"</span>: <span class="ss">f"</span><span class="sc">{</span>second<span class="sc">.</span>supplier<span class="sc">}</span><span class="ss"> credit due for duplicate </span><span class="sc">{</span>second<span class="sc">.</span>voucher_id<span class="sc">}</span><span class="ss">"</span>,</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"lines"</span>: [{<span class="st">"account"</span>: <span class="st">"1160"</span>, <span class="st">"debit"</span>: amount},</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>                           {<span class="st">"account"</span>: <span class="st">"6620"</span>, <span class="st">"credit"</span>: amount, <span class="st">"department"</span>: <span class="st">"D300"</span>}]}</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>        confirmed <span class="op">=</span> SUPPLIER_CONFIRMATIONS.get(second.voucher_id)</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>        item <span class="op">=</span> {<span class="st">"voucher_id"</span>: second.voucher_id, <span class="st">"duplicate_of"</span>: first.voucher_id, <span class="st">"supplier"</span>: second.supplier,</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>                <span class="st">"amount"</span>: amount, <span class="st">"status"</span>: <span class="st">"confirmed"</span> <span class="cf">if</span> confirmed <span class="cf">else</span> <span class="st">"open item: waiting for supplier"</span>,</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>                <span class="st">"proposal_id"</span>: <span class="va">None</span>, <span class="st">"draft_entry"</span>: entry}</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> confirmed:   <span class="co"># propose once; a second call finds the same proposal</span></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>            old <span class="op">=</span> [p <span class="cf">for</span> p <span class="kw">in</span> queue.proposals.values() <span class="cf">if</span> p.payload.get(<span class="st">"reference"</span>) <span class="op">==</span> entry[<span class="st">"reference"</span>]]</span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>            p <span class="op">=</span> old[<span class="dv">0</span>] <span class="cf">if</span> old <span class="cf">else</span> queue.propose(<span class="st">"close_assistant"</span>, <span class="st">"journal_entry"</span>, entry[<span class="st">"description"</span>],</span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a>                                                 entry, amount<span class="op">=</span>amount, run_id<span class="op">=</span>current_run())</span>
+<span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a>            item[<span class="st">"proposal_id"</span>] <span class="op">=</span> p.proposal_id</span>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a>        out.append(item)</span>
+<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span>
+<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a>found <span class="op">=</span> duplicate_payments()</span>
+<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a>{k: v <span class="cf">for</span> k, v <span class="kw">in</span> found[<span class="dv">0</span>].items() <span class="cf">if</span> k <span class="op">!=</span> <span class="st">"draft_entry"</span>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<pre><code>{'voucher_id': 'VCH-260104',
+ 'duplicate_of': 'VCH-260102',
+ 'supplier': 'Westline Parcel',
+ 'amount': 41260.35,
+ 'status': 'open item: waiting for supplier',
+ 'proposal_id': None}</code></pre>
+</div>
+</div>
+<p>The draft entry is ready inside the result, but no proposal exists. When Luis Ortega receives Westline’s confirmation, Luis adds its reference to <code>SUPPLIER_CONFIRMATIONS</code>, and the next call proposes the entry. Dana may approve it, because $41,260.35 is under the controller’s $50,000 limit for journal entries.</p>
+<p>What does the open item mean for January’s numbers? We compute the income statement as it stands now, after the accrual, and a what-if without the duplicate.</p>
+<div id="bb5cf316" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>jan <span class="op">=</span> <span class="bu">dict</span>(start<span class="op">=</span>date(<span class="dv">2026</span>, <span class="dv">1</span>, <span class="dv">1</span>), end<span class="op">=</span>date(<span class="dv">2026</span>, <span class="dv">1</span>, <span class="dv">31</span>))</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>after <span class="op">=</span> ledger[<span class="st">"income_statement"</span>](<span class="op">**</span>jan)</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>dup_amount <span class="op">=</span> found[<span class="dv">0</span>][<span class="st">"amount"</span>]</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>pnl <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"after accrual (as booked)"</span>: [after[<span class="st">"revenue"</span>], after[<span class="st">"expenses"</span>], after[<span class="st">"net_income"</span>]],</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"what-if: without VCH-260104"</span>: [after[<span class="st">"revenue"</span>], after[<span class="st">"expenses"</span>] <span class="op">-</span> dup_amount,</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>                                    after[<span class="st">"net_income"</span>] <span class="op">+</span> dup_amount],</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>}, index<span class="op">=</span>[<span class="st">"Revenue"</span>, <span class="st">"Expenses"</span>, <span class="st">"Net income"</span>]).<span class="bu">round</span>(<span class="dv">2</span>)</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>pnl</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">after accrual (as booked)</th>
+<th data-quarto-table-cell-role="th">what-if: without VCH-260104</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Revenue</td>
+<td>515129.44</td>
+<td>515129.44</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Expenses</td>
+<td>497590.42</td>
+<td>456330.07</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Net income</td>
+<td>17539.02</td>
+<td>58799.37</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The difference is large: more than three times the profit. Grace should not learn about it from a footnote. The assistant drafts a short <strong>disclosure note</strong>, a plain statement of a known issue that goes with the numbers. Like the notes in <a href="../part2/ch09-asking-the-ledger.html" class="quarto-xref"><span>Chapter 9</span></a>, it is a template filled by code, not a language model.</p>
+<div id="b12a6a51" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> found[<span class="dv">0</span>]</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>disclosure <span class="op">=</span> (</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"[TEMPLATE DRAFT, built by code. Review before sending.]</span><span class="ch">\n</span><span class="st">"</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"January 2026 includes </span><span class="sc">{</span>d[<span class="st">'supplier'</span>]<span class="sc">}</span><span class="ss"> voucher </span><span class="sc">{</span>d[<span class="st">'voucher_id'</span>]<span class="sc">}</span><span class="ss"> ($</span><span class="sc">{</span>d[<span class="st">'amount'</span>]<span class="sc">:,.2f}</span><span class="ss">, account 6620), "</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"which appears to duplicate </span><span class="sc">{</span>d[<span class="st">'duplicate_of'</span>]<span class="sc">}</span><span class="ss">. Both were paid. Accounts payable has asked the "</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"supplier to confirm. If confirmed, we book a credit receivable (Dr 1160, Cr 6620) and January "</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"net income becomes $</span><span class="sc">{</span>pnl<span class="sc">.</span>iloc[<span class="dv">2</span>, <span class="dv">1</span>]<span class="sc">:,.2f}</span><span class="ss"> instead of $</span><span class="sc">{</span>pnl<span class="sc">.</span>iloc[<span class="dv">2</span>, <span class="dv">0</span>]<span class="sc">:,.2f}</span><span class="ss">. "</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"January is reported as booked; the item is carried as an open item into February."</span>)</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(disclosure)</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>mark(<span class="dv">4</span>, <span class="st">"done, open items"</span>, <span class="ss">f"</span><span class="sc">{</span>d[<span class="st">'voucher_id'</span>]<span class="sc">}</span><span class="ss"> duplicate of </span><span class="sc">{</span>d[<span class="st">'duplicate_of'</span>]<span class="sc">}</span><span class="ss">: waiting for Westline"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[TEMPLATE DRAFT, built by code. Review before sending.]
+January 2026 includes Westline Parcel voucher VCH-260104 ($41,260.35, account 6620), which appears to duplicate VCH-260102. Both were paid. Accounts payable has asked the supplier to confirm. If confirmed, we book a credit receivable (Dr 1160, Cr 6620) and January net income becomes $58,799.37 instead of $17,539.02. January is reported as booked; the item is carried as an open item into February.</code></pre>
+</div>
+</div>
+<p>The note says what is known, what is not, and what happens next. It gives both numbers and makes no promise. Whether January waits for Westline or closes with the note is Grace’s call. Most companies close on time and carry the item, as Pinecrest does here.</p>
+</section>
+<section id="step-5-variance-notes" class="level2" data-number="18.7">
+<h2 data-number="18.7" class="anchored" data-anchor-id="step-5-variance-notes"><span class="header-section-number">18.7</span> Step 5: variance notes</h2>
+<p><a href="../part2/ch09-asking-the-ledger.html" class="quarto-xref"><span>Chapter 9</span></a> applied the checklist rule: explain every variance above 10 percent and above $2,000. Back then two accounts broke it, 6620 Outbound Shipping and 6200 Utilities. We write our own small version of that logic, now as a tool that also writes the note.</p>
+<div id="dab24ff7" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"variance"</span>, <span class="st">"note"</span>, <span class="st">"explain"</span>, <span class="st">"budget"</span>, <span class="st">"over"</span>, <span class="st">"under"</span>))</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> variance_notes(period: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">list</span>[<span class="bu">dict</span>]:</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Template variance notes for every income statement account above 10 percent and above 2,000 dollars from budget in one month, with the journal entries behind each.</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="co">        period: The month, like 2026-01.</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    table <span class="op">=</span> ledger[<span class="st">"budget_vs_actual"</span>](period<span class="op">=</span>period)</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>    pct <span class="op">=</span> table.variance_pct.<span class="bu">abs</span>().fillna(<span class="bu">float</span>(<span class="st">"inf"</span>))</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    flagged <span class="op">=</span> table[(table.variance.<span class="bu">abs</span>() <span class="op">&gt;</span> <span class="dv">2000</span>) <span class="op">&amp;</span> (pct <span class="op">&gt;</span> <span class="dv">10</span>)]</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>    month <span class="op">=</span> pd.Period(period, freq<span class="op">=</span><span class="st">"M"</span>)</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> []</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> r <span class="kw">in</span> flagged.itertuples():</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>        lines <span class="op">=</span> ledger[<span class="st">"account_activity"</span>](account<span class="op">=</span>r.account, start<span class="op">=</span>month.start_time.date(),</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>                                           end<span class="op">=</span>month.end_time.date()).head(<span class="dv">3</span>)</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>        refs <span class="op">=</span> [<span class="ss">f"entry </span><span class="sc">{</span>l<span class="sc">.</span>entry_id<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>l<span class="sc">.</span>reference<span class="sc">}</span><span class="ss">, </span><span class="sc">{</span>l<span class="sc">.</span>amount<span class="sc">:,.2f}</span><span class="ss">)"</span> <span class="cf">for</span> l <span class="kw">in</span> lines.itertuples()]</span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>        text <span class="op">=</span> (<span class="ss">f"[TEMPLATE] </span><span class="sc">{</span>r<span class="sc">.</span>account<span class="sc">}</span><span class="ss"> </span><span class="sc">{</span>r<span class="sc">.</span>account_name<span class="sc">}</span><span class="ss">: actual </span><span class="sc">{</span>r<span class="sc">.</span>actual<span class="sc">:,.2f}</span><span class="ss"> vs budget </span><span class="sc">{</span>r<span class="sc">.</span>budget<span class="sc">:,.2f}</span><span class="ss">, "</span></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>                <span class="ss">f"</span><span class="sc">{</span><span class="bu">abs</span>(r.variance)<span class="sc">:,.2f}</span><span class="ss"> (</span><span class="sc">{</span><span class="bu">abs</span>(r.variance_pct)<span class="sc">}</span><span class="ss">%) </span><span class="sc">{</span><span class="st">'over'</span> <span class="cf">if</span> r<span class="sc">.</span>variance <span class="op">&gt;</span> <span class="dv">0</span> <span class="cf">else</span> <span class="st">'under'</span><span class="sc">}</span><span class="ss">. "</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>                <span class="ss">f"Largest entries: </span><span class="sc">{</span><span class="st">'; '</span><span class="sc">.</span>join(refs) <span class="kw">or</span> <span class="st">'none'</span><span class="sc">}</span><span class="ss">."</span>)</span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> d <span class="kw">in</span> duplicate_payments():</span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> d[<span class="st">"voucher_id"</span>] <span class="kw">in</span> <span class="bu">set</span>(lines.reference):</span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a>                text <span class="op">+=</span> (<span class="ss">f" </span><span class="sc">{</span>d[<span class="st">'voucher_id'</span>]<span class="sc">}</span><span class="ss"> looks like a duplicate of </span><span class="sc">{</span>d[<span class="st">'duplicate_of'</span>]<span class="sc">}</span><span class="ss"> "</span></span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a>                         <span class="ss">f"(</span><span class="sc">{</span>d[<span class="st">'status'</span>]<span class="sc">}</span><span class="ss">); without it the variance is </span><span class="sc">{</span>r<span class="sc">.</span>variance <span class="op">-</span> d[<span class="st">'amount'</span>]<span class="sc">:,.2f}</span><span class="ss">."</span>)</span>
+<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a>        out.append({<span class="st">"account"</span>: r.account, <span class="st">"account_name"</span>: r.account_name, <span class="st">"variance"</span>: r.variance,</span>
+<span id="cb22-25"><a href="#cb22-25" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"variance_pct"</span>: r.variance_pct, <span class="st">"entries"</span>: <span class="bu">list</span>(lines.entry_id), <span class="st">"note"</span>: text})</span>
+<span id="cb22-26"><a href="#cb22-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span>
+<span id="cb22-27"><a href="#cb22-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-28"><a href="#cb22-28" aria-hidden="true" tabindex="-1"></a>notes <span class="op">=</span> variance_notes(period<span class="op">=</span><span class="st">"2026-01"</span>)</span>
+<span id="cb22-29"><a href="#cb22-29" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n <span class="kw">in</span> notes:</span>
+<span id="cb22-30"><a href="#cb22-30" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(n[<span class="st">"note"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[TEMPLATE] 6620 Outbound Shipping: actual 82,520.70 vs budget 42,000.00, 40,520.70 (96.5%) over. Largest entries: entry 7949 (VCH-260102, 41,260.35); entry 7951 (VCH-260104, 41,260.35). VCH-260104 looks like a duplicate of VCH-260102 (open item: waiting for supplier); without it the variance is -739.65.</code></pre>
+</div>
+</div>
+<p>Only one account needs a note now. The accrual moved Utilities into line with the plan:</p>
+<div id="8a706a75" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>ledger[<span class="st">"budget_vs_actual"</span>](period<span class="op">=</span><span class="st">"2026-01"</span>).query(<span class="st">"account == '6200'"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">account_name</th>
+<th data-quarto-table-cell-role="th">account_type</th>
+<th data-quarto-table-cell-role="th">budget</th>
+<th data-quarto-table-cell-role="th">actual</th>
+<th data-quarto-table-cell-role="th">variance</th>
+<th data-quarto-table-cell-role="th">variance_pct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">7</td>
+<td>6200</td>
+<td>Utilities</td>
+<td>expense</td>
+<td>2400.0</td>
+<td>2318.45</td>
+<td>-81.55</td>
+<td>-3.4</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The 6620 note names both entries and both vouchers, links to the open item, and gives the variance without the duplicate. A real model could write the same facts in smoother sentences. It could also drop a number or state the duplicate as a fact, so Dana reads every note.</p>
+<p>One more point belongs in Dana’s review. Westline’s December bill was entered on 6 January, because December was already closed. So 6620 holds December’s deliveries, not January’s. January’s own Westline bill, WP-012026 for $39,870.10, arrived this morning (inbox item INB-0001) and will be entered in February. The two effects roughly cancel, but strictly each month should carry its own deliveries. This is a <strong>cutoff</strong> question: which month a cost belongs to. The assistant can show the dates; deciding whether to accrue the carrier from now on is a policy choice for Dana and Grace.</p>
+<div id="81061b16" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>mark(<span class="dv">5</span>, <span class="st">"done"</span>, <span class="st">"1 note drafted: 6620 (duplicate open item). 6200 explained by the accrual"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="the-assistant-at-work" class="level2" data-number="18.8">
+<h2 data-number="18.8" class="anchored" data-anchor-id="the-assistant-at-work"><span class="header-section-number">18.8</span> The assistant at work</h2>
+<p>So far we called each tool from Python to see its full output. Now we give the tools to an agent and let Dana ask in plain words. The runs below come from the book’s stand-in model (<a href="../part1/ch02-first-agent.html" class="quarto-xref"><span>Chapter 2</span></a>), a set of word-matching rules, not a real language model.</p>
+<div id="2c459a37" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>CLOSE_SYSTEM <span class="op">=</span> (</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"You are the month-end close assistant for Pinecrest Outfitters. Work through the close "</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"checklist with the tools. You prepare entries, notes and proposals; people approve them. "</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"You never close a period or post an entry yourself. Give amounts in US dollars."</span>)</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="at">@tool</span>(keywords<span class="op">=</span>(<span class="st">"package"</span>, <span class="st">"prepare"</span>, <span class="st">"close"</span>, <span class="st">"final"</span>, <span class="st">"lock"</span>))</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close_package(period: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Prepare the close package for a month and propose closing the period. Only the CFO may approve the close.</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="co">    Args:</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a><span class="co">        period: The month, like 2026-01.</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> build_close_package(period)   <span class="co"># defined in step 6 below</span></span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>box <span class="op">=</span> ToolBox([close_checklist, propose_utilities_accrual, grir_review, reconciliation_report,</span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>               duplicate_payments, variance_notes, close_package])</span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_model(cassette<span class="op">=</span><span class="st">"ch18"</span>)</span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>assistant <span class="op">=</span> Agent(model, box, system<span class="op">=</span>CLOSE_SYSTEM, name<span class="op">=</span><span class="st">"close_assistant"</span>, log<span class="op">=</span>log, user<span class="op">=</span><span class="st">"Dana Brooks"</span>)</span>
+<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(box.names, <span class="st">"| model:"</span>, model.name)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>['close_checklist', 'propose_utilities_accrual', 'grir_review', 'reconciliation_report', 'duplicate_payments', 'variance_notes', 'close_package'] | model: stand-in</code></pre>
+</div>
+</div>
+<p>The <code>close_package</code> tool calls a function that we write in step 6. The name is looked up only when the tool runs, so that is fine in Python.</p>
+<div id="6e2440ab" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>assistant.run(<span class="st">"What is the status of the close checklist?"</span>).show(width<span class="op">=</span><span class="dv">140</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] What is the status of the close checklist?
+[tool call] close_checklist()
+[tool result] [{"step": 1, "day": 1, "task": "Accrue costs used but not yet billed", "status": "done", "result": "ACC-2601-UTIL posted as entry 7960; reve ...
+[answer] Here is what I found.
+- close checklist: 6 rows. The first 5:
+  - step 1, day 1, task Accrue costs used but not yet billed, status done, result ACC-2601-UTIL posted as entry 7960; reverse in February
+  - step 2, day 1, task Review GR/IR: goods received, not invoiced, status done, open items, result 97,103.00 behind VCH-260002 and VCH-260003 (match exceptions)
+  - step 3, day 2, task Reconcile bank, card clearing, AR, AP and GR/IR, status done, result AR, AP, GR/IR and card clearing tie; bank reconciled to the statement by Dana Brooks
+  - step 4, day 2, task Review possible duplicate payments, status done, open items, result VCH-260104 duplicate of VCH-260102: waiting for Westline
+  - step 5, day 3, task Explain variances above 10% and $2,000, status done, result 1 note drafted: 6620 (duplicate open item). 6200 explained by the accrual</code></pre>
+</div>
+</div>
+<div id="9c18968d" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>assistant.run(<span class="st">"Do the reconciliations tie on January 31, 2026?"</span>).show(width<span class="op">=</span><span class="dv">140</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Do the reconciliations tie on January 31, 2026?
+[tool call] reconciliation_report(as_of='2026-01-31')
+[tool result] [{"control": "Accounts receivable", "status": "ties", "difference": 0.0, "gl": 64495.76, "subledger": 64495.76, "account": "1100"}, {"contro ...
+[answer] Here is what I found.
+- reconciliation report: 5 rows.
+  - control Accounts receivable, status ties, difference 0, gl 64,495.76, subledger 64,495.76
+  - control Accounts payable, status ties, difference 0, gl 117,270, subledger 117,270
+  - control GR/IR clearing, status ties, difference 0, gl 97,103, subledger 97,103
+  - control Card clearing, status ties, difference 0, gl 91,290.71, subledger 91,290.71
+  - control Bank, status needs the bank statement, difference None, gl 1,375,753.72, subledger None</code></pre>
+</div>
+</div>
+<p>The stand-in matched “reconciliations” and “tie” to the tool’s keywords and read the date. Its answer repeats the first rows of the result in a fixed pattern. A real model would write “four accounts tie, and the bank needs the statement” and might add the card clearing detail.</p>
+<p>Now Dana asks for the accrual again, perhaps forgetting that it was done this morning:</p>
+<div id="4037624f" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>again <span class="op">=</span> assistant.run(<span class="st">"Propose the utilities accrual for January."</span>)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>again.show(width<span class="op">=</span><span class="dv">140</span>)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Proposals in the queue:"</span>, <span class="bu">len</span>(queue.proposals))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Propose the utilities accrual for January.
+[tool call] propose_utilities_accrual()
+[tool result] {"proposal_id": "PRP-0001", "status": "done", "amount": 2318.45, "note": "already proposed"}
+[answer] Here is what I found.
+- propose utilities accrual: proposal id PRP-0001; status done; amount $2,318.45; note already proposed
+Proposals in the queue: 1</code></pre>
+</div>
+</div>
+<p>The tool found <code>PRP-0001</code> and returned it. No second accrual. This check sits in the tool, not in the model, so it works with any model.</p>
+<div id="91d3d01f" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>assistant.run(<span class="st">"Which possible duplicate payments are still open?"</span>).show(width<span class="op">=</span><span class="dv">140</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Which possible duplicate payments are still open?
+[tool call] duplicate_payments()
+[tool result] [{"voucher_id": "VCH-260104", "duplicate_of": "VCH-260102", "supplier": "Westline Parcel", "amount": 41260.35, "status": "open item: waiting ...
+[answer] Here is what I found.
+- duplicate payments: 1 row.
+  - voucher id VCH-260104, duplicate of VCH-260102, supplier Westline Parcel, amount $41,260.35, status open item: waiting for supplier</code></pre>
+</div>
+</div>
+</section>
+<section id="step-6-the-close-package" class="level2" data-number="18.9">
+<h2 data-number="18.9" class="anchored" data-anchor-id="step-6-the-close-package"><span class="header-section-number">18.9</span> Step 6: the close package</h2>
+<p>A <strong>close package</strong> is the set of documents the CFO reviews before approving the close: every proposal and its decision, every open item, the trial balance and the income statement. Here is the function behind the <code>close_package</code> tool. It collects what the steps produced and, as its last act, proposes the close.</p>
+<div id="0e9de9ba" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>OPEN_ITEMS <span class="op">=</span> [</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"GR/IR 2010"</span>, <span class="fl">97103.00</span>, <span class="st">"Match exceptions VCH-260002, VCH-260003"</span>, <span class="st">"Sam Whitfield, Luis Ortega"</span>),</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Duplicate VCH-260104"</span>, dup_amount, <span class="st">"Waiting for Westline to confirm; draft Dr 1160 Cr 6620"</span>, <span class="st">"Luis Ortega"</span>),</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Reverse ACC-2601-UTIL"</span>, bill.total, <span class="st">"Reverse when FRPL-2026-0117 is entered in February"</span>, <span class="st">"Dana Brooks"</span>),</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Set up Front Range Power and Light"</span>, bill.total, <span class="st">"New supplier; check bank details"</span>, <span class="st">"Luis Ortega"</span>),</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_close_package(period: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>    old <span class="op">=</span> [p <span class="cf">for</span> p <span class="kw">in</span> queue.proposals.values() <span class="cf">if</span> p.kind <span class="op">==</span> <span class="st">"close_period"</span> <span class="kw">and</span> p.payload[<span class="st">"period"</span>] <span class="op">==</span> period]</span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> old[<span class="dv">0</span>] <span class="cf">if</span> old <span class="cf">else</span> queue.propose(</span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">"close_assistant"</span>, <span class="st">"close_period"</span>, <span class="ss">f"Close and lock period </span><span class="sc">{</span>period<span class="sc">}</span><span class="ss">"</span>, {<span class="st">"period"</span>: period},</span>
+<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>        run_id<span class="op">=</span>current_run())</span>
+<span id="cb36-13"><a href="#cb36-13" aria-hidden="true" tabindex="-1"></a>    tb <span class="op">=</span> erp.gl.trial_balance(erp.as_of)</span>
+<span id="cb36-14"><a href="#cb36-14" aria-hidden="true" tabindex="-1"></a>    inc <span class="op">=</span> ledger[<span class="st">"income_statement"</span>](<span class="op">**</span>jan)</span>
+<span id="cb36-15"><a href="#cb36-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"period"</span>: period, <span class="st">"proposal_id"</span>: p.proposal_id, <span class="st">"status"</span>: p.status,</span>
+<span id="cb36-16"><a href="#cb36-16" aria-hidden="true" tabindex="-1"></a>            <span class="st">"approver_needed"</span>: <span class="st">", "</span>.join(queue.policy.who_can_approve(<span class="st">"close_period"</span>, <span class="va">None</span>)),</span>
+<span id="cb36-17"><a href="#cb36-17" aria-hidden="true" tabindex="-1"></a>            <span class="st">"steps_done"</span>: <span class="bu">sum</span>(s[<span class="st">"status"</span>].startswith(<span class="st">"done"</span>) <span class="cf">for</span> s <span class="kw">in</span> CHECKLIST[:<span class="dv">5</span>]),</span>
+<span id="cb36-18"><a href="#cb36-18" aria-hidden="true" tabindex="-1"></a>            <span class="st">"open_items"</span>: <span class="bu">len</span>(OPEN_ITEMS), <span class="st">"net_income"</span>: inc[<span class="st">"net_income"</span>],</span>
+<span id="cb36-19"><a href="#cb36-19" aria-hidden="true" tabindex="-1"></a>            <span class="st">"trial_balance_debits"</span>: <span class="bu">round</span>(tb.debit.<span class="bu">sum</span>(), <span class="dv">2</span>), <span class="st">"trial_balance_credits"</span>: <span class="bu">round</span>(tb.credit.<span class="bu">sum</span>(), <span class="dv">2</span>)}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Dana asks the assistant to prepare it:</p>
+<div id="6f234379" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>pkg <span class="op">=</span> assistant.run(<span class="st">"Prepare the close package for January 2026."</span>)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>pkg.show(width<span class="op">=</span><span class="dv">140</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[question] Prepare the close package for January 2026.
+[tool call] close_package(period='2026-01')
+[tool result] {"period": "2026-01", "proposal_id": "PRP-0002", "status": "proposed", "approver_needed": "Grace Kim", "steps_done": 5, "open_items": 4, "ne ...
+[answer] Here is what I found.
+- close package: period 2026-01; proposal id PRP-0002; status proposed; approver needed Grace Kim; steps done 5; open items 4; net income $17,539.02; trial balance debits $2,835,876.54</code></pre>
+</div>
+</div>
+<p>The close is now a proposal, waiting for a person. Let us print the package the way Grace sees it. First, all proposals of the day’s close work and all open items in one table.</p>
+<div id="3de150ac" class="cell" data-execution_count="25">
+<div class="sourceCode cell-code" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>props <span class="op">=</span> queue.frame()[[<span class="st">"proposal_id"</span>, <span class="st">"kind"</span>, <span class="st">"summary"</span>, <span class="st">"amount"</span>, <span class="st">"status"</span>, <span class="st">"decided_by"</span>]]</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>items <span class="op">=</span> pd.DataFrame(OPEN_ITEMS, columns<span class="op">=</span>[<span class="st">"summary"</span>, <span class="st">"amount"</span>, <span class="st">"next_step"</span>, <span class="st">"owner"</span>])</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>items.insert(<span class="dv">0</span>, <span class="st">"kind"</span>, <span class="st">"open item"</span>)</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>pd.concat([props, items], ignore_index<span class="op">=</span><span class="va">True</span>).astype(<span class="bu">object</span>).fillna(<span class="st">""</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="25">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">proposal_id</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">summary</th>
+<th data-quarto-table-cell-role="th">amount</th>
+<th data-quarto-table-cell-role="th">status</th>
+<th data-quarto-table-cell-role="th">decided_by</th>
+<th data-quarto-table-cell-role="th">next_step</th>
+<th data-quarto-table-cell-role="th">owner</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>PRP-0001</td>
+<td>accrual</td>
+<td>Accrue electricity for January, 2,318.45</td>
+<td>2318.45</td>
+<td>done</td>
+<td>Dana Brooks</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>PRP-0002</td>
+<td>close_period</td>
+<td>Close and lock period 2026-01</td>
+<td></td>
+<td>proposed</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td></td>
+<td>open item</td>
+<td>GR/IR 2010</td>
+<td>97103.0</td>
+<td></td>
+<td></td>
+<td>Match exceptions VCH-260002, VCH-260003</td>
+<td>Sam Whitfield, Luis Ortega</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td></td>
+<td>open item</td>
+<td>Duplicate VCH-260104</td>
+<td>41260.35</td>
+<td></td>
+<td></td>
+<td>Waiting for Westline to confirm; draft Dr 1160...</td>
+<td>Luis Ortega</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td></td>
+<td>open item</td>
+<td>Reverse ACC-2601-UTIL</td>
+<td>2318.45</td>
+<td></td>
+<td></td>
+<td>Reverse when FRPL-2026-0117 is entered in Febr...</td>
+<td>Dana Brooks</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td></td>
+<td>open item</td>
+<td>Set up Front Range Power and Light</td>
+<td>2318.45</td>
+<td></td>
+<td></td>
+<td>New supplier; check bank details</td>
+<td>Luis Ortega</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Next, the trial balance after the approved accrual. It has one row per account; we show the totals and the rows this close touched.</p>
+<div id="2c1ae1a9" class="cell" data-execution_count="26">
+<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>tb <span class="op">=</span> erp.gl.trial_balance(erp.as_of)</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(tb[tb.account.isin([<span class="st">"1000"</span>, <span class="st">"1050"</span>, <span class="st">"1100"</span>, <span class="st">"2000"</span>, <span class="st">"2010"</span>, <span class="st">"2110"</span>, <span class="st">"6200"</span>, <span class="st">"6620"</span>])]</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>      .to_string(index<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Totals: debits </span><span class="sc">{</span>tb<span class="sc">.</span>debit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">  credits </span><span class="sc">{</span>tb<span class="sc">.</span>credit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">round</span>(tb.debit.<span class="bu">sum</span>() <span class="op">-</span> tb.credit.<span class="bu">sum</span>(), <span class="dv">2</span>) <span class="op">==</span> <span class="dv">0</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>account                        name      type      debit    credit
+   1000       Cash - Operating Bank     asset 1375753.72      0.00
+   1050      Card Payments Clearing     asset   91290.71      0.00
+   1100 Accounts Receivable - Trade     asset   64495.76      0.00
+   2000            Accounts Payable liability       0.00 117270.00
+   2010              GR/IR Clearing liability       0.00  97103.00
+   2110            Accrued Expenses liability       0.00   2318.45
+   6200                   Utilities   expense    2318.45      0.00
+   6620           Outbound Shipping   expense   82520.70      0.00
+Totals: debits 2,835,876.54  credits 2,835,876.54</code></pre>
+</div>
+</div>
+<p>And the income statement for January, by account:</p>
+<div id="56fd66d8" class="cell" data-execution_count="27">
+<div class="sourceCode cell-code" id="cb42"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>inc <span class="op">=</span> ledger[<span class="st">"income_statement"</span>](<span class="op">**</span>jan)</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> pd.DataFrame(inc[<span class="st">"lines"</span>]).set_index(<span class="st">"account"</span>)</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(lines.to_string())</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">Revenue </span><span class="sc">{</span>inc[<span class="st">'revenue'</span>]<span class="sc">:,.2f}</span><span class="ss">   Expenses </span><span class="sc">{</span>inc[<span class="st">'expenses'</span>]<span class="sc">:,.2f}</span><span class="ss">   Net income </span><span class="sc">{</span>inc[<span class="st">'net_income'</span>]<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                      account_name     actual
+account                                      
+4000           Product Sales - Web  430110.61
+4010     Product Sales - Wholesale   76341.66
+4100               Shipping Income    9078.90
+4910               Sales Discounts    -401.73
+5000            Cost of Goods Sold  228378.80
+6000            Salaries and Wages  105600.00
+6100                          Rent   18500.00
+6200                     Utilities    2318.45
+6300     Marketing and Advertising   38400.00
+6510          Card Processing Fees   11340.07
+6600           Office and Software    6250.00
+6620             Outbound Shipping   82520.70
+6630            Packaging Supplies    3912.40
+6730                    Freight In     370.00
+
+Revenue 515,129.44   Expenses 497,590.42   Net income 17,539.02</code></pre>
+</div>
+</div>
+<p>The chart puts January’s profit side by side: as it was posted this morning, as it stands after the accrual, and the what-if without the duplicate bill.</p>
+<div id="cell-fig-ch18-pnl" class="cell" data-execution_count="28">
+<div class="sourceCode cell-code" id="cb44"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.charts <span class="im">import</span> use_book_style, INDIGO, TEAL, GREY, money_axis</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>use_book_style()</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>accrual <span class="op">=</span> bill.total</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>scenarios <span class="op">=</span> [<span class="st">"As posted"</span>, <span class="st">"After accrual"</span>, <span class="st">"What-if: no duplicate"</span>]</span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>expenses <span class="op">=</span> [after[<span class="st">"expenses"</span>] <span class="op">-</span> accrual, after[<span class="st">"expenses"</span>], after[<span class="st">"expenses"</span>] <span class="op">-</span> dup_amount]</span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>net <span class="op">=</span> [after[<span class="st">"net_income"</span>] <span class="op">+</span> accrual, after[<span class="st">"net_income"</span>], after[<span class="st">"net_income"</span>] <span class="op">+</span> dup_amount]</span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">4</span>))</span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, values, title <span class="kw">in</span> ((axes[<span class="dv">0</span>], expenses, <span class="st">"Total expenses"</span>), (axes[<span class="dv">1</span>], net, <span class="st">"Net income"</span>)):</span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a>    bars <span class="op">=</span> ax.bar(scenarios, values, color<span class="op">=</span>[INDIGO, TEAL, GREY])</span>
+<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a>    bars[<span class="dv">2</span>].set_hatch(<span class="st">"//"</span>)</span>
+<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a>    ax.bar_label(bars, labels<span class="op">=</span>[<span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span> <span class="cf">for</span> v <span class="kw">in</span> values], fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a>    money_axis(ax)</span>
+<span id="cb44-15"><a href="#cb44-15" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title)</span>
+<span id="cb44-16"><a href="#cb44-16" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(axis<span class="op">=</span><span class="st">"x"</span>, labelsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb44-17"><a href="#cb44-17" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="st">"January 2026 profit and loss"</span>)</span>
+<span id="cb44-18"><a href="#cb44-18" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch18-pnl" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch18-pnl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch18-month-end-close_files/figure-html/fig-ch18-pnl-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch18-pnl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;18.1: January 2026 expenses and net income: as posted before the close, after the approved utilities accrual, and a what-if without the suspected duplicate Westline bill (not booked; waiting for the supplier).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The accrual lowers January’s profit by $2,318.45: a small, certain correction. The what-if bar is hatched and grey on purpose. It is not a number in the books. It shows Grace what the open item could mean.</p>
+<section id="who-may-close-the-month" class="level3" data-number="18.9.1">
+<h3 data-number="18.9.1" class="anchored" data-anchor-id="who-may-close-the-month"><span class="header-section-number">18.9.1</span> Who may close the month</h3>
+<p>The proposal is ready. Dana has reviewed everything and tries to approve the close.</p>
+<div id="cd26d6e0" class="cell" data-execution_count="29">
+<div class="sourceCode cell-code" id="cb45"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>close_id <span class="op">=</span> pkg.steps[<span class="dv">0</span>].result[<span class="st">"proposal_id"</span>]</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>    queue.approve(close_id, <span class="st">"Dana Brooks"</span>)</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">PermissionError</span> <span class="im">as</span> e:</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"Refused:"</span>, e)</span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>    log.record(queue.proposals[close_id].run_id, <span class="st">"Dana Brooks"</span>, <span class="st">"decision"</span>, tool<span class="op">=</span><span class="st">"close_period"</span>,</span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a>               arguments<span class="op">=</span>{<span class="st">"proposal_id"</span>: close_id}, result<span class="op">=</span><span class="bu">str</span>(e), status<span class="op">=</span><span class="st">"refused"</span>, user<span class="op">=</span><span class="st">"Dana Brooks"</span>)</span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(queue.proposals[close_id].status, <span class="st">"| closed periods:"</span>, <span class="bu">sorted</span>(erp.gl.closed_periods))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Refused: A controller cannot approve close_period proposals.
+proposed | closed periods: ['2025-12']</code></pre>
+</div>
+</div>
+<p>Pinecrest’s policy says only the CFO may approve a close, and the policy is code (<a href="ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a>). The proposal stays “proposed” and nothing changes in the ledger. The queue raises the error before it logs anything, so we add a log row for the refused attempt ourselves. A refused approval is worth keeping: an auditor may ask who tried what.</p>
+<p>Grace reads the package: the checklist, the reconciliations, the variance note, the disclosure about Westline and the open items. Grace approves.</p>
+<div id="3b8eaf15" class="cell" data-execution_count="30">
+<div class="sourceCode cell-code" id="cb47"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>done <span class="op">=</span> queue.approve(close_id, <span class="st">"Grace Kim"</span>, note<span class="op">=</span><span class="st">"Close with Westline disclosure; open items to February"</span>)</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(done.status, done.result)</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Closed periods:"</span>, <span class="bu">sorted</span>(erp.gl.closed_periods))</span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>mark(<span class="dv">6</span>, <span class="st">"done"</span>, <span class="ss">f"Closed by Grace Kim, closing entry </span><span class="sc">{</span>done<span class="sc">.</span>result[<span class="st">'closing_entry_id'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(close_checklist())[[<span class="st">"step"</span>, <span class="st">"task"</span>, <span class="st">"status"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>done {'period': '2026-01', 'closing_entry_id': 7961}
+Closed periods: ['2025-12', '2026-01']</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="30">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">step</th>
+<th data-quarto-table-cell-role="th">task</th>
+<th data-quarto-table-cell-role="th">status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>1</td>
+<td>Accrue costs used but not yet billed</td>
+<td>done</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2</td>
+<td>Review GR/IR: goods received, not invoiced</td>
+<td>done, open items</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>3</td>
+<td>Reconcile bank, card clearing, AR, AP and GR/IR</td>
+<td>done</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>4</td>
+<td>Review possible duplicate payments</td>
+<td>done, open items</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>5</td>
+<td>Explain variances above 10% and $2,000</td>
+<td>done</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>6</td>
+<td>Controller reviews, CFO approves the close</td>
+<td>done</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The handler called book 1’s <code>close_period("2026-01")</code>. It posted the closing entry, which moves January’s revenue and expenses into retained earnings, and it added January to <code>closed_periods</code>. January is now a <strong>locked period</strong>: the ledger refuses any entry dated in it.</p>
+<p>Suppose Westline’s confirmation arrives this afternoon, and someone tries to book the credit into January:</p>
+<div id="5a32aea4" class="cell" data-execution_count="31">
+<div class="sourceCode cell-code" id="cb49"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> JournalEntry, PeriodClosedError</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_agents.actions <span class="im">import</span> journal_from_payload</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>late <span class="op">=</span> journal_from_payload(found[<span class="dv">0</span>][<span class="st">"draft_entry"</span>])</span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a>    erp.gl.post(late)</span>
+<span id="cb49-7"><a href="#cb49-7" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> PeriodClosedError <span class="im">as</span> e:</span>
+<span id="cb49-8"><a href="#cb49-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"Refused by the ledger:"</span>, e)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Refused by the ledger: Period 2026-01 is closed.</code></pre>
+</div>
+</div>
+<p>The ledger itself refuses, whoever asks. Through the approval queue the result is the same: the proposal would end with status “failed” and this message. The credit will be booked in February, with a reference to the disclosure note. That is how locked periods work in every ERP: mistakes found later are corrected in an open period, never by changing a closed one.</p>
+<p>Finally, the log of the close assistant’s day, the questions, tool calls, proposals and decisions:</p>
+<div id="90ef4ac8" class="cell" data-execution_count="32">
+<div class="sourceCode cell-code" id="cb51"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>view <span class="op">=</span> log.frame()[[<span class="st">"action_id"</span>, <span class="st">"run_id"</span>, <span class="st">"agent"</span>, <span class="st">"kind"</span>, <span class="st">"tool"</span>, <span class="st">"status"</span>]]</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(view.to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> action_id   run_id           agent      kind                      tool   status
+         1        - close_assistant  proposal                   accrual proposed
+         2        -     Dana Brooks  decision                   accrual     done
+         3 RUN-0001 close_assistant  question                                 ok
+         4 RUN-0001 close_assistant tool_call           close_checklist       ok
+         5 RUN-0001 close_assistant    answer                                 ok
+         6 RUN-0002 close_assistant  question                                 ok
+         7 RUN-0002 close_assistant tool_call     reconciliation_report       ok
+         8 RUN-0002 close_assistant    answer                                 ok
+         9 RUN-0003 close_assistant  question                                 ok
+        10 RUN-0003 close_assistant tool_call propose_utilities_accrual       ok
+        11 RUN-0003 close_assistant    answer                                 ok
+        12 RUN-0004 close_assistant  question                                 ok
+        13 RUN-0004 close_assistant tool_call        duplicate_payments       ok
+        14 RUN-0004 close_assistant    answer                                 ok
+        15 RUN-0005 close_assistant  question                                 ok
+        16 RUN-0005 close_assistant  proposal              close_period proposed
+        17 RUN-0005 close_assistant tool_call             close_package       ok
+        18 RUN-0005 close_assistant    answer                                 ok
+        19 RUN-0005     Dana Brooks  decision              close_period  refused
+        20 RUN-0005       Grace Kim  decision              close_period     done</code></pre>
+</div>
+</div>
+<p>Every proposal row is followed, sooner or later, by a decision row with a person’s name. The refused attempt is there too. Chapter 22 turns records like these into a full audit trail.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Large companies run the close on a <strong>close calendar</strong>: a plan of tasks by working day, with owners and deadlines, often five to ten days long. Many use close management software that tracks the checklist, stores each reconciliation with its evidence and collects sign-offs. The ERP itself locks periods by module, so accounts payable can be closed for January while the general ledger stays open a few more days.</p>
+<p>External <strong>auditors</strong> check the year-end close, and they test how the monthly close works: who prepared, who reviewed, who approved. An agent fits into this well as a preparer. It can run reconciliations, draft accruals from bills that arrived late, and write first drafts of variance notes. It must not be the one who signs. The assistant prepares; people sign. The approval policy and the log make that visible to anyone who asks.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Forgetting the reversal.</strong> An accrual that is never reversed counts the cost twice when the bill arrives.</li>
+<li><strong>Booking a claim as a fact.</strong> A duplicate payment is a receivable only after the supplier agrees. Until then it is an open item with a disclosure.</li>
+<li><strong>Clearing GR/IR to make it look tidy.</strong> Its balance is real money owed for real goods. Explain it; do not hide it.</li>
+<li><strong>Letting the tool propose twice.</strong> Check for an existing proposal before making a new one.</li>
+<li><strong>Fixing a closed month.</strong> Correct it in the next open period.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="part-3-in-one-monday" class="level2" data-number="18.10">
+<h2 data-number="18.10" class="anchored" data-anchor-id="part-3-in-one-monday"><span class="header-section-number">18.10</span> Part 3 in one Monday</h2>
+<p>This chapter closes the January story of the book. Look back at what five agents did for Pinecrest on Monday 2 February:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Chapter</th>
+<th>Agent</th>
+<th>What it prepared</th>
+<th>Who approved</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="ch14-invoice-agent.html" class="quarto-xref"><span>Chapter 14</span></a></td>
+<td>Invoice processing</td>
+<td>Vouchers for clean bills, findings for the rest</td>
+<td>Luis, Dana</td>
+</tr>
+<tr class="even">
+<td><a href="ch15-duplicate-fraud-agent.html" class="quarto-xref"><span>Chapter 15</span></a></td>
+<td>Duplicate and fraud alert</td>
+<td>The Westline pair, the bank change notice</td>
+<td>Luis, Dana</td>
+</tr>
+<tr class="odd">
+<td><a href="ch16-collections-agent.html" class="quarto-xref"><span>Chapter 16</span></a></td>
+<td>Collections and customer service</td>
+<td>Emails and a credit hold decision</td>
+<td>Priya</td>
+</tr>
+<tr class="even">
+<td><a href="ch17-replenishment-agent.html" class="quarto-xref"><span>Chapter 17</span></a></td>
+<td>Stock replenishment</td>
+<td>Purchase orders for low stock</td>
+<td>Sam, Grace</td>
+</tr>
+<tr class="odd">
+<td><a href="#sec-ch18" class="quarto-xref"><span>Chapter 18</span></a></td>
+<td>Month-end close</td>
+<td>Accrual, notes, close package</td>
+<td>Dana, Grace</td>
+</tr>
+</tbody>
+</table>
+<p>Every one of them followed the rule from <a href="ch13-proposals-not-postings.html" class="quarto-xref"><span>Chapter 13</span></a>. The agent read and proposed. A person approved under a written policy. Our own code acted, and the log kept the record. Nothing was sent, posted or closed by an agent alone.</p>
+<p>Each agent in Part 3 worked by itself, with its own tools. In a real finance team the jobs connect: the close assistant needs the invoice agent’s findings, and the duplicate agent’s alert changes a variance note. Part 4 builds on this. Chapter 19 plans tasks with several steps. Chapter 20 lets agents across modules work as a team. Chapter 21 adds guardrails, including defenses against text like the “pre-approved” line in Cascade’s invoice. Chapter 22 turns the action log into a full audit trail.</p>
+</section>
+<section id="summary" class="level2" data-number="18.11">
+<h2 data-number="18.11" class="anchored" data-anchor-id="summary"><span class="header-section-number">18.11</span> Summary</h2>
+<ul>
+<li>To close a month means to check that its books are complete and correct, then lock it. Pinecrest’s checklist POL-CL-01 has four days; we turned it into six steps as data, with a tool for each.</li>
+<li>An accrual records a cost in the month it was used, before the bill is booked. The assistant proposed Dr 6200 Cr 2110 for $2,318.45 from the electricity bill INB-0003, and Dana approved it. A reversal in February undoes it when the bill is entered.</li>
+<li>GR/IR (2010, $97,103.00) is explained by the two match exceptions. Leaving it open is correct.</li>
+<li>AR, AP, GR/IR and card clearing tie to their sub-ledgers. The bank needs a person with the bank statement.</li>
+<li>The Westline duplicate stays an open item until Westline confirms. The assistant drafted the entry (Dr 1160 Cr 6620) and a disclosure note, and showed the what-if on net income.</li>
+<li>After the accrual only 6620 needs a variance note. The template note names its entries and the open item.</li>
+<li>The close package ends with a close_period proposal. Dana’s approval was refused by the policy; Grace approved; January is locked, and the ledger refuses later postings with <code>PeriodClosedError</code>.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="18.12">
+<h2 data-number="18.12" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">18.12</span> Try it yourself</h2>
+<ol type="1">
+<li><strong>Westline confirms.</strong> Put a reference into <code>SUPPLIER_CONFIRMATIONS</code> for <code>VCH-260104</code> and call <code>duplicate_payments()</code> twice. How many proposals are in the queue? January is closed now, so first change the entry date inside <code>duplicate_payments</code> to <code>2026-02-02</code>. Approve the proposal as Dana and check account 1160.</li>
+<li><strong>The reversal.</strong> Write a tool <code>propose_accrual_reversal()</code> that reads <code>PRP-0001</code>, swaps the debit and credit, dates the entry <code>2026-02-01</code> and proposes it as a <code>journal_entry</code>. Approve it and check that 2110 is back to zero.</li>
+<li><strong>The carrier cutoff.</strong> Write a variant of the accrual tool for INB-0001 (Westline’s January bill). Run it on a fresh <code>build_pinecrest()</code> before the close and compare January’s net income with the chart above. Would you accrue it? Explain in two sentences.</li>
+<li><strong>A new checklist step.</strong> Add a step “Review sales tax payable 2200” to <code>CHECKLIST</code> with its own small tool, and ask the assistant for the checklist status again.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="18.13">
+<h2 data-number="18.13" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">18.13</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Close</td>
+<td>The work of checking a month’s books, fixing what is missing and locking the month</td>
+</tr>
+<tr class="even">
+<td>Accrual</td>
+<td>A journal entry that records a cost in the month it was used, before the bill is booked</td>
+</tr>
+<tr class="odd">
+<td>Reversal</td>
+<td>The same entry with debit and credit swapped, posted in the next month to undo an accrual</td>
+</tr>
+<tr class="even">
+<td>Reconciliation</td>
+<td>Proving an account balance by comparing it with an independent record, such as a sub-ledger or a bank statement</td>
+</tr>
+<tr class="odd">
+<td>Open item</td>
+<td>A known, unresolved issue carried forward with an owner and a next step</td>
+</tr>
+<tr class="even">
+<td>Close package</td>
+<td>The proposals, open items, trial balance, income statement and notes the CFO reviews before approving the close</td>
+</tr>
+<tr class="odd">
+<td>Locked period</td>
+<td>A closed month in which the ledger refuses any new entry</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/erpagents\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part3/ch17-replenishment-agent.html" class="pagination-link" aria-label="The stock monitoring and replenishment agent">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">The stock monitoring and replenishment agent</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch19-planning.html" class="pagination-link" aria-label="Planning multi-step tasks">
+        <span class="nav-page-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Planning multi-step tasks</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
