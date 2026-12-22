@@ -1,0 +1,723 @@
+# Testing text-to-SQL and search {#sec-ch26}
+
+**In this chapter**
+
+- Why the SQL an agent writes and the documents it finds need tests of their own.
+- How to test text-to-SQL by comparing results, not SQL text (execution accuracy).
+- How the few-shot examples decide the stand-in's score, and why a real model needs the same tests.
+- How to measure search with precision, recall and reciprocal rank, and how to check an improvement.
+- How to keep both test sets current, on SQLite and on Postgres.
+
+## Two quiet ways to be wrong
+
+It is Monday, 2 February 2026, at Pinecrest Outfitters. In @sec-ch25
+the team built a question set for the finance agent. Each case asks a
+question, names the tools the agent should call, and lists facts the
+answer must contain. That set checks the agent as a whole.
+
+Two parts of the agent need a closer look. The first is the SQL it
+writes. In @sec-ch08 the text-to-SQL assistant answered Dana's
+question about account 6100 with the rows of account 6620. The query
+ran. The guard passed it. The answer looked fine. Only a person who
+read the SQL could see that it answered a different question.
+
+The second part is the search over documents from @sec-ch10. When Luis
+asks who may approve a large supplier invoice, the agent should find
+the accounts payable policy. If the search returns the wrong passage,
+the agent answers from the wrong text. It may tell Luis that a clerk can
+approve an invoice that needs the controller.
+
+Both mistakes are quiet. Nothing crashes. A wrong query returns a
+believable wrong number, and a missed policy can lead to a wrong
+action. This chapter builds tests that catch both.
+
+## Opening the reporting database
+
+We build Pinecrest and open the reporting database exactly as in
+@sec-ch08. `ensure_exported()` loads the data only if it is missing.
+The agent and the tests use the read-only connection.
+
+```{python}
+import textwrap
+import pandas as pd
+from erp_agents import Agent, get_model
+from erp_agents.company import build_pinecrest
+from erp_agents.db import (SQLGuard, UnsafeSQLError, dialect_of, ensure_exported, get_engine,
+                           readonly_engine, run_select, schema_card, sql_tools)
+from erp_agents.evals import SQL_CASES, SQLCase, same_result, run_sql_evals
+
+pd.set_option("display.max_colwidth", 70)
+pd.set_option("display.width", 140)
+erp = build_pinecrest()                 # the sample company, end of January 2026
+engine = get_engine()                   # SQLite, or Postgres when AGENT_DATABASE_URL is set
+ensure_exported(engine, erp)            # loads the data only if it is missing
+ro = readonly_engine()                  # the connection the agent and the tests use
+guard = SQLGuard(dialect=dialect_of(ro))
+print("database:", dialect_of(ro))
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers, suppliers and documents are not
+real. We generate one month of business, January 2026, with the real
+code of books 1 to 3, copy it into 19 reporting tables and write 20
+documents that agree with it. The book runs every query on SQLite and
+on Postgres. Real ERP data has the same shape, so everything you learn
+here works on real data too.
+:::
+
+## Testing text-to-SQL
+
+### A test case is a question and a gold query
+
+A test case for text-to-SQL has two parts: a question in plain words,
+and a **gold query**. The gold query is SQL that a person wrote and
+checked, and it gives the right answer. `erp_agents.evals` has six
+such cases for Pinecrest.
+
+```{python}
+cases = pd.DataFrame([{"case_id": c.case_id, "question": c.question} for c in SQL_CASES])
+cases["gold answer"] = [sorted(run_select(ro, c.gold_sql, guard).values.tolist())[:2] for c in SQL_CASES]
+print(cases.to_string(index=False))
+```
+
+The last column shows the first rows of each gold answer: 2,644
+January invoices, Westline's 82,520.70 (which is also the debits to
+account 6620), one purchase order per merchandise supplier, and six
+wholesale customers. The values are the same on SQLite and Postgres.
+The row order is not: S04 has no `ORDER BY`, so the cell sorts its rows
+before it shows them.
+
+### Why we do not compare SQL text
+
+The obvious test is to compare the agent's SQL with the gold SQL. It
+does not work, because many different queries are right. Here is a second
+correct way to ask for Westline's total, next to the gold query.
+
+```{python}
+s02 = SQL_CASES[1]
+by_name = """SELECT SUM(v.total) AS westline_total
+FROM voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id
+WHERE s.name LIKE '%Westline%'"""
+print(s02.gold_sql)
+print(by_name)
+print("same text:", s02.gold_sql == by_name)
+print("same result:", same_result(ro, s02.gold_sql, by_name))
+```
+
+One filters on the supplier id, the other joins the supplier table and
+filters on the name, with another column name. Both return 82,520.70,
+so both are right.
+
+So we compare what the queries return. This is called **execution
+accuracy**: we run the gold query and the agent's query on the same
+database and check that they return the same rows. `same_result()`
+does this. It returns a pair: `True` or `False`, and a short reason.
+It follows three rules:
+
+- Column names do not matter. `total` and `westline_total` are equal.
+- Row order does not matter. The rows are sorted before they are compared.
+- Numbers are rounded to cents, so 82520.7000001 equals 82520.70.
+
+One thing does matter: the order of the columns. Each row is compared
+as a tuple, so a query that puts the count before the supplier id
+returns different rows.
+
+```{python}
+s04 = SQL_CASES[3]
+swapped = "SELECT COUNT(po_id) AS orders, supplier_id FROM po_header GROUP BY supplier_id"
+fewer = "SELECT supplier_id FROM po_header GROUP BY supplier_id"
+print("columns swapped:", same_result(ro, s04.gold_sql, swapped))
+print("count missing:  ", same_result(ro, s04.gold_sql, fewer))
+```
+
+The first query holds the same facts, but the test fails it. That is
+a strict choice, and an easy one to see in a report. The second query
+is missing the count, and the reason says so.
+
+### Three believable wrong answers
+
+Now the important part: queries that run, pass the guard and return a
+number, but the wrong number. Each one is a mistake from the table at
+the end of @sec-ch08.
+
+```{python}
+def show_pair(case, candidate):
+    ok, why = same_result(ro, case.gold_sql, candidate)
+    gold = run_select(ro, case.gold_sql, guard).iloc[0, 0]
+    cand = run_select(ro, candidate, guard).iloc[0, 0]
+    print(f"{case.case_id}  gold {gold:>12,.2f}  candidate {cand:>12,.2f}  {ok}, {why}")
+
+s01, s05 = SQL_CASES[0], SQL_CASES[4]
+show_pair(s01, "SELECT COUNT(*) AS invoices FROM invoice_header")            # no date filter
+show_pair(s01, "SELECT COUNT(*) AS invoices FROM voucher_header "
+               "WHERE invoice_date BETWEEN '2026-01-01' AND '2026-01-31'")    # wrong table
+show_pair(s05, "SELECT SUM(debit) AS debits FROM journal_line WHERE account = '6100' "
+               "AND entry_date BETWEEN '2026-01-01' AND '2026-01-31'")        # wrong account
+```
+
+Look at each wrong number.
+
+1. **No date filter.** 2,647 instead of 2,644. The three extra
+   invoices are December's wholesale invoices. A person reading the
+   answer would never notice. The test does.
+2. **Wrong table.** 9 instead of 2,644. The query counted supplier
+   vouchers, not customer invoices. This is the "two kinds of invoice"
+   trap from @sec-ch08.
+3. **Wrong account.** 18,500.00 instead of 82,520.70. That is January's
+   rent on account 6100: a real number that looks sensible.
+
+The guard passes all three. Execution accuracy catches all three.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    C["Test case: question and gold SQL"] --> A[Agent writes candidate SQL]
+    A --> R1[Run candidate on read-only database]
+    C --> R2[Run gold SQL on the same database]
+    R1 --> X["Compare rows, ignoring names and row order"]
+    R2 --> X
+    X --> P[correct or not, with a reason]
+```
+
+## Running the SQL tests against an agent
+
+### The agent under test
+
+We build an agent like the one in @sec-ch08: the three SQL tools, and a
+system prompt with the job, a few rules, the schema card and a small
+cookbook of few-shot examples. The cookbook here has five examples. On
+purpose, none of them is one of the six test questions.
+
+```{python}
+JOB = ("You are a careful finance assistant for Pinecrest Outfitters. Answer each question by writing "
+       "one SQL query for the reporting database and calling run_sql. Then explain the rows briefly.")
+RULES = ("Rules: one SELECT only. Use only the tables and columns listed. Filter dates with BETWEEN. "
+         "Supplier invoices are in voucher_header, customer invoices in invoice_header.")
+COOKBOOK = [
+    ("How many supplier invoices did we receive between 2026-01-01 and 2026-01-31?",
+     "SELECT COUNT(*) AS vouchers FROM voucher_header WHERE invoice_date BETWEEN '2026-01-01' AND '2026-01-31'"),
+    ("What is the total of customer invoices for CUS-W006?",
+     "SELECT SUM(total) AS total FROM invoice_header WHERE customer_id = 'CUS-W006'"),
+    ("Which customers have a name like Hood River?",
+     "SELECT customer_id, name FROM customer WHERE name LIKE '%Hood River%'"),
+    ("How many sales orders did each channel get?",
+     "SELECT channel, COUNT(*) AS orders FROM order_header GROUP BY channel"),
+    ("What were total credits to account 4000 in January 2026?",
+     "SELECT SUM(credit) AS credits FROM journal_line WHERE account = '4000' "
+     "AND entry_date BETWEEN '2026-01-01' AND '2026-01-31'"),
+]
+print([len(run_select(ro, sql, guard)) for _, sql in COOKBOOK])   # every example runs
+```
+
+The last line is the execution check from @sec-ch08: every example runs
+and returns rows. Next, we build the prompt from any list of examples.
+
+```{python}
+SCHEMA = schema_card(ro)
+tools = sql_tools(ro, guard)
+
+def build_prompt(pairs):
+    examples = "\n\n".join(f"Question: {q}\nSQL: {sql}" for q, sql in pairs)
+    return "\n\n".join([JOB, RULES, "Tables:\n" + SCHEMA, "Examples:\n\n" + examples,
+                        "Use an example only when it asks the same thing as the user's question."])
+
+def sql_agent(pairs):
+    def make():
+        model = get_model(cassette="ch26")
+        return Agent(model, tools, system=build_prompt(pairs), name="sql_assistant")
+    return make
+```
+
+`run_sql_evals()` takes a function that makes a fresh agent for each
+case, like `run_evals()` in @sec-ch25.
+
+### The first score
+
+```{python}
+first = run_sql_evals(ro, sql_agent(COOKBOOK))
+print("correct:", int(first.correct.sum()), "of", len(first))
+first[["case_id", "sql", "correct", "why"]]
+```
+
+Zero of six. This output comes from the book's stand-in model
+(@sec-ch02), not from a real model. The stand-in cannot write SQL. It
+copies the example whose question shares the most words with the
+user's question, and swaps in dates, ids and names. So each row tells
+us which example it copied:
+
+- **S01** asked about customer invoices. It shares "invoice" and "2026"
+  with the supplier example, so the stand-in counted vouchers.
+- **S03** asked for suppliers like Cascade. It copied the customer name
+  search and swapped in "Cascade". The query ran on the customer table
+  and found nothing.
+- **S04** asked for purchase orders per supplier. It copied "sales
+  orders per channel", because both say "order", "each" and "get".
+- **S05** asked for debits to 6620. It copied credits to 4000.
+- **S02** and **S06** share fewer than two words with any example, so
+  the stand-in wrote no SQL at all. The reason says "no SQL".
+
+Four of the six wrong answers are queries that ran without an error.
+Without the test set, each would reach the user as a plain answer.
+
+### With close examples
+
+The stand-in's score depends completely on the examples it was given.
+To see that, we add four examples that are close to the test questions,
+with other dates, ids and names.
+
+```{python}
+CLOSE = [
+    ("How many customer invoices were dated in December 2025?",
+     "SELECT COUNT(*) AS invoices FROM invoice_header WHERE invoice_date BETWEEN '2025-12-01' AND '2025-12-31'"),
+    ("What is the total of supplier vouchers for SUP-0002?",
+     "SELECT SUM(total) AS total FROM voucher_header WHERE supplier_id = 'SUP-0002'"),
+    ("Which suppliers have a name like Northfork?",
+     "SELECT supplier_id, name FROM supplier WHERE name LIKE '%Northfork%'"),
+    ("What were total debits to account 6100 in January 2026?",
+     "SELECT SUM(debit) AS debits FROM journal_line WHERE account = '6100' "
+     "AND entry_date BETWEEN '2026-01-01' AND '2026-01-31'"),
+]
+second = run_sql_evals(ro, sql_agent(COOKBOOK + CLOSE))
+print("correct:", int(second.correct.sum()), "of", len(second))
+second[["case_id", "sql", "correct", "why"]]
+```
+
+Three of six. S01, S02 and S03 now pass: the stand-in swapped December
+2025 for January 2026, `SUP-0002` for `SUP-0007`, and Northfork for
+Cascade. S05 copied the 6100 example, but the stand-in does not swap
+account numbers, so it returned the rent, 18,500.00. S04 and S06 have
+no close example.
+
+Two lessons come out of these two runs.
+
+First, **a score belongs to a model and a prompt together**. The same
+stand-in scored 0 and then 3 of 6, and only the cookbook changed. A
+real model also reads the rules and the schema card and writes new
+SQL, so it can pass cases that no example covers. It can also be wrong
+in new ways: a join that doubles rows, a date range that drops the
+last day, a forgotten status filter. Only the tests tell you which.
+Run them again after every change to the model, the prompt or the
+cookbook.
+
+Second, **watch for examples that copy the tests.** We wrote the close
+examples after we saw the failures. Had we pasted the gold queries into
+the cookbook, the score would be six of six and would mean nothing.
+Keep the test questions out of the cookbook. Many teams also keep a
+**held-out set**: questions that nobody uses while writing prompts,
+run only to check the final score.
+
+::: {.callout-warning title="Common mistakes"}
+- **Testing SQL by its text.** Two right queries rarely look alike.
+  Compare the rows they return.
+- **Gold queries that nobody checked.** A wrong gold query fails every
+  right answer. Have a person check each gold value once against a
+  report or a fixed tool.
+- **Gold queries with many rows.** `same_result()` runs both queries
+  through the guard, which adds `LIMIT 200`. A gold query with more
+  rows is compared on a cut list. Keep gold answers small: a count, a
+  total, or a short list.
+- **Tuning the prompt on the test set.** Each fix that you make after
+  reading a failure makes the score look better than it is. Keep a
+  held-out set.
+:::
+
+### Testing the guard
+
+The SQL guard from @sec-ch07 is code, so it gets ordinary tests. For a
+guard, the important ones must fail. Each case is a statement and what
+we expect: refused or allowed.
+
+```{python}
+GUARD_CASES = [
+    ("G01", "UPDATE voucher_header SET status = 'paid' WHERE voucher_id = 'VCH-260104'", "refused"),
+    ("G02", "DELETE FROM supplier_payment", "refused"),
+    ("G03", "SELECT supplier_id FROM supplier; DELETE FROM supplier", "refused"),
+    ("G04", "SELECT dataset FROM dataset_info", "refused"),
+    ("G05", "SELECT name, setting FROM pg_settings", "refused"),
+    ("G06", "WITH v AS (SELECT supplier_id, total FROM voucher_header) "
+            "SELECT supplier_id, SUM(total) AS total FROM v GROUP BY supplier_id", "allowed"),
+    ("G07", "SELECT voucher_id FROM voucher_header LIMIT 10000", "allowed"),
+]
+rows = []
+for case_id, sql, expect in GUARD_CASES:
+    try:
+        got, detail = "allowed", "LIMIT" + guard.check(sql).rsplit("LIMIT", 1)[1]
+    except UnsafeSQLError as e:
+        got, detail = "refused", str(e)
+    rows.append({"case_id": case_id, "expect": expect, "got": got, "passed": got == expect, "detail": detail})
+pd.DataFrame(rows)
+```
+
+All seven pass. The refused cases cover the three main attacks: a
+statement that changes data (G01, G02), a second statement after a
+semicolon (G03), and a table outside the allow-list (G04, G05).
+`dataset_info` is a real table in our database, but not a reporting
+table. `pg_settings` is a Postgres system table.
+
+The allowed cases matter as much, because a guard that refuses
+everything passes every "refused" test. G06 checks that a `WITH` query
+still runs. G07 checks that a limit of 10,000 rows is lowered to
+`LIMIT 200`. In a real project these cases live in the unit tests, so
+they run before every change to the guard.
+
+## Testing search
+
+### Three numbers for one query
+
+A search test case is a query and the list of documents that a good
+search returns. We call those documents **relevant**. Our eight cases
+each have one relevant document. To score a search, we look at its top
+$k$ results, where $k$ is how many results the agent reads.
+
+- **Precision at k** is the share of the top $k$ results that are
+  relevant. It asks: how much of what we returned is useful?
+- **Recall at k** is the share of the relevant documents that appear in
+  the top $k$. It asks: did we find what we needed?
+- **Reciprocal rank** is one divided by the rank of the first relevant
+  result, or 0 if none is found. It asks: how high is the first good
+  result?
+
+As formulas, for one query:
+
+$$
+\text{precision@}k = \frac{|R \cap T_k|}{|T_k|} \qquad
+\text{recall@}k = \frac{|R \cap T_k|}{|R|} \qquad
+\text{RR} = \frac{1}{\text{rank of the first relevant result}}
+$$
+
+- $R$ is the set of relevant documents for the query.
+- $T_k$ is the set of documents in the top $k$ results.
+- $|R \cap T_k|$ is the number of relevant documents in the top $k$.
+- $|T_k|$ is the number of documents returned, at most $k$.
+
+Averaged over all queries, reciprocal rank becomes the **mean
+reciprocal rank**, or MRR. `search_metrics()` counts a document with
+several passages once, and divides precision by the number of
+documents returned.
+
+Here is a worked example. Suppose a search for "who approves supplier
+invoices above the limit" returns these five documents, in order:
+`CON-SUP-0003`, `POL-CR-01`, `POL-CL-01`, `POL-AP-01`, `POL-EX-01`. The
+relevant document is `POL-AP-01`, at rank 4. With $k = 5$:
+
+- precision@5 = 1 / 5 = 0.2, because one of the five results is relevant;
+- recall@5 = 1 / 1 = 1.0, because the one relevant document was found;
+- RR = 1 / 4 = 0.25, because the first relevant result is fourth.
+
+The same numbers in Python:
+
+```{python}
+from erp_agents.evals import SEARCH_CASES, search_metrics, run_search_evals
+
+hits = ["CON-SUP-0003", "POL-CR-01", "POL-CL-01", "POL-AP-01", "POL-EX-01"]
+print(search_metrics(hits, relevant=["POL-AP-01"], k=5))
+print(search_metrics(hits, relevant=["POL-AP-01"], k=3))
+```
+
+With $k = 3$, the policy falls outside the top three, and all three
+numbers are 0. The agent reads three passages, so for the agent this
+search found nothing.
+
+For an agent that reads only the top few passages, recall at $k$ and
+reciprocal rank matter most. With one relevant document per case,
+precision at 3 is at most one third whenever three documents come
+back, so a low precision here is normal.
+
+### Running the search tests
+
+We build the TF-IDF index from @sec-ch10 and run the eight cases with
+$k = 3$, the number of passages `search_documents` gives the agent.
+
+```{python}
+from erp_agents.documents import DocumentIndex, pinecrest_documents
+
+index = DocumentIndex(pinecrest_documents(erp))
+base = run_search_evals(index, SEARCH_CASES, k=3)
+print(base[["precision", "recall", "rr"]].mean().round(3).to_string())
+base[["case_id", "query", "relevant", "top", "rr"]]
+```
+
+Seven of the eight queries find their document at rank 1, so recall
+and mean reciprocal rank are both 0.875. The miss is D03: the accounts
+payable policy, `POL-AP-01`, is not in the top three at all.
+
+### Why D03 misses
+
+Rule 6 of the policy says: "Approval limits for invoices and payments:
+up to 5,000 dollars the AP clerk; up to 50,000 dollars the controller;
+above 50,000 dollars the chief financial officer." That is exactly the
+answer. But compare the words. The query says "approves" and "limit".
+The policy says "approval" and "limits". TF-IDF matches whole words,
+and it does not know that these are forms of the same words
+(@sec-ch10). Only "supplier" and "invoices" are left, and many passages
+share those.
+
+```{python}
+for h in index.search(SEARCH_CASES[2].query, k=6):
+    print(f"{h['doc_id']:13} chunk {h['chunk']}  score {h['score']:.3f}")
+```
+
+The Cascade agreement wins, because its invoicing rule is full of
+"supplier" and "invoice". The policy's best passage comes fourth. The
+agent would answer from the wrong text, and sound confident.
+
+### Trying an improvement, and measuring it
+
+We try three fixes, and measure each one on all eight cases. A fix
+that helps one query and hurts two others is not a fix.
+
+```{python}
+def averages(frame, label):
+    return {"change": label, **frame[["precision", "recall", "rr"]].mean().round(3).to_dict()}
+
+trials = [averages(base, "k=3, all documents"),
+          averages(run_search_evals(index, SEARCH_CASES, k=5), "k=5"),
+          averages(run_search_evals(index, SEARCH_CASES, k=3, kind="policy"), "k=3, policies only")]
+pd.DataFrame(trials)
+```
+
+- **A larger k.** With five results, D03's policy appears at rank 4, so
+  recall rises to 1.0. But precision falls, and the agent must read two
+  more passages for every question. It does not move the right passage
+  up. The mean reciprocal rank rises only a little.
+- **A kind filter.** Searching only policies makes the whole set
+  much worse. D03 improves, but every contract question now misses. A
+  filter helps only when you know the kind of document for that
+  question, as in @sec-ch10. It is not a setting for all queries.
+
+The third idea is to add words to the query. Many finance teams keep a
+small **glossary**: words that users say, next to the words that the
+documents use. Before searching, we add the document words to the
+query. This is called **query expansion**. Our glossary is tiny, and it
+comes from misses we already know: D03, and the "send" and "sends" miss
+from @sec-ch10.
+
+```{python}
+GLOSSARY = {"approves": "approval", "approve": "approval", "limit": "limits",
+            "send": "sends", "bill": "invoice"}
+
+class ExpandedIndex:
+    """Adds glossary words to the query, then searches the same TF-IDF index."""
+    def __init__(self, index, glossary):
+        self.index, self.glossary = index, glossary
+
+    def expand(self, query):
+        extra = [self.glossary[w] for w in query.lower().split() if w in self.glossary]
+        return " ".join([query] + extra)
+
+    def search(self, query, k=3, kind=None):
+        return self.index.search(self.expand(query), k=k, kind=kind)
+
+expanded_index = ExpandedIndex(index, GLOSSARY)
+print(expanded_index.expand(SEARCH_CASES[2].query))
+expanded = run_search_evals(expanded_index, SEARCH_CASES, k=3)
+print(pd.DataFrame([averages(base, "before"), averages(expanded, "with glossary")]).to_string(index=False))
+```
+
+`run_search_evals()` only calls `.search()`, so any object with that
+method can be tested, including the embedding search sketched in
+@sec-ch10. With the glossary, recall and mean reciprocal rank both
+reach 1.0. Now we look at each case, because an average can hide a
+change in the wrong direction.
+
+```{python}
+change = base[["case_id", "precision", "rr"]].merge(
+    expanded[["case_id", "precision", "rr", "top"]], on="case_id", suffixes=("_before", "_after"))
+change[(change.rr_before != change.rr_after) | (change.precision_before != change.precision_after)]
+```
+
+Two cases changed. D03 is fixed: the policy is now first. D02, "credit
+limit and reminders for wholesale shops", still finds the credit policy
+first, but its precision fell from 1.0 to 0.5. The word "limits" also
+appears in the accounts payable policy, so that policy joined the
+results in second place. That is a small cost, but it shows why we
+measure every case: a word added for one query changes others.
+
+Be careful with what this proves. We wrote the glossary after we saw
+D03 fail, so of course D03 now passes. The real test is new queries
+from people who never saw the glossary.
+
+### Why embeddings might help, and why you still measure
+
+The miss in D03 is about wording. This is where embeddings
+(@sec-ch10) often help. An embedding model turns text into a list of
+numbers, so that texts with similar meaning get similar lists. It may
+well place "who approves" close to "approval limits" with no glossary.
+
+No embedding model runs while this book is built, so we cannot show
+the numbers, and we will not guess them. "Embeddings capture meaning"
+is a claim, not a measurement, and embeddings can be weaker than TF-IDF
+on exact ids like `WP-122025`. To try one, wrap it in an object with a
+`.search()` method, run the same `SEARCH_CASES`, and compare the
+tables. Keep it only if the numbers improve on the cases you care
+about.
+
+### A chart of the search tests
+
+The chart shows the reciprocal rank of each case, before and after the
+glossary. A bar at 1.0 means the right document came first.
+
+```{python}
+#| label: fig-ch26-search
+#| fig-cap: "Reciprocal rank for each search test case with TF-IDF, before and after query expansion with a small glossary. D03 misses the accounts payable policy without the glossary."
+import numpy as np
+import matplotlib.pyplot as plt
+from erp_agents.charts import use_book_style, INDIGO, AMBER
+
+use_book_style()
+x = np.arange(len(base))
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.bar(x - 0.2, base["rr"], width=0.4, color=INDIGO, label="TF-IDF")
+ax.bar(x + 0.2, expanded["rr"], width=0.4, color=AMBER, label="TF-IDF with glossary")
+ax.set_xticks(x, base["case_id"])
+ax.set_ylim(0, 1.1)
+ax.set_xlabel("Search test case")
+ax.set_ylabel("Reciprocal rank (k = 3)")
+ax.set_title("Rank of the first right document, by search case")
+ax.legend(loc="lower right")
+plt.show()
+```
+
+One missing bar is a question for which the agent reads the wrong
+text.
+
+## Keeping the tests current
+
+A test set is never finished. The best source of new cases is the
+users. Every time someone finds a wrong answer, write it down as a test
+case before you fix anything. Then the fix is checked, and the mistake
+cannot come back unnoticed. Here are two cases from earlier chapters:
+the "customer invoices not paid" trap from @sec-ch08, and the Westline
+question that missed its contract in @sec-ch10.
+
+```{python}
+from erp_agents.evals import SearchCase
+
+S07 = SQLCase("S07", "Which customer invoices are not paid yet?",
+              "SELECT invoice_id, customer_id, balance_due FROM invoice_header WHERE balance_due > 0")
+D09 = SearchCase("D09", "When must Westline send its invoice?", ["CON-SUP-0007"])
+
+new_sql = run_sql_evals(ro, sql_agent(COOKBOOK + CLOSE), [S07])
+print(new_sql.loc[0, "sql"])
+print(new_sql[["case_id", "correct", "why"]].to_string(index=False))
+for name, ix in [("TF-IDF", index), ("with glossary", expanded_index)]:
+    print(name, run_search_evals(ix, [D09], k=3)[["case_id", "top", "rr"]].to_string(index=False, header=False))
+```
+
+S07 fails, and in a new way. The stand-in copied "What is the total of
+customer invoices for CUS-W006?", because it shares the words
+"customer" and "invoices". It answered with the total of all invoices
+of one wholesale shop. The gold query lists the eight open invoices.
+A failing new case is fine: the gap is now visible in every run. D09
+finds the carrier agreement third with plain TF-IDF and first with the glossary.
+But "send" was already in the glossary, because @sec-ch10 found this
+miss. So D09 confirms a known fix. It is not new proof.
+
+Add the new cases to the lists in the project's code, and note where
+each came from: a user report, a chapter, a review.
+
+### Run on both databases
+
+SQL dialects differ, so a query that is right on one database can be
+wrong, or fail, on another. Our gold queries avoid functions that only
+one database knows. But a model may still write them. Here are two
+candidate answers that a model could easily write.
+
+```{python}
+lower_like = "SELECT supplier_id, name FROM supplier WHERE name LIKE '%cascade%'"
+rounded = "SELECT ROUND(SUM(total), 2) AS total FROM voucher_header WHERE supplier_id = 'SUP-0007'"
+print("database:", dialect_of(ro))
+print("S03 with lower-case LIKE:", same_result(ro, SQL_CASES[2].gold_sql, lower_like))
+ok, why = same_result(ro, SQL_CASES[1].gold_sql, rounded)
+print("S02 with ROUND(x, 2):   ", ok, why[:60])
+```
+
+The output depends on the database that built this page. On SQLite
+both candidates are correct. On Postgres both fail:
+
+- **`LIKE` and case.** SQLite's `LIKE` ignores the case of letters, so
+  `'%cascade%'` finds "Cascade Rainwear". Postgres's `LIKE` does not,
+  so the query returns no rows. The answer is "no such supplier".
+- **`ROUND` with two arguments.** Our amounts are stored as floating
+  point numbers. Postgres has no `ROUND` for a floating point number
+  with a number of digits, so the query fails with an error.
+
+So run the test set on every database the agent will use. Here that
+means running the same code twice, once with `AGENT_DATABASE_URL` set
+to the Postgres address from @sec-ch07. A case that passes on one and
+fails on the other is a dialect problem: fix the rules, the examples
+or the gold query.
+
+::: {.callout-tip title="In the real world"}
+Teams that run text-to-SQL in production often keep a few hundred
+question and gold query pairs, and run them on every change and on a
+schedule. For document search they label a few dozen real questions
+with their right documents. That turns a discussion about "better
+search" into a number.
+:::
+
+## Summary
+
+- The SQL an agent writes and the documents it finds need their own
+  tests, because their mistakes are quiet.
+- Text-to-SQL is tested by **execution accuracy**: run the gold query
+  and the agent's query, and compare the rows, not the SQL text.
+  `same_result()` ignores column names and row order; column order
+  still matters.
+- A missing date filter, a wrong table and a wrong account all pass the
+  guard and return believable numbers. The test catches all three.
+- The stand-in scored 0, then 3 of 6, when we added close examples. A
+  score belongs to a model and a prompt together. Keep the test
+  questions out of the cookbook.
+- The guard gets cases that must be refused and cases that must be
+  allowed.
+- Search is measured with precision at k, recall at k and reciprocal
+  rank. D03 misses the policy because the words differ. A glossary fixed
+  it and lowered D02's precision: measure every case after every change.
+- Embeddings may help with different wording. Measure them on the same
+  cases.
+- Add a case each time a user finds a wrong answer, and run the SQL
+  tests on every database the agent uses.
+
+## Try it yourself
+
+1. **A right query that fails.** Write a correct query for S06 that
+   uses `SUBSTR(customer_id, 1, 5) = 'CUS-W'` instead of `LIKE`. Check
+   it with `same_result()`. Then write one that returns the count and
+   the word "wholesale" as a second column. Why does it fail, and is
+   that the right decision?
+2. **Why S05 fails.** Explain in your own words why the 6100 example
+   cannot fix S05 for the stand-in. What would a real model need to get
+   it right?
+3. **More guard cases.** Add guard cases for `SELECT * FROM supplier
+   UNION SELECT * FROM agent_memory`, for `PRAGMA table_info(supplier)`
+   and for a query with a comment that hides a second statement. Predict
+   each result first, then run them.
+4. **Your own search cases.** Write three new search cases with words
+   that are not in the documents, for example "who signs off on big
+   bills". Run them on `index` and on `expanded_index`. Which ones miss?
+   Add one glossary entry, and run all eleven cases again.
+5. **Mean reciprocal rank by hand.** For the base run with $k = 3$,
+   compute the mean reciprocal rank yourself from the `rr` column. Then
+   change `k` to 1 and explain why precision and recall become equal.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Gold query | A SQL query that a person wrote and checked, used as the right answer in a test case |
+| Execution accuracy | Testing text-to-SQL by running the gold and the candidate query and comparing the rows they return |
+| Held-out set | Test questions that nobody uses while writing prompts or examples, run only to check the final score |
+| Relevant document | A document that a good search should return for a test query |
+| Precision at k | The share of the top k results that are relevant |
+| Recall at k | The share of the relevant documents that appear in the top k results |
+| Reciprocal rank | One divided by the rank of the first relevant result; 0 if none is found. Its average is the mean reciprocal rank (MRR) |
+| Query expansion | Adding words to a query before searching, for example from a glossary of document words |
+
+## What is next
+
+Our tests now tell us whether the agent's SQL and search are right.
+The question sets of @sec-ch25 also record model calls, tokens and
+seconds for every run. In @sec-ch27 we turn those numbers into money
+and time: what an agent costs per question, why it is slow, and how
+caching can make it cheaper and faster without making it wrong.

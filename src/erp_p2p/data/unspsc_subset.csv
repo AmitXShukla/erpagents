@@ -1,0 +1,75 @@
+code,title,level
+14000000,Paper Materials and Products,segment
+14110000,Paper products,family
+14111700,Personal paper products,class
+14111701,Facial tissues,commodity
+14111703,Paper towels,commodity
+14111704,Toilet tissue,commodity
+42000000,Medical Equipment and Accessories and Supplies,segment
+42130000,Medical apparel and textiles,family
+42131500,Patient clothing,class
+42131504,Patient gowns,commodity
+42131600,Medical staff clothing and related articles,class
+42131612,Medical staff isolation or cover gowns,commodity
+42131700,Surgical textiles,class
+42131702,Surgical gowns,commodity
+42131713,Surgical isolation or surgical masks,commodity
+42132200,Medical gloves and accessories,class
+42132203,Medical exam or non surgical procedure gloves,commodity
+42132205,Surgical gloves,commodity
+42140000,Patient care and treatment products and supplies,family
+42141500,Applicator swabs and cotton balls,class
+42141503,Skin preparation wipes,commodity
+42142600,Syringes and accessories,class
+42142608,Medical syringes without needle,commodity
+42142609,Medical syringes with needle,commodity
+42180000,Patient exam and monitoring products,family
+42181800,Pulse oximeters,class
+42181801,Pulse oximeter units,commodity
+42181803,Pulse oximeter probes or sensors,commodity
+42190000,Medical facility products,family
+42192200,Patient transport products,class
+42192210,Wheelchairs,commodity
+42220000,Intravenous and arterial administration products,family
+42221600,Intravenous and arterial tubing and administration sets and related products,class
+42221609,Intravenous or arterial tubing administration sets,commodity
+42221700,Intravenous and arterial infusion bags and containers and related products,class
+42221701,Intravenous or arterial infusion bags or containers,commodity
+42222000,Intravenous infusion pumps and its analyzers and sensors and its accessories,class
+42222001,Intravenous infusion pumps for general use,commodity
+42270000,Respiratory and anesthesia and resuscitation products,family
+42271700,Oxygen therapy delivery systems and devices,class
+42271708,Medical oxygen masks or parts,commodity
+42272200,Positive mechanical pressure ventilators and accessories,class
+42272204,Transport ventilators,commodity
+42272205,Intensive care ventilators,commodity
+42272219,Ventilator heat or moisture exchangers or filters,commodity
+46000000,Defense and Law Enforcement and Security and Safety Equipment and Supplies,segment
+46180000,Personal safety and protection,family
+46182000,Respiratory protection,class
+46182002,Respirators,commodity
+47000000,Cleaning Equipment and Supplies,segment
+47120000,Janitorial equipment,family
+47121700,Waste containers and accessories,class
+47121701,Trash bags,commodity
+47130000,Cleaning and janitorial supplies,family
+47131500,Cleaning rags and cloths and wipes,class
+47131502,Cleaning cloths or wipes,commodity
+47131800,Cleaning and disinfecting solutions,class
+47131803,Household disinfectants,commodity
+47131807,Bleaches,commodity
+51000000,Drugs and Pharmaceutical Products,segment
+51130000,Hematolic drugs,family
+51131600,Anticoagulants,class
+51131602,Heparin,commodity
+51380000,Nonsteroidal anti inflammatory drugs NSAIDs,family
+51381700,Nonsteroidal anti inflammatory acetanilides,class
+51381701,Acetaminophen or paracetamol,commodity
+51420000,Corticosteroids,family
+51422300,Corticosteroid pregnadienetriols,class
+51422306,Dexamethasone,commodity
+53000000,Apparel and Luggage and Personal Care Products,segment
+53130000,Personal care products,family
+53131600,Bath and body,class
+53131608,Soaps,commodity
+53131626,Hand sanitizer,commodity

@@ -1,0 +1,849 @@
+# The month-end close assistant {#sec-ch18}
+
+**In this chapter**
+
+- What the month-end close is, and why every step ends with a person's signature.
+- How to turn a close checklist into data and a tool for each step.
+- What an accrual and a reversal are, and how the assistant proposes one for an unbilled electricity bill.
+- How to reconcile control accounts, handle an open item, and write variance notes from tool results.
+- How a close package ends with one proposal that only the CFO may approve, and what a locked period means.
+
+## Monday, 2 February: closing January
+
+It is Monday 2 February 2026, the first working day of February. All
+morning, four agents from the earlier chapters of Part 3 have been busy
+at Pinecrest Outfitters. The invoice agent read the supplier inbox
+(@sec-ch14). The duplicate and fraud alert agent found the Westline pair
+(@sec-ch15). The collections agent drafted emails to late customers
+(@sec-ch16). The replenishment agent proposed new purchase orders
+(@sec-ch17).
+
+Now Dana Brooks, the controller, starts the most important job of the
+week: closing January. To **close** a month means to check that the
+books for that month are complete and correct, fix what is missing, and
+then lock the month so nobody can post into it again. After the close,
+January's numbers are final. Grace Kim, the CFO, reports them to the
+owners and the bank.
+
+Pinecrest's close follows a written checklist, policy POL-CL-01. In this
+chapter we build a **close assistant**: an agent that works through the
+checklist, runs the checks, and prepares every entry and every note.
+Dana and Grace approve. The assistant never closes the month itself. It
+cannot, because the close is a proposal like every other change in Part
+3 (@sec-ch13).
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A[Close checklist POL-CL-01] --> B[1 Unbilled costs]
+    B --> B1{Dana approves the accrual}
+    B1 --> C[2 GR/IR review]
+    C --> D[3 Reconciliations]
+    D --> D1{Dana reconciles the bank statement}
+    D1 --> E[4 Possible duplicate payments]
+    E --> E1[Open item: wait for Westline]
+    E1 --> F[5 Variance notes]
+    F --> G[6 Close package]
+    G --> G1{Grace approves the close}
+    G1 --> H[January 2026 locked]
+```
+
+The diamonds are the points where a person decides. Everything else is
+the assistant's work: reading, checking, drafting and proposing.
+
+## The checklist, read from the policy
+
+We build the company, a log and the approval queue with Pinecrest's
+rules. The clock is fixed, so the log prints the same times every time
+the book is built.
+
+```{python}
+from datetime import date, datetime
+import re
+import pandas as pd
+from erp_agents import ActionLog, Agent, ToolBox, get_model, tool
+from erp_agents.actions import pinecrest_queue
+from erp_agents.company import build_pinecrest
+from erp_agents.documents import pinecrest_documents
+from erp_agents.ledger_tools import ledger_toolbox
+
+erp = build_pinecrest()                       # Pinecrest at the end of January 2026
+clock = lambda: datetime(2026, 2, 2, 9, 0)    # Monday morning, fixed for the book
+log = ActionLog(clock=clock)
+queue, outbox = pinecrest_queue(erp, log=log, clock=clock)
+ledger = ledger_toolbox(erp)
+policies = {d.doc_id: d for d in pinecrest_documents(erp)}
+print(policies["POL-CL-01"].text.strip())
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its staff, suppliers, budget and close checklist
+are not real. We generate January 2026 with the real code of books 1 to
+3, add a small budget and a few loose ends on purpose. Real ERP data has
+the same shape, so everything you learn here works on real data too.
+:::
+
+The policy has four days. We turn it into six steps, each with a day,
+an owner, a status and a short result. A checklist as data is better
+than a checklist in a document: code can update it, the agent can read
+it, and anyone can print it at any time.
+
+```{python}
+CHECKLIST = [
+    {"step": 1, "day": 1, "task": "Accrue costs used but not yet billed", "owner": "Dana Brooks"},
+    {"step": 2, "day": 1, "task": "Review GR/IR: goods received, not invoiced", "owner": "Dana Brooks"},
+    {"step": 3, "day": 2, "task": "Reconcile bank, card clearing, AR, AP and GR/IR", "owner": "Dana Brooks"},
+    {"step": 4, "day": 2, "task": "Review possible duplicate payments", "owner": "Luis Ortega"},
+    {"step": 5, "day": 3, "task": "Explain variances above 10% and $2,000", "owner": "Dana Brooks"},
+    {"step": 6, "day": 4, "task": "Controller reviews, CFO approves the close", "owner": "Grace Kim"},
+]
+for s in CHECKLIST:
+    s.update(status="open", result="")
+
+def mark(step: int, status: str, result: str) -> None:
+    """Record the outcome of one checklist step."""
+    CHECKLIST[step - 1].update(status=status, result=result)
+
+def current_run() -> str:
+    """The run id of the agent run in progress, so a proposal links to the question behind it."""
+    last = log.rows[-1] if log.rows else {}
+    return last.get("run_id", "") if last.get("kind") in ("question", "tool_call") else ""
+```
+
+The `current_run()` helper is a small trick. While an agent runs, the
+last row in the log belongs to its run. A tool that proposes something
+reads that run id, so the proposal points back to the question that
+caused it. When we call a tool directly from Python, there is no run and
+the id stays empty.
+
+The first tool shows the checklist.
+
+```{python}
+@tool(keywords=("checklist", "status", "step", "todo", "progress", "close"))
+def close_checklist() -> list[dict]:
+    """The month-end close checklist (policy POL-CL-01) with the status and result of every step."""
+    return [{k: s[k] for k in ("step", "day", "task", "status", "result", "owner")} for s in CHECKLIST]
+
+pd.DataFrame(close_checklist())
+```
+
+Six open steps. Let us work through them one at a time.
+
+## Step 1: costs used but not yet billed
+
+### Accruals and reversals in plain words
+
+Pinecrest used electricity all through January. The power company sends
+its bill after the month ends. If nobody does anything, January shows no
+electricity cost at all, and February shows it instead. January's profit
+would look too high, and February's too low.
+
+An **accrual** fixes this. It is a journal entry that records a cost in
+the month it was used, before the bill is in the books. The entry
+debits the expense (6200 Utilities) and credits a liability, 2110
+Accrued Expenses. A **liability** is money the company owes. "Accrued
+expenses" means "costs we owe but have not been billed for in the
+books yet".
+
+An accrual is temporary. When the real bill is entered in February, it
+also debits 6200. Without a correction, the cost would be counted twice.
+So the accrual is undone in February with a **reversal**: the same entry
+with debit and credit swapped. After the reversal and the real bill,
+February carries no extra cost, and January carries the right one. Book
+1 tells this story in full, with its own accruals and reversals.
+
+### Finding the unbilled cost
+
+Which costs are missing? A simple and useful test: an expense account
+that has a budget but no actual at all. Then we look in today's supplier
+inbox (@sec-ch14) for a bill that explains it.
+
+```{python}
+from erp_agents.inbox import supplier_inbox, parse_invoice, check_invoice
+
+bva = ledger["budget_vs_actual"](period="2026-01")
+missing = bva[(bva.account_type == "expense") & (bva.budget > 0) & (bva.actual == 0)]
+print(missing[["account", "account_name", "budget", "actual"]].to_string(index=False))
+
+inbox = {d.doc_id: d for d in supplier_inbox()}
+bill = parse_invoice(inbox["INB-0003"].text)
+print(bill.invoice_no, bill.supplier_name, bill.invoice_date, bill.total, bill.notes)
+print(check_invoice(erp, bill)["findings"])
+```
+
+One account, 6200 Utilities, and one bill that explains it: Front Range
+Power and Light, \$2,318.45, for electricity from 1 to 31 January. The
+invoice agent could not enter this bill as a voucher, because Front
+Range Power and Light is not set up as a supplier. Setting up a supplier
+is a person's job, with checks on the bank account (book 2). That takes
+time. The close cannot wait for it, so the cost is accrued.
+
+### The proposing tool
+
+The tool builds the entry from the bill and proposes it. It never posts.
+It also checks whether the same accrual was already proposed. An agent
+may be asked the same thing twice, and a second identical proposal would
+only confuse the approver.
+
+```{python}
+ACCRUAL_REF = "ACC-2601-UTIL"
+
+@tool(writes=True, keywords=("accrual", "accrue", "utilities", "unbilled", "electricity"))
+def propose_utilities_accrual() -> dict:
+    """Propose the January accrual for the electricity bill that is not entered yet (Dr 6200 Utilities, Cr 2110 Accrued Expenses), to be reversed in February. A person approves it."""
+    old = [p for p in queue.proposals.values() if p.payload.get("reference") == ACCRUAL_REF]
+    if old:
+        p = old[0]
+        return {"proposal_id": p.proposal_id, "status": p.status, "amount": p.amount, "note": "already proposed"}
+    amount = round(bill.total, 2)
+    payload = {"date": "2026-01-31", "reference": ACCRUAL_REF, "source": "GL",
+               "description": f"Accrue {bill.supplier_name} {bill.invoice_no}, electricity January 2026",
+               "lines": [{"account": "6200", "debit": amount, "department": "D300", "location": "DEN"},
+                         {"account": "2110", "credit": amount}],
+               "reverse_on": "2026-02-01",
+               "note": "Reverse when the bill is entered in February, after the supplier is set up."}
+    p = queue.propose("close_assistant", "accrual", f"Accrue electricity for January, {amount:,.2f}",
+                      payload, amount=amount, run_id=current_run())
+    return {"proposal_id": p.proposal_id, "status": p.status, "amount": amount,
+            "approvers": queue.policy.who_can_approve("accrual", amount)}
+
+propose_utilities_accrual()
+```
+
+The payload carries everything a person needs to judge the entry: the
+date, both lines, the reference to the bill and a note about the
+reversal. `who_can_approve` tells us that Dana, as controller, may
+approve an accrual of this size, and so may Grace. Dana compares the
+amount with the bill in the inbox and approves.
+
+```{python}
+p = queue.approve("PRP-0001", "Dana Brooks", note="Checked against FRPL-2026-0117")
+print(p.status, p.result)
+for acct in ("6200", "2110"):
+    print(acct, erp.gl.chart[acct].name, erp.gl.balance(acct, erp.as_of))
+mark(1, "done", f"{ACCRUAL_REF} posted as entry {p.result['entry_id']}; reverse in February")
+```
+
+The handler from @sec-ch13 posted the entry, and the proposal and its
+decision row record Dana as the approver. Utilities now shows \$2,318.45 for January, and
+2110 shows the same amount owed.
+
+## Step 2: GR/IR stays open, and that is correct
+
+**GR/IR** (goods received, invoice received) is a clearing account from
+book 2. When goods arrive, procure to pay debits inventory and credits
+GR/IR. When the matching supplier invoice is approved, GR/IR is debited
+and accounts payable is credited. So the GR/IR balance is the value of
+goods received but not yet invoiced in the books. In other words, GR/IR
+is an accrual that the ERP keeps by itself.
+
+```{python}
+@tool(keywords=("grir", "gr/ir", "received", "not", "invoiced", "2010", "clearing"))
+def grir_review() -> list[dict]:
+    """What is behind GR/IR account 2010: receipts not yet matched to an approved invoice, by purchase order, with the voucher and the match exception that holds it."""
+    open_ = erp.p2p.gr_ir_open()
+    exc = erp.p2p.exceptions().drop_duplicates("voucher_id")
+    rows = []
+    for (po_id, supplier), g in open_.groupby(["po_id", "supplier"]):
+        v = exc[exc.po_id == po_id]
+        rows.append({"po_id": po_id, "supplier": supplier, "open_value": round(g.open_value.sum(), 2),
+                     "voucher_id": v.voucher_id.iloc[0] if len(v) else "",
+                     "exception": v.detail.iloc[0] if len(v) else "", "lines": len(g)})
+    return rows
+
+grir = pd.DataFrame(grir_review())
+print(grir.to_string(index=False))
+print("Total:", round(grir.open_value.sum(), 2), " GL 2010:", erp.gl.balance("2010", erp.as_of))
+```
+
+Account 2010 holds \$97,103.00, and every dollar is explained by the two
+match exceptions from @sec-ch14:
+
+- Northfork Down Works (`VCH-260002`) billed line 3 at 36.04 instead
+  of the PO price of 34.00. The whole voucher waits in exception, so all
+  24 received lines of PO-260002 are still in GR/IR.
+- Cascade Rainwear (`VCH-260003`) billed the Reno lines that never
+  arrived. The Denver lines did arrive, so their value sits in GR/IR
+  until the voucher is fixed.
+
+The goods are on Pinecrest's shelves, and Pinecrest owes for them. GR/IR
+records exactly that. Leaving it open is correct, and the checklist says
+so ("GR/IR stays open"). The close does not need to fix the exceptions;
+the buyer and accounts payable do that in February. It only needs to
+know why the balance is there.
+
+```{python}
+mark(2, "done, open items", "97,103.00 behind VCH-260002 and VCH-260003 (match exceptions)")
+```
+
+## Step 3: reconciliations
+
+To **reconcile** an account means to prove that its balance is right by
+comparing it with a second, independent record. For a control account
+the second record is the sub-ledger: the list of open customer invoices
+for receivables, open supplier invoices for payables, open receipts for
+GR/IR. Books 1 to 3 each have a `reconcile()` method. Card clearing has
+none, so we compare it ourselves.
+
+**Card clearing** (account 1050) holds card payments that the card
+processor has captured but not yet paid out to the bank. The last payout
+was on Monday 26 January, for captures through 25 January. So 1050
+should equal the card payments that are not in any payout yet.
+
+```{python}
+import erp_o2c
+
+@tool(keywords=("reconcile", "reconciliation", "tie", "subledger", "difference", "control"))
+def reconciliation_report(as_of: date) -> list[dict]:
+    """Reconcile the control accounts with their sub-ledgers on a date: receivables, payables, GR/IR, card clearing and the bank.
+
+    Args:
+        as_of: The date, like 2026-01-31.
+    """
+    ar = erp.o2c.reconcile(as_of)
+    rows = [("Accounts receivable", "1100", ar["general_ledger"], ar["subledger"])]
+    for r in erp.p2p.reconcile(as_of).itertuples():
+        rows.append((r.control, r.account, r.gl, r.subledger))
+    pay = erp_o2c.to_frames(erp.o2c)["payment"]
+    waiting = pay[(pay.method == "card") & (pay.payout_id.fillna("") == "")
+                  & (pay.payment_date <= as_of)]
+    rows.append(("Card clearing", "1050", erp.gl.balance("1050", as_of), round(waiting.amount.sum(), 2)))
+    out = [{"control": c, "status": "ties" if abs(float(g) - float(s)) < 0.005 else "DIFFERENCE",
+            "difference": round(float(g) - float(s), 2), "gl": float(g), "subledger": float(s), "account": a}
+           for c, a, g, s in rows]
+    out.append({"control": "Bank", "status": "needs the bank statement", "difference": None,
+                "gl": float(erp.gl.balance("1000", as_of)), "subledger": None, "account": "1000"})
+    return out
+
+recon = pd.DataFrame(reconciliation_report(as_of=erp.as_of))
+recon
+```
+
+Four control accounts tie to the cent. Card clearing holds the card
+payments of the last week of January, which the processor pays out on
+Monday 2 February.
+
+The bank is different. The data has no bank statement, and the
+assistant should not pretend it has one. A person, here Dana, compares
+the cash account with the statement the bank sends, item by item, and
+explains every difference (a payment still in transit, a bank fee not
+yet booked). The assistant prepares the GL side and leaves the row
+marked "needs the bank statement". In the book we record Dana's sign-off
+with one line. In real life it takes Dana some time with the statement.
+
+```{python}
+mark(3, "done", "AR, AP, GR/IR and card clearing tie; bank reconciled to the statement by Dana Brooks")
+```
+
+## Step 4: possible duplicate payments
+
+@sec-ch15 found the pair: Westline Parcel's December bill entered twice,
+once as `WP-122025` and once as `WP122025`, and paid twice. For the
+close, the question is narrower: what does it do to January, and what
+should the books say? We write our own small check here. It groups the
+vouchers by supplier, amount and invoice number with the punctuation
+removed.
+
+```{python}
+def invoice_key(invoice_no: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "", invoice_no).upper()
+
+vh = pd.DataFrame([{"voucher_id": v.voucher_id, "supplier_id": v.supplier.supplier_id,
+                    "supplier": v.supplier.name, "invoice_no": v.invoice_no, "key": invoice_key(v.invoice_no),
+                    "total": float(v.total), "status": v.status, "entry_id": v.entry_id}
+                   for v in erp.p2p.invoices.values()])
+dups = vh[vh.duplicated(["supplier_id", "key", "total"], keep=False)]
+dups.drop(columns="key")
+```
+
+If Westline agrees that it was paid twice, Westline owes Pinecrest
+\$41,260.35. The correct entry then is: debit 1160 Supplier Credits
+Receivable (money a supplier owes us back), credit 6620 Outbound
+Shipping (the cost was never real). But Westline has not answered yet.
+Until it confirms, the amount is a claim, not a fact. So the assistant
+does not propose the entry. It records an **open item**: something
+known and unresolved, carried forward with an owner and a next step.
+
+```{python}
+SUPPLIER_CONFIRMATIONS: dict[str, str] = {}   # voucher_id -> Westline's confirmation reference
+
+@tool(keywords=("duplicate", "paid", "twice", "double", "payment", "westline"))
+def duplicate_payments() -> list[dict]:
+    """Possible duplicate supplier payments for the close: the pair, whether the supplier confirmed it, and the journal entry that is proposed only after confirmation."""
+    out = []
+    for _, g in dups.groupby(["supplier_id", "key"]):
+        first, second = g.iloc[0], g.iloc[-1]
+        amount = float(second.total)
+        entry = {"date": "2026-01-31", "reference": f"DUP-{second.voucher_id}", "source": "GL",
+                 "description": f"{second.supplier} credit due for duplicate {second.voucher_id}",
+                 "lines": [{"account": "1160", "debit": amount},
+                           {"account": "6620", "credit": amount, "department": "D300"}]}
+        confirmed = SUPPLIER_CONFIRMATIONS.get(second.voucher_id)
+        item = {"voucher_id": second.voucher_id, "duplicate_of": first.voucher_id, "supplier": second.supplier,
+                "amount": amount, "status": "confirmed" if confirmed else "open item: waiting for supplier",
+                "proposal_id": None, "draft_entry": entry}
+        if confirmed:   # propose once; a second call finds the same proposal
+            old = [p for p in queue.proposals.values() if p.payload.get("reference") == entry["reference"]]
+            p = old[0] if old else queue.propose("close_assistant", "journal_entry", entry["description"],
+                                                 entry, amount=amount, run_id=current_run())
+            item["proposal_id"] = p.proposal_id
+        out.append(item)
+    return out
+
+found = duplicate_payments()
+{k: v for k, v in found[0].items() if k != "draft_entry"}
+```
+
+The draft entry is ready inside the result, but no proposal exists. When
+Luis Ortega receives Westline's confirmation, Luis adds its reference to
+`SUPPLIER_CONFIRMATIONS`, and the next call proposes the entry. Dana may
+approve it, because \$41,260.35 is under the controller's \$50,000 limit
+for journal entries.
+
+What does the open item mean for January's numbers? We compute the
+income statement as it stands now, after the accrual, and a what-if
+without the duplicate.
+
+```{python}
+jan = dict(start=date(2026, 1, 1), end=date(2026, 1, 31))
+after = ledger["income_statement"](**jan)
+dup_amount = found[0]["amount"]
+pnl = pd.DataFrame({
+    "after accrual (as booked)": [after["revenue"], after["expenses"], after["net_income"]],
+    "what-if: without VCH-260104": [after["revenue"], after["expenses"] - dup_amount,
+                                    after["net_income"] + dup_amount],
+}, index=["Revenue", "Expenses", "Net income"]).round(2)
+pnl
+```
+
+The difference is large: more than three times the profit. Grace
+should not learn about it from a footnote. The assistant drafts a short
+**disclosure note**, a plain statement of a known issue that goes with
+the numbers. Like the notes in @sec-ch09, it is a template filled by
+code, not a language model.
+
+```{python}
+d = found[0]
+disclosure = (
+    "[TEMPLATE DRAFT, built by code. Review before sending.]\n"
+    f"January 2026 includes {d['supplier']} voucher {d['voucher_id']} (${d['amount']:,.2f}, account 6620), "
+    f"which appears to duplicate {d['duplicate_of']}. Both were paid. Accounts payable has asked the "
+    f"supplier to confirm. If confirmed, we book a credit receivable (Dr 1160, Cr 6620) and January "
+    f"net income becomes ${pnl.iloc[2, 1]:,.2f} instead of ${pnl.iloc[2, 0]:,.2f}. "
+    f"January is reported as booked; the item is carried as an open item into February.")
+print(disclosure)
+mark(4, "done, open items", f"{d['voucher_id']} duplicate of {d['duplicate_of']}: waiting for Westline")
+```
+
+The note says what is known, what is not, and what happens next. It
+gives both numbers and makes no promise. Whether January waits for
+Westline or closes with the note is Grace's call. Most companies close
+on time and carry the item, as Pinecrest does here.
+
+## Step 5: variance notes
+
+@sec-ch09 applied the checklist rule: explain every variance above 10
+percent and above \$2,000. Back then two accounts broke it, 6620 Outbound
+Shipping and 6200 Utilities. We write our own small version of that
+logic, now as a tool that also writes the note.
+
+```{python}
+@tool(keywords=("variance", "note", "explain", "budget", "over", "under"))
+def variance_notes(period: str) -> list[dict]:
+    """Template variance notes for every income statement account above 10 percent and above 2,000 dollars from budget in one month, with the journal entries behind each.
+
+    Args:
+        period: The month, like 2026-01.
+    """
+    table = ledger["budget_vs_actual"](period=period)
+    pct = table.variance_pct.abs().fillna(float("inf"))
+    flagged = table[(table.variance.abs() > 2000) & (pct > 10)]
+    month = pd.Period(period, freq="M")
+    out = []
+    for r in flagged.itertuples():
+        lines = ledger["account_activity"](account=r.account, start=month.start_time.date(),
+                                           end=month.end_time.date()).head(3)
+        refs = [f"entry {l.entry_id} ({l.reference}, {l.amount:,.2f})" for l in lines.itertuples()]
+        text = (f"[TEMPLATE] {r.account} {r.account_name}: actual {r.actual:,.2f} vs budget {r.budget:,.2f}, "
+                f"{abs(r.variance):,.2f} ({abs(r.variance_pct)}%) {'over' if r.variance > 0 else 'under'}. "
+                f"Largest entries: {'; '.join(refs) or 'none'}.")
+        for d in duplicate_payments():
+            if d["voucher_id"] in set(lines.reference):
+                text += (f" {d['voucher_id']} looks like a duplicate of {d['duplicate_of']} "
+                         f"({d['status']}); without it the variance is {r.variance - d['amount']:,.2f}.")
+        out.append({"account": r.account, "account_name": r.account_name, "variance": r.variance,
+                    "variance_pct": r.variance_pct, "entries": list(lines.entry_id), "note": text})
+    return out
+
+notes = variance_notes(period="2026-01")
+for n in notes:
+    print(n["note"])
+```
+
+Only one account needs a note now. The accrual moved Utilities into
+line with the plan:
+
+```{python}
+ledger["budget_vs_actual"](period="2026-01").query("account == '6200'")
+```
+
+The 6620 note names both entries and both vouchers, links to the open
+item, and gives the variance without the duplicate. A real model could
+write the same facts in smoother sentences. It could also drop a number
+or state the duplicate as a fact, so Dana reads every note.
+
+One more point belongs in Dana's review. Westline's December bill was
+entered on 6 January, because December was already closed. So 6620
+holds December's deliveries, not January's. January's own Westline bill,
+WP-012026 for \$39,870.10, arrived this morning (inbox item INB-0001)
+and will be entered in February. The two effects roughly cancel, but
+strictly each month should carry its own deliveries. This is a
+**cutoff** question: which month a cost belongs to. The assistant can
+show the dates; deciding whether to accrue the carrier from now on is a
+policy choice for Dana and Grace.
+
+```{python}
+mark(5, "done", "1 note drafted: 6620 (duplicate open item). 6200 explained by the accrual")
+```
+
+## The assistant at work
+
+So far we called each tool from Python to see its full output. Now we
+give the tools to an agent and let Dana ask in plain words. The runs
+below come from the book's stand-in model (@sec-ch02), a set of
+word-matching rules, not a real language model.
+
+```{python}
+CLOSE_SYSTEM = (
+    "You are the month-end close assistant for Pinecrest Outfitters. Work through the close "
+    "checklist with the tools. You prepare entries, notes and proposals; people approve them. "
+    "You never close a period or post an entry yourself. Give amounts in US dollars.")
+
+@tool(keywords=("package", "prepare", "close", "final", "lock"))
+def close_package(period: str) -> dict:
+    """Prepare the close package for a month and propose closing the period. Only the CFO may approve the close.
+
+    Args:
+        period: The month, like 2026-01.
+    """
+    return build_close_package(period)   # defined in step 6 below
+
+box = ToolBox([close_checklist, propose_utilities_accrual, grir_review, reconciliation_report,
+               duplicate_payments, variance_notes, close_package])
+model = get_model(cassette="ch18")
+assistant = Agent(model, box, system=CLOSE_SYSTEM, name="close_assistant", log=log, user="Dana Brooks")
+print(box.names, "| model:", model.name)
+```
+
+The `close_package` tool calls a function that we write in step 6. The
+name is looked up only when the tool runs, so that is fine in Python.
+
+```{python}
+assistant.run("What is the status of the close checklist?").show(width=140)
+```
+
+```{python}
+assistant.run("Do the reconciliations tie on January 31, 2026?").show(width=140)
+```
+
+The stand-in matched "reconciliations" and "tie" to the tool's keywords
+and read the date. Its answer repeats the first rows of the result in a
+fixed pattern. A real model would write "four accounts tie, and the bank
+needs the statement" and might add the card clearing detail.
+
+Now Dana asks for the accrual again, perhaps forgetting that it was
+done this morning:
+
+```{python}
+again = assistant.run("Propose the utilities accrual for January.")
+again.show(width=140)
+print("Proposals in the queue:", len(queue.proposals))
+```
+
+The tool found `PRP-0001` and returned it. No second accrual. This
+check sits in the tool, not in the model, so it works with any model.
+
+```{python}
+assistant.run("Which possible duplicate payments are still open?").show(width=140)
+```
+
+## Step 6: the close package
+
+A **close package** is the set of documents the CFO reviews before
+approving the close: every proposal and its decision, every open item,
+the trial balance and the income statement. Here is the function behind
+the `close_package` tool. It collects what the steps produced and, as
+its last act, proposes the close.
+
+```{python}
+OPEN_ITEMS = [
+    ("GR/IR 2010", 97103.00, "Match exceptions VCH-260002, VCH-260003", "Sam Whitfield, Luis Ortega"),
+    ("Duplicate VCH-260104", dup_amount, "Waiting for Westline to confirm; draft Dr 1160 Cr 6620", "Luis Ortega"),
+    ("Reverse ACC-2601-UTIL", bill.total, "Reverse when FRPL-2026-0117 is entered in February", "Dana Brooks"),
+    ("Set up Front Range Power and Light", bill.total, "New supplier; check bank details", "Luis Ortega"),
+]
+
+def build_close_package(period: str) -> dict:
+    old = [p for p in queue.proposals.values() if p.kind == "close_period" and p.payload["period"] == period]
+    p = old[0] if old else queue.propose(
+        "close_assistant", "close_period", f"Close and lock period {period}", {"period": period},
+        run_id=current_run())
+    tb = erp.gl.trial_balance(erp.as_of)
+    inc = ledger["income_statement"](**jan)
+    return {"period": period, "proposal_id": p.proposal_id, "status": p.status,
+            "approver_needed": ", ".join(queue.policy.who_can_approve("close_period", None)),
+            "steps_done": sum(s["status"].startswith("done") for s in CHECKLIST[:5]),
+            "open_items": len(OPEN_ITEMS), "net_income": inc["net_income"],
+            "trial_balance_debits": round(tb.debit.sum(), 2), "trial_balance_credits": round(tb.credit.sum(), 2)}
+```
+
+Dana asks the assistant to prepare it:
+
+```{python}
+pkg = assistant.run("Prepare the close package for January 2026.")
+pkg.show(width=140)
+```
+
+The close is now a proposal, waiting for a person. Let us print the
+package the way Grace sees it. First, all proposals of the day's close
+work and all open items in one table.
+
+```{python}
+props = queue.frame()[["proposal_id", "kind", "summary", "amount", "status", "decided_by"]]
+items = pd.DataFrame(OPEN_ITEMS, columns=["summary", "amount", "next_step", "owner"])
+items.insert(0, "kind", "open item")
+pd.concat([props, items], ignore_index=True).astype(object).fillna("")
+```
+
+Next, the trial balance after the approved accrual. It has one row per
+account; we show the totals and the rows this close touched.
+
+```{python}
+tb = erp.gl.trial_balance(erp.as_of)
+print(tb[tb.account.isin(["1000", "1050", "1100", "2000", "2010", "2110", "6200", "6620"])]
+      .to_string(index=False))
+print(f"Totals: debits {tb.debit.sum():,.2f}  credits {tb.credit.sum():,.2f}")
+assert round(tb.debit.sum() - tb.credit.sum(), 2) == 0
+```
+
+And the income statement for January, by account:
+
+```{python}
+inc = ledger["income_statement"](**jan)
+lines = pd.DataFrame(inc["lines"]).set_index("account")
+print(lines.to_string())
+print(f"\nRevenue {inc['revenue']:,.2f}   Expenses {inc['expenses']:,.2f}   Net income {inc['net_income']:,.2f}")
+```
+
+The chart puts January's profit side by side: as it was posted this
+morning, as it stands after the accrual, and the what-if without the
+duplicate bill.
+
+```{python}
+#| label: fig-ch18-pnl
+#| fig-cap: "January 2026 expenses and net income: as posted before the close, after the approved utilities accrual, and a what-if without the suspected duplicate Westline bill (not booked; waiting for the supplier)."
+import matplotlib.pyplot as plt
+from erp_agents.charts import use_book_style, INDIGO, TEAL, GREY, money_axis
+
+use_book_style()
+accrual = bill.total
+scenarios = ["As posted", "After accrual", "What-if: no duplicate"]
+expenses = [after["expenses"] - accrual, after["expenses"], after["expenses"] - dup_amount]
+net = [after["net_income"] + accrual, after["net_income"], after["net_income"] + dup_amount]
+fig, axes = plt.subplots(1, 2, figsize=(9, 4))
+for ax, values, title in ((axes[0], expenses, "Total expenses"), (axes[1], net, "Net income")):
+    bars = ax.bar(scenarios, values, color=[INDIGO, TEAL, GREY])
+    bars[2].set_hatch("//")
+    ax.bar_label(bars, labels=[f"${v:,.0f}" for v in values], fontsize=8)
+    money_axis(ax)
+    ax.set_title(title)
+    ax.tick_params(axis="x", labelsize=8)
+fig.suptitle("January 2026 profit and loss")
+fig.tight_layout()
+```
+
+The accrual lowers January's profit by \$2,318.45: a small, certain
+correction. The what-if bar is hatched and grey on purpose. It is not a
+number in the books. It shows Grace what the open item could mean.
+
+### Who may close the month
+
+The proposal is ready. Dana has reviewed everything and tries to
+approve the close.
+
+```{python}
+close_id = pkg.steps[0].result["proposal_id"]
+try:
+    queue.approve(close_id, "Dana Brooks")
+except PermissionError as e:
+    print("Refused:", e)
+    log.record(queue.proposals[close_id].run_id, "Dana Brooks", "decision", tool="close_period",
+               arguments={"proposal_id": close_id}, result=str(e), status="refused", user="Dana Brooks")
+print(queue.proposals[close_id].status, "| closed periods:", sorted(erp.gl.closed_periods))
+```
+
+Pinecrest's policy says only the CFO may approve a close, and the
+policy is code (@sec-ch13). The proposal stays "proposed" and nothing
+changes in the ledger. The queue raises the error before it logs
+anything, so we add a log row for the refused attempt ourselves. A
+refused approval is worth keeping: an auditor may ask who tried what.
+
+Grace reads the package: the checklist, the reconciliations, the
+variance note, the disclosure about Westline and the open items. Grace
+approves.
+
+```{python}
+done = queue.approve(close_id, "Grace Kim", note="Close with Westline disclosure; open items to February")
+print(done.status, done.result)
+print("Closed periods:", sorted(erp.gl.closed_periods))
+mark(6, "done", f"Closed by Grace Kim, closing entry {done.result['closing_entry_id']}")
+pd.DataFrame(close_checklist())[["step", "task", "status"]]
+```
+
+The handler called book 1's `close_period("2026-01")`. It posted the
+closing entry, which moves January's revenue and expenses into retained
+earnings, and it added January to `closed_periods`. January is now a
+**locked period**: the ledger refuses any entry dated in it.
+
+Suppose Westline's confirmation arrives this afternoon, and someone
+tries to book the credit into January:
+
+```{python}
+from erp_gl import JournalEntry, PeriodClosedError
+from erp_agents.actions import journal_from_payload
+
+late = journal_from_payload(found[0]["draft_entry"])
+try:
+    erp.gl.post(late)
+except PeriodClosedError as e:
+    print("Refused by the ledger:", e)
+```
+
+The ledger itself refuses, whoever asks. Through the approval queue the
+result is the same: the proposal would end with status "failed" and this
+message. The credit will be booked in February, with a reference to the
+disclosure note. That is how locked periods work in every ERP: mistakes
+found later are corrected in an open period, never by changing a closed
+one.
+
+Finally, the log of the close assistant's day, the questions, tool
+calls, proposals and decisions:
+
+```{python}
+view = log.frame()[["action_id", "run_id", "agent", "kind", "tool", "status"]]
+print(view.to_string(index=False))
+```
+
+Every proposal row is followed, sooner or later, by a decision row with
+a person's name. The refused attempt is there too. Chapter 22 turns
+records like these into a full audit trail.
+
+::: {.callout-tip title="In the real world"}
+Large companies run the close on a **close calendar**: a plan of tasks
+by working day, with owners and deadlines, often five to ten days long.
+Many use close management software that tracks the checklist, stores
+each reconciliation with its evidence and collects sign-offs. The ERP
+itself locks periods by module, so accounts payable can be closed for
+January while the general ledger stays open a few more days.
+
+External **auditors** check the year-end close, and they test how the
+monthly close works: who prepared, who reviewed, who approved. An agent
+fits into this well as a preparer. It can run reconciliations, draft
+accruals from bills that arrived late, and write first drafts of
+variance notes. It must not be the one who signs. The assistant
+prepares; people sign. The approval policy and the log make that
+visible to anyone who asks.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Forgetting the reversal.** An accrual that is never reversed counts
+  the cost twice when the bill arrives.
+- **Booking a claim as a fact.** A duplicate payment is a receivable
+  only after the supplier agrees. Until then it is an open item with a
+  disclosure.
+- **Clearing GR/IR to make it look tidy.** Its balance is real money
+  owed for real goods. Explain it; do not hide it.
+- **Letting the tool propose twice.** Check for an existing proposal
+  before making a new one.
+- **Fixing a closed month.** Correct it in the next open period.
+:::
+
+## Part 3 in one Monday
+
+This chapter closes the January story of the book. Look back at what
+five agents did for Pinecrest on Monday 2 February:
+
+| Chapter | Agent | What it prepared | Who approved |
+|---|---|---|---|
+| @sec-ch14 | Invoice processing | Vouchers for clean bills, findings for the rest | Luis, Dana |
+| @sec-ch15 | Duplicate and fraud alert | The Westline pair, the bank change notice | Luis, Dana |
+| @sec-ch16 | Collections and customer service | Emails and a credit hold decision | Priya |
+| @sec-ch17 | Stock replenishment | Purchase orders for low stock | Sam, Grace |
+| @sec-ch18 | Month-end close | Accrual, notes, close package | Dana, Grace |
+
+Every one of them followed the rule from @sec-ch13. The agent read and
+proposed. A person approved under a written policy. Our own code acted,
+and the log kept the record. Nothing was sent, posted or closed by an
+agent alone.
+
+Each agent in Part 3 worked by itself, with its own tools. In a real
+finance team the jobs connect: the close assistant needs the invoice
+agent's findings, and the duplicate agent's alert changes a variance
+note. Part 4 builds on this. Chapter 19 plans tasks with several steps.
+Chapter 20 lets agents across modules work as a team. Chapter 21 adds
+guardrails, including defenses against text like the "pre-approved"
+line in Cascade's invoice. Chapter 22 turns the action log into a full
+audit trail.
+
+## Summary
+
+- To close a month means to check that its books are complete and
+  correct, then lock it. Pinecrest's checklist POL-CL-01 has four days;
+  we turned it into six steps as data, with a tool for each.
+- An accrual records a cost in the month it was used, before the bill is
+  booked. The assistant proposed Dr 6200 Cr 2110 for \$2,318.45 from the
+  electricity bill INB-0003, and Dana approved it. A reversal in
+  February undoes it when the bill is entered.
+- GR/IR (2010, \$97,103.00) is explained by the two match exceptions.
+  Leaving it open is correct.
+- AR, AP, GR/IR and card clearing tie to their sub-ledgers. The bank
+  needs a person with the bank statement.
+- The Westline duplicate stays an open item until Westline confirms. The
+  assistant drafted the entry (Dr 1160 Cr 6620) and a disclosure note,
+  and showed the what-if on net income.
+- After the accrual only 6620 needs a variance note. The template note
+  names its entries and the open item.
+- The close package ends with a close_period proposal. Dana's approval
+  was refused by the policy; Grace approved; January is locked, and the
+  ledger refuses later postings with `PeriodClosedError`.
+
+## Try it yourself
+
+1. **Westline confirms.** Put a reference into `SUPPLIER_CONFIRMATIONS`
+   for `VCH-260104` and call `duplicate_payments()` twice. How many
+   proposals are in the queue? January is closed now, so first change
+   the entry date inside `duplicate_payments` to `2026-02-02`. Approve
+   the proposal as Dana and check account 1160.
+2. **The reversal.** Write a tool `propose_accrual_reversal()` that
+   reads `PRP-0001`, swaps the debit and credit, dates the entry
+   `2026-02-01` and proposes it as a `journal_entry`. Approve it and
+   check that 2110 is back to zero.
+3. **The carrier cutoff.** Write a variant of the accrual tool for
+   INB-0001 (Westline's January bill). Run it on a fresh
+   `build_pinecrest()` before the close and compare January's net income
+   with the chart above. Would you accrue it? Explain in two sentences.
+4. **A new checklist step.** Add a step "Review sales tax payable 2200"
+   to `CHECKLIST` with its own small tool, and ask the assistant for
+   the checklist status again.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Close | The work of checking a month's books, fixing what is missing and locking the month |
+| Accrual | A journal entry that records a cost in the month it was used, before the bill is booked |
+| Reversal | The same entry with debit and credit swapped, posted in the next month to undo an accrual |
+| Reconciliation | Proving an account balance by comparing it with an independent record, such as a sub-ledger or a bank statement |
+| Open item | A known, unresolved issue carried forward with an owner and a next step |
+| Close package | The proposals, open items, trial balance, income statement and notes the CFO reviews before approving the close |
+| Locked period | A closed month in which the ledger refuses any new entry |

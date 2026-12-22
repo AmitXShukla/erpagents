@@ -1,0 +1,545 @@
+# The invoice nobody read {#sec-ch01}
+
+In this chapter you will learn:
+
+- what Dana, the controller at Pinecrest Outfitters, found while closing January 2026,
+- why a simple rule missed a carrier bill that was paid twice, and how a stricter rule catches it,
+- what the other loose ends of the month look like in real ERP data,
+- why rules alone are not enough, and where an **AI agent** can help,
+- the one rule this whole book follows: an agent proposes, a person approves, our code acts, and everything is logged.
+
+## Monday morning at Pinecrest
+
+It is Monday 2 February 2026. Pinecrest Outfitters is a small online
+store for outdoor gear, the sample company of this series. January is
+over, and its books must be closed.
+
+To **close the month** means to check that every number for the month is
+complete and correct, fix what is wrong, and then lock the month so that
+nobody can post to it any more. Book 1 tells the full story of closing.
+At Pinecrest the close belongs to Dana Brooks, the controller. A
+**controller** is the person who runs a company's accounting and signs
+off on its monthly numbers.
+
+Dana starts the way many controllers start: open the expense accounts
+and compare each one with what a normal month looks like. Most look normal.
+One does not. Outbound shipping, the money Pinecrest pays its carrier to
+deliver orders, is about twice what a normal month costs.
+
+The carrier is Westline Parcel. Westline sends one bill a month. Dana
+asks the ERP for every Westline voucher. A **voucher** is the ERP's
+record of a supplier invoice: who sent it, the invoice number, the
+amount and the account it is charged to. Book 2 explains vouchers in
+detail.
+
+There are two vouchers for Westline's December bill:
+
+- VCH-260102, invoice number `WP-122025`, entered on 6 January,
+- VCH-260104, invoice number `WP122025`, entered on 21 January.
+
+Same supplier, same amount, same month of service. One number has a
+dash and the other does not. Both were paid, the first in the payment
+run of 16 January and the second in the run of 30 January.
+
+Luis Ortega, the accounts payable clerk, entered both. Nothing about
+that was unusual. A second copy of the bill came in later in the month,
+and Luis entered it like any other bill. The ERP checks every new voucher for a
+duplicate before it accepts it. That check found nothing, because it
+ignores spaces and capital letters, but not dashes. So the ERP said
+"new invoice", and the payment run paid it.
+
+Dana makes a note and keeps reading. The pile has more in it:
+
+- **Northfork Down Works**, the supplier of sleeping bags and insulated
+  jackets, sent an invoice with one line priced above the purchase order.
+  The ERP put the invoice on hold, which is correct. But Northfork gives
+  2% off if Pinecrest pays within 10 days. While the invoice waited on
+  hold, those 10 days passed.
+- **Cascade Rainwear** billed for a full purchase order. Only the Denver
+  half has arrived. The boxes for Reno are still on a truck.
+- **Two wholesale shops** have December invoices past due. One of them
+  placed a new order in January, and the ERP put that order on credit
+  hold.
+
+None of this was hidden. Every fact was in the ERP, in plain view, on a
+screen that somebody could open. The problem is time. A small finance
+team has hundreds of documents to look at each month. Nobody had time to
+read all of them, and compare each one with everything else.
+
+That is the problem this book works on.
+
+## The idea of this book
+
+An **AI agent** is a program that uses a language model to decide what
+to look at, looks at it with tools we give it, and writes back what it
+found. A **language model** is a program trained on a lot of text that
+predicts the next words of a text. Given a question and a list of tools,
+a model can pick a tool, fill in its inputs, read the result, and write
+an answer. @sec-ch03 explains this more carefully.
+
+Unlike a person, an agent does not get tired after the fortieth invoice.
+It can read every voucher, compare it with every other voucher, check
+the purchase order and the receipt, and write a short note about what
+looks wrong. It can do the same for every customer that owes money. It
+can also prepare the next step, such as a draft email or a draft journal
+entry.
+
+An agent can also be wrong. A model predicts text, and predictions can
+be wrong in ways that sound confident. So there are three things an
+agent in this book never does by itself:
+
+| An agent may | An agent never does alone |
+|---|---|
+| Read documents and ledger data | Pay a supplier |
+| Compare, count and flag | Post a journal entry |
+| Explain what it found | Send an email or a message |
+| Draft an email, a note or an entry | Change a customer or supplier record |
+
+This is the rule of the whole series, and of every agent we build:
+
+1. The agent reads and **proposes**.
+2. A person looks at the proposal and approves it or rejects it.
+3. Only then does our own code carry it out, the same code the ERP
+   already uses.
+4. Every step is written to a log: the question, the tools the agent
+   used, the proposal, who approved it and what happened.
+
+Part 3 of the book builds this approval step in code. For now, keep the
+picture in mind: the agent does the reading, the person keeps the
+decision.
+
+## First, be honest: many problems are plain rules
+
+Before we build any agent, we should ask a fair question. Do we need an
+AI model to find these problems at all? Many of them can be caught with
+a few lines of ordinary code. If a rule works, a rule is cheaper, faster
+and easier to test than a model. Let us look at January with plain
+Python first.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers, suppliers and staff are not real.
+`build_pinecrest()` replays January 2026 through the real code of books
+1 to 3: web and wholesale orders, card payouts, five purchase orders,
+supplier invoices, two payment runs and payroll, all posted into one
+general ledger. A few loose ends are left on purpose, the kind a real
+month leaves. Real ERP data has the same shape, so everything you learn
+here works on real data too.
+:::
+
+```{python}
+import re
+import textwrap
+from datetime import timedelta
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import erp_p2p
+
+from erp_agents.company import build_pinecrest
+from erp_agents.erp_tools import erp_toolbox
+from erp_agents.charts import use_book_style, INDIGO, AMBER, TEAL, BRICK, money_axis
+
+use_book_style()
+erp = build_pinecrest()
+print(erp.company, "| month to close ends", erp.as_of, "| today is", erp.today)
+erp.summary()
+```
+
+`build_pinecrest()` takes a couple of seconds and gives the same company
+to every reader. The object `erp` holds the general ledger (`erp.gl`,
+book 1), procure to pay (`erp.p2p`, book 2) and order to cash
+(`erp.o2c`, book 3). The summary counts what happened in the month:
+about 2,650 sales orders, nine supplier vouchers, four supplier payments
+and almost 8,000 journal entries. @sec-ch05 walks through this data
+table by table.
+
+### The carrier bill, paid twice
+
+Dana's first clue was the outbound shipping account, 6620. Here are its
+journal lines for January.
+
+```{python}
+lines = erp.gl.lines_frame()
+shipping = lines[lines.account == "6620"]
+shipping[["date", "source", "reference", "account_name", "debit"]]
+```
+
+Two debits of the same amount, both from accounts payable (source `AP`).
+Now the Westline vouchers. We ask for them through one of the read-only
+tools that the agents in this book will use. A **tool** is a normal
+Python function that an agent is allowed to call. @sec-ch06 explains
+tools in detail. Here we simply call it ourselves.
+
+```{python}
+tools = erp_toolbox(erp)
+result = tools.call("supplier_invoices", {"supplier_id": "SUP-0007"})
+westline = pd.DataFrame(result["rows"])
+
+payments = erp_p2p.to_frames(erp.p2p)["payment"]
+westline = westline.merge(payments[["voucher_id", "payment_id", "payment_date"]], on="voucher_id")
+westline[["voucher_id", "invoice_no", "invoice_date", "total", "status", "payment_id", "payment_date"]]
+```
+
+There they are. Two vouchers, \$41,260.35 each, both `paid`. The payment
+ids start with the payment run: `RUN-0116` on 16 January and `RUN-0130`
+on 30 January.
+
+Why did the ERP let the second one in? Book 2 built a duplicate check
+called `find_duplicate`. It runs every time a clerk enters a voucher.
+Let us ask it directly about the second voucher.
+
+```{python}
+second = erp.p2p.invoices["VCH-260104"]
+print("find_duplicate says:", erp.p2p.find_duplicate(second))
+
+def book2_key(invoice_no: str) -> str:
+    """The key book 2 compares: no spaces, upper case."""
+    return invoice_no.replace(" ", "").upper()
+
+for vid in ("VCH-260102", "VCH-260104"):
+    inv = erp.p2p.invoices[vid]
+    print(vid, repr(inv.invoice_no), "->", book2_key(inv.invoice_no))
+```
+
+`find_duplicate` returns `None`, which means "no duplicate found". The
+reason is in the key it compares. It removes spaces and turns letters to
+upper case. That catches `wp 122025` against `WP122025`. It does not
+remove the dash, so `WP-122025` and `WP122025` stay different.
+
+The fix is easy once you have seen the problem. We build a stricter key
+that keeps only letters and digits, and look for any supplier with two
+vouchers that share a key.
+
+```{python}
+def strict_key(invoice_no: str) -> str:
+    """Keep only letters and digits, in upper case."""
+    return re.sub(r"[^A-Za-z0-9]", "", invoice_no).upper()
+
+vouchers = erp_p2p.to_frames(erp.p2p)["voucher_header"]
+vouchers["key"] = vouchers.invoice_no.map(strict_key)
+dupes = vouchers[vouchers.duplicated(["supplier_id", "key"], keep=False)]
+dupes[["voucher_id", "supplier_id", "invoice_no", "key", "total", "status"]]
+```
+
+The stricter key finds the pair, and only the pair, among all nine
+vouchers. A rule found it. No model was needed.
+
+### The other loose ends
+
+The same is true for the rest of Dana's pile. Book 2 already has a list
+of invoices that failed the **three-way match**. The three-way match
+compares each invoice line with the purchase order (did we agree to this
+price?) and with the receipt (did the goods arrive?). An invoice that
+fails is a **match exception**. It waits on hold until someone decides
+what to do. In book 2 a price may differ from the purchase order by up
+to 2%, and never by more than \$5 on one line. The quantity billed may
+not be more than the quantity received.
+
+`erp.p2p.exceptions()` gives one row per failed line. Cascade has many
+failed lines, so we keep one row per voucher for a first look.
+
+```{python}
+ex = erp.p2p.exceptions()
+per_voucher = (ex.groupby(["voucher_id", "supplier", "po_id"])
+                 .agg(check=("check", "first"), failed_lines=("inv_line", "size"),
+                      first_problem=("detail", "first"), voucher_total=("amount", "first"))
+                 .reset_index())
+per_voucher
+```
+
+Two vouchers are on hold:
+
+- VCH-260002 from Northfork has one line with a price problem. The
+  invoice says 36.04 per unit, the purchase order says 34.00. That is 6%
+  more, far above the 2% tolerance.
+- VCH-260003 from Cascade has many lines with a quantity problem. The
+  invoice bills units that were never received.
+
+Northfork's **payment terms** are "2/10 net 30". That means the full
+amount is due in 30 days, but Pinecrest may take 2% off if it pays
+within 10 days of the invoice date. This is an **early payment
+discount**. Let us see what that was worth, and when the window closed.
+
+```{python}
+northfork = erp.p2p.invoices["VCH-260002"]
+supplier = northfork.supplier
+discount = (northfork.total * supplier.discount_pct).quantize(northfork.total)
+window_closed = northfork.invoice_date + timedelta(days=supplier.discount_days)
+
+line3 = next(l for l in northfork.lines if l.po_line == 3)
+po_price = northfork.po.line(3).unit_price
+print(f"Invoice date:            {northfork.invoice_date}")
+print(f"Discount window closed:  {window_closed}")
+print(f"Discount offered (2%):   ${discount:,}")
+print(f"Line 3 overcharge:       {line3.qty} x ({line3.unit_price} - {po_price}) = "
+      f"${line3.qty * (line3.unit_price - po_price):,}")
+```
+
+The discount window closed on 29 January, four days before Dana opened
+the file. The discount was \$1,550.96. The price problem on line 3 is
+worth \$263.16. The hold was right, but it cost more than the error it
+caught, because nobody asked Northfork about the price in time.
+
+Cascade's problem is different. The purchase order PO-260003 was split
+between Denver and Reno. Only the Denver lines have arrived. Let us add
+up what Cascade billed for lines with nothing received.
+
+```{python}
+cascade = erp.p2p.invoices["VCH-260003"]
+po = cascade.po
+not_received = [l for l in cascade.lines if po.line(l.po_line).qty_received == 0]
+cascade_unreceived = sum(l.qty * l.unit_price for l in not_received)
+locations = sorted({po.line(l.po_line).location for l in not_received})
+
+print(f"{po.po_id} status: {po.status}")
+print(f"Lines billed but not received: {len(not_received)}, all at {locations}")
+print(f"Amount billed for goods not received: ${cascade_unreceived:,}")
+```
+
+All ten lines are for Reno. The ERP is right not to pay for boxes that
+are still on a truck. Someone still has to ask Cascade when the truck
+arrives, or ask for a corrected invoice.
+
+The last loose ends are on the selling side. **Accounts receivable** is
+the money customers owe us. An **aging report** splits it by how late
+each invoice is. Book 3 built this report.
+
+```{python}
+aging = erp.o2c.aging_report(erp.as_of)
+aging[aging.customer_id.isin(["CUS-W003", "CUS-W006"])]
+```
+
+Front Range Climbing Co. (CUS-W003) and Lake Champlain Outdoor (CUS-W006)
+each have an amount in the 1-30 days late column. Book 3's dunning list
+shows which invoices those are. **Dunning** is the series of reminders a
+company sends to customers who pay late.
+
+```{python}
+late = erp.o2c.dunning_list(erp.as_of)
+late[["invoice_id", "customer_id", "due_date", "open_amount", "days_overdue", "dunning_level"]]
+```
+
+Two December invoices are past due, by 30 and 23 days. Lake Champlain
+also placed a new order in January. A **credit hold** stops an order
+when a customer's open balance plus the new order would go over the
+customer's **credit limit**, the most the company is willing to let that
+customer owe.
+
+```{python}
+held = [o for o in erp.o2c.orders.values() if o.status == "credit_hold"]
+for order in held:
+    cust = order.customer
+    exposure = erp.o2c.credit_exposure(cust.customer_id, erp.as_of)
+    print(f"{order.order_id} {cust.customer_id} {cust.name}, ordered {order.order_date}")
+    print(f"  order value ${order.merchandise:,}, open balance plus open orders ${exposure:,},"
+          f" credit limit ${cust.credit_limit:,}")
+```
+
+SO-W260012 waits on credit hold. The rule worked. But a shop that wants
+to buy more gear is also a shop that might pay its old invoice if
+someone calls. Somebody has to decide: release the order, ask for
+payment first, or wait.
+
+### The loose ends in dollars
+
+Let us put the four loose ends side by side.
+
+```{python}
+loose_ends = pd.Series({
+    "Westline bill paid twice": float(dupes.total.iloc[0]),
+    "Northfork voucher on hold": float(northfork.total),
+    "Cascade billed, not received": float(cascade_unreceived),
+    "Wholesale invoices past due": float(late.open_amount.sum()),
+})
+loose_ends.map("${:,.2f}".format)
+```
+
+```{python}
+#| label: fig-loose-ends
+#| fig-cap: "The loose ends of January 2026 at Pinecrest Outfitters, in dollars (sample data)."
+fig, ax = plt.subplots(figsize=(8, 4))
+labels = [textwrap.fill(name, 18) for name in loose_ends.index]
+bars = ax.bar(labels, loose_ends.values, color=[BRICK, AMBER, TEAL, INDIGO], width=0.6)
+ax.bar_label(bars, labels=[f"${v:,.0f}" for v in loose_ends.values], padding=3, fontsize=9)
+ax.set_title("January loose ends found at close")
+ax.set_ylabel("Amount")
+ax.set_ylim(0, loose_ends.max() * 1.18)
+ax.grid(axis="x", visible=False)
+ax.set_axisbelow(True)
+money_axis(ax)
+plt.show()
+```
+
+The bars measure different things. The Westline bar is money already
+paid out that should come back. The Northfork bar is a whole invoice
+waiting on one question about one line. The Cascade bar is money billed
+for goods not yet received. The last bar is money customers owe that is
+late. Together they show why a close takes so long: each bar is a
+different kind of problem, owned by a different person.
+
+## Why rules alone are not enough
+
+Every loose end above was found by a rule. So why do we need agents?
+
+Because a rule only catches the pattern that someone thought of. Book 2's
+duplicate check was a good rule. Someone thought about spaces and capital
+letters. Nobody thought about dashes. Our stricter key thinks about
+dashes, but not about the letter O typed instead of the digit 0, two
+digits swapped, or a supplier who sends the same bill with a new number
+and a small late fee added. Each new rule closes one gap and leaves the
+next one open.
+
+A rule also stops at the flag. It can say "VCH-260002 failed the price
+check". It cannot read Northfork's contract to see whether a price rise
+was agreed, look at the last three invoices for the same item, and write
+two lines to the buyer. It cannot tell Dana which of five flags matters
+most this morning.
+
+A month-end close is full of small odd cases like these. Each one needs
+someone to read a few documents, compare them, and use judgement. That
+reading is where most of the time goes, and it is the part an agent can
+help with.
+
+So the plan is not "agents instead of rules". The plan is:
+
+- Rules do what rules do well: fast, exact checks that we can test.
+- An agent reads around the flags. It gathers the documents, compares
+  them, and explains what it found in plain words.
+- The agent prepares the next step as a draft.
+- A person decides.
+
+Here is the kind of work an agent could prepare for Dana on this
+Monday morning:
+
+| Work prepared by an agent | Who decides | Built in |
+|---|---|---|
+| A list of suspected duplicate vouchers, each with the reason (same supplier, same amount, invoice numbers that differ only by a dash) | Luis and Dana | Chapter 15 |
+| A draft email to Westline Parcel asking for a refund or a credit for the second payment | Dana, who sends it | Chapter 15 |
+| A note for the Northfork exception: the line, the PO price, the invoice price, the lost discount, and a question for the buyer | Sam Whitfield, the buyer | Chapter 14 |
+| A polite collections email to Lake Champlain Outdoor about the December invoice, and a note on the held order | Priya Raman, AR and credit | Chapter 16 |
+
+These agents come in Part 3. Each one proposes, and nothing leaves the
+building until a person says yes.
+
+## Where an agent fits in the close
+
+The diagram shows a simple month-end close at Pinecrest. The rounded
+boxes are reading work, where an agent can help. The square boxes are
+actions, where only a person decides and our own code acts.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A(["Agent reads: vouchers, POs, receipts"]) --> B(["Agent compares: duplicates and match exceptions"])
+    C(["Agent reads: receivables aging and held orders"]) --> D(["Agent compares: who is late and by how much"])
+    B --> E(["Agent drafts: notes, supplier emails, entries"])
+    D --> F(["Agent drafts: collection emails, credit notes"])
+    E --> G["Person approves or rejects"]
+    F --> G
+    G --> H["Our code pays, posts or sends"]
+    H --> I["Everything is logged"]
+    I --> J["Person closes January"]
+```
+
+The line between the rounded boxes and the square boxes is the most
+important line in this book. Everything above it is reading and
+writing drafts. Everything below it changes money, records or what
+other people receive, and stays with a person.
+
+::: {.callout-tip title="In the real world"}
+Large ERP systems already have strong rules. Most have a duplicate
+invoice check with settings for which fields to compare, a match
+tolerance for price and quantity, and credit limits with automatic
+holds. Many companies also run separate audit software that looks for
+duplicate payments after the fact. Those tools are worth keeping. The
+gap is usually not the flag. It is the reading and follow-up after the
+flag, which still lands on a person's desk.
+:::
+
+::: {.callout-important title="Common mistakes"}
+- **Letting an agent pay or post "just for small amounts".** A wrong
+  payment is hard to get back, whatever its size. Keep the approval step
+  for every action.
+- **Replacing a working rule with a model.** If a rule finds it, keep
+  the rule. Use the agent for the reading the rule cannot do.
+- **Trusting an answer without its sources.** An agent's note should
+  name the vouchers, orders and lines it used, so a person can check
+  them in a minute.
+:::
+
+## What this book builds
+
+This book builds agents step by step on the Pinecrest ERP. **Part 1**
+(this part) tells the story, builds a first agent in about 50 lines,
+explains what an agent is, sets up Python and a model, shows the data
+and explains tools. **Part 2** gives agents safe, read-only access to the
+ERP: database queries, questions about the ledger, document search, a
+knowledge graph and memory. **Part 3** builds agents that propose
+actions, with a person approving: invoices, duplicates and fraud,
+collections, stock and the month-end close. **Part 4** puts several
+agents together and makes them ready for production, with guardrails,
+an audit trail and a standard way to expose the ERP to agents. **Part 5**
+measures agents: tests, cost, speed, local and hosted models, monitoring
+and an approvals inbox.
+
+Every chapter runs without any AI model. The book uses a small
+rule-based **stand-in model** so that every reader gets the same output
+with no account and no download. @sec-ch02 explains how it works and how
+to switch to a real model.
+
+## Summary
+
+- On Monday 2 February 2026, Dana Brooks started closing January at
+  Pinecrest Outfitters. Dana found Westline Parcel's December bill paid
+  twice, \$41,260.35 each time, under two spellings of one invoice number.
+- Book 2's duplicate check ignores spaces and capital letters, but not
+  dashes. A stricter key that keeps only letters and digits catches the
+  pair.
+- Northfork's invoice sat on a price exception while its 2% early
+  payment discount window closed. Cascade billed Reno lines that had not
+  arrived. Two wholesale shops are past due, and one has a new order on
+  credit hold.
+- Every fact was in the ERP. The problem was time to read and compare
+  everything.
+- Plain rules catch many problems and should be kept. But rules only
+  catch the patterns someone thought of, and they stop at the flag.
+- An AI agent can read, compare, flag, explain and draft. It never pays,
+  posts or sends by itself. It proposes, a person approves, our code
+  acts, and every step is logged.
+
+## Try it yourself
+
+1. Write a `book2_key` and a `strict_key` test with five made-up invoice
+   numbers, such as `"INV 0042"`, `"inv-0042"`, `"INV.0042"`, `"INV0O42"`
+   and `"0042"`. Which pairs does each key call duplicates? Which real
+   duplicate does neither key catch?
+2. Write a second duplicate rule: same supplier and same total within 30
+   days. Run it on `vouchers`. Does it find the Westline pair? Can you
+   think of a normal bill that this rule would flag by mistake?
+3. Change the Northfork cell to compute the discount on the merchandise
+   only (`northfork.merchandise`) instead of the total. Does the number
+   change? Why might a supplier's terms say which one to use?
+4. Use `erp.o2c.ar_open_items(erp.as_of)` to list every open invoice of
+   CUS-W006, late or not. How much of Lake Champlain's balance is not
+   yet due?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Close the month | Check and correct a month's numbers, then lock the month against new postings |
+| Controller | The person who runs a company's accounting and signs off on its monthly numbers |
+| Voucher | The ERP's record of a supplier invoice |
+| Duplicate payment | Paying the same supplier invoice more than once |
+| Three-way match | Comparing an invoice with its purchase order and its receipt before paying |
+| Match exception | An invoice that failed the three-way match and waits on hold |
+| Early payment discount | Money off an invoice for paying early, such as 2% within 10 days ("2/10 net 30") |
+| Accounts receivable | Money customers owe the company |
+| Aging report | A list of what customers owe, split by how late each invoice is |
+| Dunning | The series of reminders sent to customers who pay late |
+| Credit limit | The most the company lets one customer owe at a time |
+| Credit hold | An order stopped because it would take the customer over the credit limit |
+| Language model | A program trained on text that predicts the next words of a text |
+| AI agent | A program that uses a language model to pick tools, look up facts and write back what it found |
+| Tool | A normal function that an agent is allowed to call |
+| Proposal | A step an agent prepares, such as a draft email or entry, that waits for a person to approve it |

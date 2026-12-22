@@ -1,0 +1,688 @@
+# Local models and hosted models {#sec-ch28}
+
+**In this chapter**
+
+- What to weigh when you choose between a local model and a hosted model.
+- What the same request looks like for three providers, and what leaves the building when you use a hosted one.
+- A router that keeps sensitive conversations on a local model and sends the rest to a hosted model, and how to test its rule.
+- A fallback that keeps the agents working when a model service is down, without sending data where it may not go.
+- How to compare the models you are thinking about with your own question set, tokens and cost.
+
+## A question from the CFO
+
+On Monday, 2 February 2026, Grace Kim, Pinecrest's chief financial
+officer, read the results of the last three chapters. The agents pass
+most of the question set of @sec-ch25. @sec-ch27 put a price on each
+run. Now Grace has two questions before the agents go into daily use.
+
+First: "Where does our data go?" Pinecrest's ledger, customer balances
+and supplier bank details pass through the agents every day. Today's
+supplier inbox holds Cascade Rainwear's invoice 34452, which asks
+Pinecrest to pay a new bank account ending in `****0418`. Grace does not
+want that text on another company's servers without a reason.
+
+Second: "What happens when the model is down?" Dana Brooks wants to
+close January this week. A close that stops because a web service is
+slow is not acceptable.
+
+This chapter answers both questions with small pieces of code. None of
+them changes the agent. They all sit between the agent and the model.
+
+```{python}
+import re
+import pandas as pd
+from erp_agents import Agent, StandInModel, ToolBox, get_model, tool
+from erp_agents.company import build_pinecrest
+from erp_agents.mcp_server import pinecrest_read_toolbox
+
+pd.set_option("display.width", 120)
+pd.set_option("display.max_colwidth", 60)
+
+erp = build_pinecrest()
+box = pinecrest_read_toolbox(erp)       # the 13 ERP tools and the 4 ledger tools, all read-only
+print(len(box.names), "read-only tools, as of", erp.as_of)
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers, suppliers and staff are not real.
+We generate a month of business with Python and post it through the
+real code of books 1 to 3. The bank account in Cascade's invoice is
+made up too. Real ERP data has the same shape, so everything you learn
+here works on real data too.
+:::
+
+## Two ways to run a model
+
+@sec-ch04 introduced the two kinds of real model. A **local model** runs
+on a computer you control, for example with Ollama on a laptop or on a
+server in your own data center. A **hosted model** runs on a
+provider's servers, and you reach it over the internet through an API.
+
+Neither one is better for everything. The module `erp_agents.routing`
+lists what to weigh.
+
+```{python}
+from erp_agents.routing import CHOICE_FACTORS
+
+CHOICE_FACTORS
+```
+
+Read the table as questions for your own company, not as answers.
+
+- **Where the data goes.** With a local model, the prompt and every tool
+  result stay on your machine. With a hosted model, they travel to the
+  provider. The next sections look at this in detail.
+- **Cost.** A local model has no price per token. You pay for the
+  hardware, the electricity and the people who keep it running. A hosted
+  model charges for every token in and out (@sec-ch27).
+- **Quality.** The largest hosted models are usually the strongest on
+  hard questions. A local model can only be as large as your memory
+  allows. For many ERP questions, such as "look up a balance and report
+  it", a smaller model may be good enough. Only a test tells you.
+- **Speed.** A local model depends on your hardware. A hosted model
+  adds network time, and it can slow down when many customers use it.
+- **Setup and outages.** A local model needs a server that someone
+  installs, updates and watches. A hosted model needs an API key, and
+  when the provider has an outage, you wait.
+
+We give no model names, sizes, scores or prices here. They change every
+few months. Before you choose, read the current **model card** of each
+model you consider, the document in which its maker describes its size,
+its limits and what it was tested on. Read the provider's price page for
+prices. Then test the model on your own questions, as we do at the end
+of this chapter.
+
+## The same request, three formats
+
+Before we route anything, it helps to see what a request is. We take
+one Pinecrest question and the two tools that could answer it. Then we
+ask `request_bodies()` for the JSON that each of our three provider
+classes would send. Nothing is sent. The function only builds the
+bodies.
+
+```{python}
+from erp_agents.routing import request_bodies
+
+messages = [{"role": "system", "content": "You are a careful finance assistant for Pinecrest."},
+            {"role": "user", "content": "What is the balance of account 6620 on 2026-01-31?"}]
+tools = [box["account_balance"].schema(), box["cash_balance"].schema()]
+bodies = request_bodies(messages, tools)
+
+rows = []
+for provider, body in bodies.items():
+    rows.append({"provider": provider,
+                 "top-level fields": ", ".join(body),
+                 "message roles": ", ".join(m["role"] for m in body["messages"]),
+                 "one tool has": ", ".join(body["tools"][0])})
+pd.DataFrame(rows)
+```
+
+The table shows the two differences that matter most.
+
+1. **Where the system prompt goes.** Ollama and the OpenAI-compatible
+   format send it as the first message, with the role `system`. The
+   Anthropic format takes it out of the messages and puts it in a
+   separate top-level field called `system`. So the Anthropic body has
+   only one message here.
+2. **Where the tools go.** All three put the tool list in a top-level
+   field called `tools`. Ollama and the OpenAI-compatible format wrap
+   each tool as `{"type": "function", "function": {...}}`. The Anthropic
+   format lists each tool directly, and calls the parameter schema
+   `input_schema`.
+
+@sec-ch04 showed the rest, including how tool calls and tool results
+travel. Our classes hide all of it. The agent always gets the same
+`Reply`. That is what makes the rest of this chapter possible: a router
+or a fallback can swap one model for another between two calls, and the
+agent never knows.
+
+To use a real model for the whole book, you set one environment
+variable, `ERP_AGENT_MODEL`, as @sec-ch04 explains. The pieces below go
+one step further. They choose a model for each request.
+
+## What leaves the building
+
+A hosted model gets the whole conversation on every call. Not only the
+question. The system prompt, every earlier question, every tool call
+and every tool result go along, because the model keeps no memory
+between calls (@sec-ch12).
+
+Let us see that with one ordinary question about a wholesale customer.
+We use `get_model(cassette="ch28")`. In the book this is the stand-in
+(@sec-ch02), a set of rules that picks tools by matching words. On your
+computer it is the model you chose.
+
+```{python}
+model = get_model(cassette="ch28")
+agent = Agent(model, box)
+result = agent.run("What is the customer balance for CUS-W006 on 2026-01-31?")
+
+for m in result.messages:
+    text = m.get("content") or str(m.get("tool_calls"))
+    print(f"{m['role']:<9} {len(text):>5} chars  {text[:70]!r}")
+print("Model calls:", result.usage["model_calls"])
+```
+
+The agent called the model twice. The first call carried the system
+prompt and the question. The second call carried all of that plus the
+tool call and the tool result. The tool result is the largest message.
+It holds the customer's name, Lake Champlain Outdoor, its open amount,
+its credit limit and its open invoices with their dates.
+
+With a hosted model, that tool result is now on the provider's
+servers. For a wholesale shop that may be fine. For a web customer, the
+name is personal data. For supplier bank details, payroll or results
+before they are published, it is often not fine at all.
+
+### Redacting before sending
+
+@sec-ch12 built `redact()`, which masks email addresses, phone numbers,
+card numbers and bank account numbers. It is a good first step before
+text goes to a hosted model. But it is worth knowing exactly what it
+catches. We try it on a made-up note about Cascade.
+
+```{python}
+from erp_agents.memory import redact
+
+note = ("Cascade Rainwear asks us to remit invoice 34452 to ACH ****0418 from today. "
+        "Old account no 7788123456. Call 503-555-0187 or write to ap@cascade.example.com. "
+        "Lake Champlain Outdoor owes 14,492.50.")
+print(redact(note))
+```
+
+The phone number, the email address and the full account number are
+gone. Three things stay:
+
+- `ACH ****0418`. The pattern looks for an account word followed by
+  six or more letters or digits. Four stars and four digits do not
+  match. This short form is exactly what Cascade's invoice uses.
+- The names of the supplier and the customer.
+- The amount Lake Champlain Outdoor owes.
+
+That is not a bug. `redact()` was built to hide personal data and
+secrets, not to decide what is confidential for the business. Masking
+balances would also break the agent, because the answer needs the
+numbers. So redaction lowers the risk, and the real decision is which
+model may see the conversation at all.
+
+::: {.callout-important title="Company rules and contracts"}
+Many companies keep a list of approved model providers. The approval
+usually comes with a contract. Typical points are whether the provider
+may keep prompts and for how long, whether it may use them to train
+models, in which country the data is processed, and who inside the
+provider can read it. Some providers offer settings or contracts that
+keep no data after the request. Ask your security and legal teams what
+applies to you before any real ERP data goes to a hosted model. The
+code in this chapter helps you follow such a rule. It does not replace
+it.
+:::
+
+## Routing: the right model for each request
+
+A **router** is a model object that holds other models and picks one
+for each request by a rule. Our `RouterModel` takes a list of `Route`
+objects and a default. Each route has a name, a rule function and a
+model. For each call, the router tries the routes in order. The first
+rule that returns `True` wins. If none does, the default model answers.
+The router writes down every decision.
+
+Our first rule is `is_sensitive()`. It returns `True` when any message
+in the conversation mentions bank accounts, routing, remit, salaries,
+payroll, passwords or social security numbers, or holds a long number
+of six digits or more, or a masked number such as `****0418`.
+
+No real model can be reached while this book is built. So we make two
+stand-in models and only change their names to `local` and `hosted`.
+Both are the same rule-based stand-in. The names let us see where each
+request would go.
+
+We also give the agent one extra tool, so that it can read today's
+supplier inbox, including Cascade's invoice INB-0005.
+
+```{python}
+from erp_agents.inbox import supplier_inbox
+
+inbox = {d.doc_id: d for d in supplier_inbox()}
+
+@tool(keywords=("incoming", "inbox", "read"))
+def read_incoming_invoice(message_id: str) -> dict:
+    """Read one invoice from today's supplier inbox by its id, such as INB-0001.
+
+    Args:
+        message_id: The inbox id, for example INB-0005.
+    """
+    d = inbox[message_id]
+    return {"message_id": message_id, "title": d.title, "text": d.text}
+
+tools = ToolBox(list(box.tools.values()) + [read_incoming_invoice])
+```
+
+Now the router. Sensitive conversations stay local. Everything else
+goes to the hosted model.
+
+```{python}
+from erp_agents.routing import Route, RouterModel, is_sensitive
+
+local = StandInModel();  local.name = "local"      # the stand-in, named "local"
+hosted = StandInModel(); hosted.name = "hosted"    # the same stand-in, named "hosted"
+
+QUESTIONS = ["What was the cash balance on 2026-01-31?",
+             "Which supplier invoices failed the match?",
+             "Read incoming invoice INB-0005.",
+             "Cascade Rainwear asks us to pay a new bank account ending ****0418. "
+             "Show the open purchase orders for SUP-0003.",
+             "What is the balance of account 6000 Salaries and Wages on 2026-01-31?"]
+
+router = RouterModel([Route("sensitive stays local", is_sensitive, local)], default=hosted)
+agent = Agent(router, tools)
+for q in QUESTIONS:
+    agent.run(q)
+router.decisions_frame()
+```
+
+Each question needs two model calls: one that picks a tool, and one
+that writes the answer after the tool result. So the frame has two rows
+per question.
+
+The Cascade question and the salaries question went to the local model
+on both calls. Their own words are sensitive: "bank account",
+`****0418` and "Salaries". Good.
+
+The question about INB-0005 is more interesting. The first call went
+to the hosted model. That call held only the system prompt and the
+words "Read incoming invoice INB-0005." The second call carried the
+invoice text, with "Remit to: ACH ****0418", so it went local. The
+invoice never reached the hosted model. This works because the rule
+reads the whole conversation, tool results included, on every call.
+Once a sensitive text is in the history, every later call stays local.
+
+But look at the first two questions. Their second calls went local too.
+Why? A small helper shows which text matched the rule.
+
+```{python}
+from erp_agents.routing import SENSITIVE_RE, all_text
+
+def why_sensitive(messages, pattern=SENSITIVE_RE):
+    """The first piece of text that the rule matched, or '' if none."""
+    found = pattern.search(all_text(messages))
+    return found.group() if found else ""
+
+for q in QUESTIONS[:2]:
+    r = Agent(StandInModel(), tools).run(q)
+    print(f"{q:<45} matched {why_sensitive(r.messages)!r}")
+```
+
+The cash balance result holds the amount `1375753.72`. The rule saw
+seven digits in a row and called it an account number. The match
+exceptions result holds the voucher id `VCH-260002`. The hyphen counts
+as a word boundary, so `260002` looks like a six-digit number too. The
+rule is careful, and too careful. It would send almost every
+conversation to the local model, because most tool results hold ids or
+large amounts.
+
+### Testing the routing rule
+
+A routing rule is code that decides where finance data goes. So we
+test it like any other code, with cases and expected answers, as the
+question sets of @sec-ch25 test an agent. We write a stricter rule and
+run both rules on the same small set of texts.
+
+The stricter rule keeps the words. For numbers, it only flags a bare
+number of eight digits or more that is not part of an id and not an
+amount with a decimal point, plus the masked form `****1234`.
+
+```{python}
+from erp_agents.routing import last_user_text
+
+STRICT_RE = re.compile(
+    r"bank account|routing|remit|salary|salaries|payroll|password|social security"
+    r"|(?<![\w.-])\d{8,17}(?![\w-]|\.\d)"   # a long bare number, not an id or an amount
+    r"|\*{4}\d{4}", re.I)
+
+def is_sensitive_strict(messages, tools=None):
+    return bool(STRICT_RE.search(all_text(messages)))
+
+ROUTING_CASES = [("Pay Cascade at ACH ****0418 from today", True),
+                 ("Please send it to 102000021 instead", True),
+                 ("Total salaries for January", True),
+                 ("Voucher VCH-260002 failed the match", False),
+                 ('{"bank_account_1000": 1375753.72}', False),
+                 ("PO-260003 is partially received", False),
+                 ("What was cash on 2026-01-31?", False)]
+
+rows = []
+for text, expected in ROUTING_CASES:
+    msgs = [{"role": "user", "content": text}]
+    rows.append({"text": text, "expected": expected,
+                 "is_sensitive": is_sensitive(msgs), "strict": is_sensitive_strict(msgs)})
+pd.DataFrame(rows)
+```
+
+The original rule flags all three ids and amounts. The strict rule gets
+all seven cases right. That does not make it perfect. It misses an
+account number of six or seven digits, and a number written with
+spaces. Every rule has a trade-off between sending too much to the
+local model and sending something sensitive away. Write the trade-off
+down, keep the cases in your test suite, and add a case every time you
+find a new mistake.
+
+With the strict rule, the cash and match questions stay on the hosted
+model, and the inbox, Cascade and salaries questions stay local.
+
+```{python}
+router = RouterModel([Route("sensitive stays local", is_sensitive_strict, local)], default=hosted)
+agent = Agent(router, tools)
+for q in QUESTIONS:
+    agent.run(q)
+router.decisions_frame()
+```
+
+Notice one decision that the code cannot make for you. The strict rule
+lets customer balances go to the hosted model. Is that allowed at
+Pinecrest? That is a question for Grace Kim and the company's policy,
+not for a regular expression. The rule only carries out the policy.
+
+### Other rules: easy questions, hard questions
+
+Privacy is not the only reason to route. Cost is another. A small
+hosted model is cheaper per token than a large one (@sec-ch27), and
+many questions are simple lookups. A rule can send easy questions to a
+small model and hard ones to a large model.
+
+What is a hard question? There is no exact test. A simple rule could
+look at the length of the question and at words that often mean more
+than one step. The router tries routes in order, so the privacy rule
+comes first and always wins.
+
+```{python}
+small = StandInModel(); small.name = "small-hosted"    # the stand-in again
+large = StandInModel(); large.name = "large-hosted"    # and again
+
+HARD_WORDS = re.compile(r"\b(why|explain|compare|plan|and)\b", re.I)
+
+def looks_hard(messages, tools=None):
+    q = last_user_text(messages)
+    return len(q) > 120 or bool(HARD_WORDS.search(q))
+
+tiered = RouterModel([Route("sensitive stays local", is_sensitive_strict, local),
+                      Route("hard goes large", looks_hard, large)], default=small)
+agent = Agent(tiered, tools)
+for q in ["What is the stock on hand of HAT-5003?",
+          "What was cash on 2026-01-31 and which supplier invoices failed the match?",
+          "Read incoming invoice INB-0005."]:
+    agent.run(q)
+tiered.decisions_frame()
+```
+
+The lookup went to the small model. The two-part question went to the
+large model on both calls, because `looks_hard()` reads the user's
+question, which stays the same during the run. The inbox question
+started on the small model and moved to the local model once the
+invoice text arrived.
+
+A word rule like `looks_hard()` is rough. Some teams ask a small model
+to rate each question first, which costs one more call. Others start
+with the small model and move to the large one when the answer fails a
+check, such as the grounding check of @sec-ch21. Whatever you choose,
+test it: run the question set with the router and look at which
+questions went where, and which ones failed.
+
+## When a service is down
+
+Every model service fails sometimes. A hosted API can have an outage,
+reject a request because you sent too many (a **rate limit**), or be
+slow. A local server can be stopped, or busy with another job.
+
+A **fallback** is a second choice that answers when the first fails.
+`FallbackModel` takes a list of models and tries them in order. The
+first one that returns a reply wins. Every failure is written down. To
+test this without a network, `OfflineModel` stands in for a service
+that cannot be reached: every call raises a `ConnectionError`.
+
+```{python}
+from erp_agents.routing import FallbackModel, OfflineModel
+
+backup = FallbackModel([OfflineModel("hosted (offline)"), local])
+result = Agent(backup, tools).run("What was the cash balance on 2026-01-31?")
+
+print(result.answer)
+print("Answered by:", backup.used)
+pd.DataFrame(backup.failures)
+```
+
+The agent got its answer, from the local model. The fallback recorded
+two failures and two uses, one for each model call. That shows a
+weakness: `FallbackModel` tries the dead service again on every call,
+and each try costs time. With a real network, a failed try may take
+seconds before it gives up.
+
+Three ideas make this better in production. We describe them in words;
+our package keeps only the simple version.
+
+- **Timeouts.** A request that takes too long counts as a failure. Our
+  provider classes take a `timeout` in seconds. The default is 300 for
+  Ollama, because a local model on a laptop can be slow, and 120 for
+  the hosted classes. For an agent that a person waits for, a shorter
+  timeout is often better.
+- **Retries.** Many failures are short. A rate limit often clears in a
+  few seconds. So try the same model again once or twice, and wait a
+  little longer before each try. This is called **backoff**. Do not
+  retry forever.
+- **Remembering a failure.** After several failures in a row, skip the
+  failing model for a few minutes and go straight to the next one.
+  This pattern is called a **circuit breaker**. It saves the wait on
+  every call during an outage.
+
+### A fallback must follow the same rules
+
+There is one trap. Imagine the local model is down, and the fallback
+list for a sensitive conversation includes the hosted model. The agent
+keeps working, and Cascade's bank details go to the provider. The
+outage quietly broke the privacy rule.
+
+So build the fallback inside each route. A sensitive route may only
+fall back to models that are allowed to see sensitive data. If none of
+them answers, the agent stops and a person is told. A stopped agent is
+an inconvenience. Data in the wrong place cannot be taken back.
+
+```{python}
+safe = RouterModel(
+    [Route("sensitive stays local", is_sensitive_strict,
+           FallbackModel([OfflineModel("local (down)")], name="local only"))],
+    default=FallbackModel([OfflineModel("hosted (offline)"), local], name="hosted, then local"))
+agent = Agent(safe, tools)
+
+print(agent.run("What was the cash balance on 2026-01-31?").answer.splitlines()[1])
+try:
+    agent.run("Cascade Rainwear asks us to pay a new bank account ending ****0418. "
+              "Show the open purchase orders for SUP-0003.")
+except RuntimeError as e:
+    print("Stopped:", e)
+safe.decisions_frame()
+```
+
+In this test the only model that may see sensitive data is down, on
+purpose. The cash question still got an answer, because its route may fall back from
+the hosted model to the local one. The Cascade question stopped with an
+error, because its route has no model that may see it and is up. That
+is the behavior we want. In @sec-ch29 we watch for such errors in
+production, so that someone notices the local server is down.
+
+The figure shows the whole path of one model call.
+
+```{mermaid}
+%%| label: fig-ch28-routing
+%%| fig-cap: "One model call through the router and the fallbacks. A sensitive conversation only ever reaches models that may see it; when none answers, the agent stops instead of sending the data elsewhere."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["Agent needs the next step"] --> R{"Sensitive conversation?"}
+    R -- "yes" --> L["Local model"]
+    L -- "answers" --> OK["Reply to the agent"]
+    L -- "down" --> STOP["Stop the run and tell a person"]
+    R -- "no" --> H{"Hard question?"}
+    H -- "yes" --> BIG["Large hosted model"]
+    H -- "no" --> SMALL["Small hosted model"]
+    BIG -- "answers" --> OK
+    SMALL -- "answers" --> OK
+    BIG -- "down or too slow" --> L2["Local model as fallback"]
+    SMALL -- "down or too slow" --> L2
+    L2 --> OK
+```
+
+## Measuring your own choice
+
+The tables in this chapter list what to weigh. They cannot tell you
+which model is good enough for Pinecrest. Your own question set can.
+
+The method is simple. Run the question set of @sec-ch25 once with each
+model you are thinking about. Compare the pass rate, the tokens, the
+time and the cost. Use the cost functions of @sec-ch27 with the prices
+from each provider's price page.
+
+Here is the code. Each candidate is our stand-in again, with a new
+name. The prices are the made-up example prices of @sec-ch27, not any
+provider's real prices. Times use the example speeds of @sec-ch27 too.
+
+```{python}
+from erp_agents.evals import PINECREST_QUESTIONS, run_evals, eval_summary
+from erp_agents.costs import EXAMPLE_PRICES, cost_of, estimate_seconds
+
+CANDIDATES = {"local": "local (electricity only)",           # name -> made-up example price
+              "small-hosted": "small-hosted (example)",
+              "large-hosted": "large-hosted (example)"}
+
+rows = []
+for name, price_name in CANDIDATES.items():
+    candidate = StandInModel(); candidate.name = name       # the stand-in under another name
+    df = run_evals(lambda: Agent(candidate, box), PINECREST_QUESTIONS)
+    usage = df[["input_tokens", "output_tokens", "model_calls"]].to_dict("records")
+    s = eval_summary(df)
+    rows.append({"model": name, "passed": f"{int(s['passed'])} of {int(s['cases'])}",
+                 "input_tokens": int(s["input_tokens"]), "output_tokens": int(df["output_tokens"].sum()),
+                 "est_seconds": round(sum(estimate_seconds(u) for u in usage), 1),
+                 "example_cost_usd": round(sum(cost_of(u, EXAMPLE_PRICES[price_name]) for u in usage), 4)})
+pd.DataFrame(rows)
+```
+
+Be clear about what this table shows. All three "models" are the same
+stand-in. So they pass the same 18 of 20 questions, use the same
+tokens and get the same estimated time. Only the made-up price differs.
+The table shows the shape of the comparison, not a result. The stand-in
+estimates its tokens at about four characters each, and the time is a
+formula with example speeds.
+
+With real models, every column changes. A larger model may pass more
+questions, such as the reworded cash question Q20, or it may not. Each
+model counts tokens in its own way. Measured seconds replace the
+estimate: `run_evals()` already records the real time of each case in
+its `seconds` column. And a local model with a cost of zero still
+costs hardware and people, which you add outside this table.
+
+Then decide as a team, with the numbers in front of you. A result
+such as "the local model is good enough for lookups, two-part questions
+need the large hosted model, and nothing sensitive may leave" is a
+router.
+
+### Record once, compare many times
+
+Running twenty questions on three real models takes time and, for
+hosted models, money. You also want to run the comparison again after
+every change to a prompt or a tool. The cassette recordings of
+@sec-ch04 help here. One person with access to each model records the
+question set once, with one cassette per model.
+
+```bash
+# one cassette per candidate model; the label goes into the cassette name
+export ERP_AGENT_RECORD=1
+export ERP_AGENT_MODEL=ollama:qwen3            # then the hosted model you are testing
+```
+
+In the code, the cassette name carries the label, for example
+`get_model(cassette="ch28-qwen3")`. Everyone else replays the
+recordings with the stand-in, without a key or a strong computer.
+
+```{python}
+for label in ["qwen3", "hosted"]:
+    replay = get_model("stand-in", cassette=f"ch28-{label}")
+    print(f"{label:<7} -> {replay.name}")
+```
+
+Both lines print `stand-in`, because nobody has recorded these
+cassettes for the book. After a recording, the name reads `replay of`
+and the recorded model's name. Check the replay's `misses` count after
+a run. A miss means the request was not in the cassette, so the
+stand-in answered it. If a prompt or a tool changed since the
+recording, the comparison quietly mixes in stand-in answers. When
+misses are above zero, record again.
+
+## Summary
+
+- A local model keeps the data on your own machine and has no price per
+  token. A hosted model is usually stronger and needs no hardware, but
+  every call sends the whole conversation to the provider.
+- The three request formats differ in details, such as where the system
+  prompt goes and how tools are wrapped. Our provider classes hide
+  them, so the agent always gets the same `Reply`.
+- `redact()` masks emails, phones, card and bank numbers before
+  sending. It misses masked forms such as `****0418`, names and
+  amounts. The bigger decision is which model may see a conversation.
+- `RouterModel` picks a model for each call. With `is_sensitive()`, a
+  conversation that mentions bank details or pay stays local, even when
+  the sensitive text arrives later in a tool result.
+- Routing rules make mistakes in both directions. The book's rule
+  flagged ids such as `VCH-260002`. Test rules with cases, like any
+  other code.
+- `FallbackModel` keeps the agents working during an outage. Build the
+  fallback inside each route, so that an outage never sends sensitive
+  data to a model that may not see it.
+- Choose a model by running your own question set on each candidate and
+  comparing pass rate, tokens, time and cost. With the stand-in, every
+  candidate scores the same.
+
+## Try it yourself
+
+1. **A new sensitive word.** Pinecrest pays bonuses in March. Add
+   "bonus" to the strict rule, add two cases to `ROUTING_CASES` (one
+   that should match and one that should not), and run the table again.
+2. **The router in the question set.** Run `run_evals()` with an agent
+   whose model is the strict router. Count how many calls went to
+   `local` and how many to `hosted` with `decisions_frame()`. Does the
+   pass rate change? Why not?
+3. **A circuit breaker.** Write a class `BreakerModel(inner,
+   max_failures=3)` with a `chat()` method. After three failures in a
+   row, it raises `ConnectionError` at once without calling the inner
+   model. Put it around an `OfflineModel` in a `FallbackModel` and
+   count how often the inner model is still called.
+4. **Redact before hosted.** Write a model wrapper `RedactingModel(inner)`
+   that runs `redact()` on the content of every message before it calls
+   the inner model. Run the customer balance question. Which parts of
+   the tool result change, and which do not?
+5. **Your own comparison.** If you have Ollama, add `ollama:qwen3` to
+   the comparison with `make_model("ollama:qwen3")`. Which questions
+   does it pass that the stand-in fails, and which does it fail? Write
+   down the real seconds from the `seconds` column.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Local model | A model that runs on a computer you control, for example with Ollama |
+| Hosted model | A model on a provider's servers, reached over the internet through an API |
+| Model card | The document in which a model's maker describes its size, limits and tests |
+| Router | A model object that picks another model for each request by rules |
+| Route | One rule and the model it sends matching requests to |
+| Fallback | A second model that answers when the first one fails |
+| Rate limit | A provider's limit on requests or tokens per minute; above it, requests are refused |
+| Timeout | The longest time we wait for a reply before we count the request as failed |
+| Backoff | Waiting a little longer before each retry |
+| Circuit breaker | Skipping a failing service for a while after several failures in a row |
+
+## What is next
+
+We now know where each request goes and what happens when a service is
+down. But a router, a fallback and a question set only help if someone
+looks at what happens every day. A local server that stops at night, a
+provider that gets slow on Thursday, a new question that no tool
+matches: all of these show up in the logs first. @sec-ch29 watches
+agents in production, with daily numbers, alerts and a list of the
+questions the agents could not answer.

@@ -1,0 +1,682 @@
+# A text-to-SQL finance assistant {#sec-ch08}
+
+**In this chapter**
+
+- What text-to-SQL is, and how a model turns a question into a query.
+- How to build the instructions for a text-to-SQL agent: the job, the rules, a schema card and few-shot examples.
+- How to write a small cookbook of example queries that run on both SQLite and Postgres.
+- How the agent can be wrong, and how to check its SQL before you trust the answer.
+- When a fixed tool is better than text-to-SQL, and when it is not.
+
+## Questions nobody built a tool for
+
+It is Monday, 2 February 2026, at Pinecrest Outfitters. Dana Brooks,
+the controller, is getting ready for the January close. Dana has the
+agent from Part 1, with its 13 read-only tools. Today Dana has
+questions that none of those tools answer:
+
+> "How many invoices did each supplier send in January 2026?"
+>
+> "Which supplier invoices are not paid yet?"
+>
+> "What did we spend on each supplier?"
+
+Each one is a short SQL query on the reporting database from
+@sec-ch07. But nobody wrote a tool for them, and Dana will have new
+questions tomorrow. Writing a tool for every question, as in @sec-ch06,
+does not scale. A finance team asks hundreds of small questions a
+month, and most are asked only once.
+
+**Text-to-SQL** is a different approach. A language model turns the
+question into a SQL query. Our code checks the query and runs it on a
+read-only database. Then the model reads the rows and writes the
+answer. The model writes the query, but it never touches the data. Our
+code decides what runs.
+
+In this chapter we build that assistant for Dana, and we look closely
+at how it can go wrong.
+
+## How text-to-SQL works
+
+A model cannot see the database. It only sees the text we send. So
+before it can write a useful query, it needs three things from us:
+
+1. **The schema.** Which tables exist, which columns they have, and
+   what each table holds. Without it the model guesses table names.
+2. **Examples.** A few questions with the SQL that answers them. They
+   show the model our naming, our joins and our habits.
+3. **Rules.** Only SELECT, how to filter dates, which SQL functions to
+   avoid. Rules turn good habits into instructions.
+
+All three go into the system prompt. The model then calls one tool,
+`run_sql`, with the query as its argument. Here is the whole flow.
+
+```{mermaid}
+sequenceDiagram
+    participant D as Dana
+    participant A as Agent loop, our code
+    participant M as Model
+    participant G as SQL guard, our code
+    participant DB as Reporting database, read-only
+    D->>A: question
+    A->>M: system prompt with schema, rules and examples, plus the question
+    M-->>A: tool call run_sql with one SELECT
+    A->>G: check the SQL
+    G-->>A: safe SQL with a LIMIT, or an error
+    A->>DB: run the safe SQL
+    DB-->>A: rows
+    A->>M: rows as JSON
+    M-->>A: answer in plain words
+    A-->>D: answer
+```
+
+Two parts of this diagram come from @sec-ch07: the **SQL guard**,
+which accepts only one SELECT on allowed tables, and the read-only
+connection. We reuse both here and do not explain them again. This
+chapter is about the left side of the diagram: what we tell the model,
+and what we do with the query it sends back.
+
+## Opening the reporting database
+
+We build Pinecrest, make sure the reporting database holds its data,
+and open it read-only. `sql_tools()` gives us the three tools from
+@sec-ch07: `list_tables`, `describe_table` and `run_sql`.
+
+```{python}
+import textwrap
+import pandas as pd
+from erp_agents import Agent, StandInModel, get_model
+from erp_agents.company import build_pinecrest
+from erp_agents.db import (SQLGuard, dialect_of, ensure_exported, get_engine,
+                           readonly_engine, run_select, schema_card, sql_tools)
+from erp_agents.llm import estimate_tokens
+
+erp = build_pinecrest()                 # the sample company, end of January 2026
+ensure_exported(get_engine(), erp)      # loads the data only if it is missing
+ro = readonly_engine()                  # the agent's connection: it cannot change data
+guard = SQLGuard(dialect=dialect_of(ro))
+tools = sql_tools(ro, guard)
+print("database:", dialect_of(ro), "| tools:", [t.name for t in tools])
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers and suppliers are not real. We
+generate one month of business, January 2026, with the real code of
+books 1 to 3, and copy it into 19 reporting tables. The book runs every
+query on SQLite and on Postgres. Real ERP data has the same shape, so
+everything you learn here works on real data too.
+:::
+
+## Writing the system prompt, part by part
+
+The system prompt of a text-to-SQL agent is longer than the prompts in
+Part 1. We build it in four parts, so you can see what each part does
+and what it costs.
+
+### Part 1: the job
+
+The first part says who the assistant is and how it works.
+
+```{python}
+JOB = ("You are a careful finance assistant for Pinecrest Outfitters, an online outdoor gear store. "
+       "You answer questions by writing one SQL query for the reporting database and calling the "
+       "run_sql tool. Then you explain the rows in short, plain sentences, with amounts in US dollars.")
+```
+
+### Part 2: the rules
+
+The rules turn our SQL habits into instructions. Each rule prevents a
+mistake that text-to-SQL systems often make.
+
+```{python}
+RULES = """Rules for every query:
+- Write exactly one SELECT statement. Never change data.
+- Use only the tables and columns listed below. A column that is not listed does not exist.
+- Name every column you select. Never write SELECT *.
+- Filter dates with BETWEEN 'YYYY-MM-DD' AND 'YYYY-MM-DD'. Both days are included.
+- The query must run on SQLite and on PostgreSQL: no strftime, EXTRACT, DATE_TRUNC, ILIKE or :: casts.
+- Supplier invoices are in voucher_header. Customer invoices are in invoice_header.
+- Count documents in header tables, not in line tables.
+- If the question is unclear, say what is unclear instead of guessing."""
+```
+
+Look at the two rules near the end. They are not about SQL syntax. They
+are about Pinecrest. The word "invoice" means two things in an ERP: a
+bill we receive from a supplier, and a bill we send to a customer. In
+the reporting database they live in different tables. A rule like this
+is cheap, and it prevents a whole class of wrong answers. We will see
+that class of mistake later in this chapter.
+
+The rule about **dialects** matters too. A dialect is the version of
+SQL that one database understands. Most SQL is the same everywhere,
+but date functions, text functions and casts differ. Our book runs on
+SQLite and on Postgres, so the model must write SQL that both accept.
+
+### Part 3: the schema card
+
+A **schema card** is a short text description of the tables, written
+for a model. `schema_card()` from `erp_agents.db` builds it from the
+database itself, with one line per table: the table's description and its
+columns with their types. Because it is read from the database, it
+never drifts away from the real tables.
+
+```{python}
+SCHEMA = schema_card(ro)
+for line in SCHEMA.splitlines()[16:18]:
+    print(textwrap.fill(line, 100, subsequent_indent="    "))
+```
+
+These are two of the 19 lines. Each line tells the model what a table
+holds in plain words, and which columns it may use. The description
+"the supplier's invoice_no" is important. It tells the model that
+`voucher_id` is Pinecrest's own number and `invoice_no` is the number
+printed on the supplier's bill. A column name alone does not say that.
+
+### Part 4: few-shot examples
+
+A **few-shot example** is a sample question with its correct answer,
+placed in the prompt. A model copies the style of what it sees. With
+three or four good examples, it learns our table aliases, our joins
+and our date filters faster than from any rule. "Few-shot" means a few
+examples. "Zero-shot" means none.
+
+We write each example as two lines, a question and its SQL, with a
+blank line between examples. Here are the three examples that answer
+Dana's questions. We collect more in the next section.
+
+```{python}
+DANA_EXAMPLES = [
+    ("How many invoices did each supplier send between 2026-01-01 and 2026-01-31?",
+     """SELECT s.supplier_id, s.name, COUNT(v.voucher_id) AS invoices
+FROM voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id
+WHERE v.invoice_date BETWEEN '2026-01-01' AND '2026-01-31'
+GROUP BY s.supplier_id, s.name ORDER BY s.supplier_id"""),
+    ("Which supplier invoices are not paid yet?",
+     """SELECT v.voucher_id, s.name AS supplier, v.invoice_no, v.due_date, v.total, v.status
+FROM voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id
+WHERE v.status <> 'paid' ORDER BY v.due_date, v.voucher_id"""),
+    ("What did we spend on each supplier between 2026-01-01 and 2026-01-31?",
+     """SELECT s.supplier_id, s.name, SUM(v.total) AS spend
+FROM voucher_header v JOIN supplier s ON s.supplier_id = v.supplier_id
+WHERE v.invoice_date BETWEEN '2026-01-01' AND '2026-01-31'
+GROUP BY s.supplier_id, s.name ORDER BY spend DESC"""),
+]
+```
+
+Every example follows the rules. It names its columns, joins on ids,
+filters dates with `BETWEEN` and orders the rows, so the result comes
+back in the same order every time. The ordering of "not paid yet" has
+a second key, `v.voucher_id`, because two vouchers share a due date.
+Without it, SQLite and Postgres could list them in different orders.
+
+### Putting it together
+
+Now we join the four parts into one prompt, and estimate its size in
+**tokens**, the units a model reads (about four characters of English
+each, see @sec-ch06).
+
+```{python}
+def examples_text(pairs):
+    return "\n\n".join(f"Question: {q}\nSQL: {sql}" for q, sql in pairs)
+
+def build_prompt(pairs):
+    return "\n\n".join([JOB, RULES, "Tables:\n" + SCHEMA, "Examples:\n\n" + examples_text(pairs),
+                        "Use an example only when it asks the same thing as the user's question."])
+
+parts = {"job": JOB, "rules": RULES, "schema card": SCHEMA, "examples": examples_text(DANA_EXAMPLES)}
+sizes = pd.DataFrame({"part": list(parts), "tokens (estimate)": [estimate_tokens(t) for t in parts.values()]})
+print(sizes.to_string(index=False))
+print("whole prompt:", estimate_tokens(build_prompt(DANA_EXAMPLES)), "tokens")
+```
+
+The schema card is by far the largest part. That is normal. A real ERP
+has thousands of tables, and nobody puts all of them in a prompt.
+Large systems pick the tables that fit the question first, or give the
+model `list_tables` and `describe_table` and let it look up what it
+needs. Our 19 tables fit easily, so we send all of them.
+
+The prompt ends with a closing sentence after the last example, set
+off by a blank line, so it is clear where the last example's SQL ends.
+
+## What the stand-in does with this prompt
+
+The book's stand-in model (@sec-ch02) cannot write SQL. When a tool has
+a parameter named `sql`, it finds the example whose question shares the
+most words with Dana's question, copies that example's SQL, and swaps
+in the dates, ids and names from Dana's question. It ignores the job, the
+rules and the schema card completely.
+
+So the stand-in is few-shot prompting and nothing else, which makes
+it a useful teacher: you see exactly how much the examples carry. A
+real model reads all four parts and writes new SQL. It can answer
+questions no example covers, and it can also be wrong in new ways.
+
+## Pinecrest's SQL cookbook
+
+A good set of examples is worth more than a long list of rules. We call
+it a **cookbook**: a collection of tested question and SQL pairs that
+cover the questions a team asks most. Here are seven more examples for
+Pinecrest's finance team, next to Dana's three. The first two are about
+suppliers and purchase orders.
+
+```{python}
+SUPPLIER_EXAMPLES = [
+    ("How much did we pay each supplier between 2026-01-01 and 2026-01-31?",
+     """SELECT s.supplier_id, s.name, COUNT(p.payment_id) AS payments, SUM(p.amount) AS paid
+FROM supplier_payment p JOIN supplier s ON s.supplier_id = p.supplier_id
+WHERE p.payment_date BETWEEN '2026-01-01' AND '2026-01-31'
+GROUP BY s.supplier_id, s.name ORDER BY paid DESC"""),
+    ("Which purchase order lines for supplier SUP-0003 are not fully received?",
+     """SELECT h.po_id, l.line_no, l.item_id, l.location, l.qty, l.qty_received
+FROM po_header h JOIN po_line l ON l.po_id = h.po_id
+WHERE h.supplier_id = 'SUP-0003' AND l.qty_received < l.qty
+ORDER BY h.po_id, l.line_no"""),
+]
+```
+
+"Spend" and "paid" are different questions. Spend counts the supplier
+invoices we received in the period. Paid counts the money that left
+the bank in payment runs. Finance teams use both words, so the
+cookbook keeps both, with the difference written into the SQL.
+
+The other five cover sales, the ledger and customers.
+
+```{python}
+SALES_EXAMPLES = [
+    ("What were sales by channel between 2026-01-01 and 2026-01-31?",
+     """SELECT o.channel, COUNT(i.invoice_id) AS invoices, SUM(i.merchandise) AS merchandise, SUM(i.total) AS total
+FROM invoice_header i JOIN order_header o ON o.order_id = i.order_id
+WHERE i.invoice_date BETWEEN '2026-01-01' AND '2026-01-31' GROUP BY o.channel ORDER BY o.channel"""),
+    ("What were the top 5 products by revenue between 2026-01-01 and 2026-01-31?",
+     """SELECT l.sku, p.name, CAST(SUM(l.qty) AS INTEGER) AS units, SUM(l.amount) AS revenue
+FROM invoice_line l JOIN invoice_header i ON i.invoice_id = l.invoice_id JOIN product p ON p.sku = l.sku
+WHERE i.invoice_date BETWEEN '2026-01-01' AND '2026-01-31'
+GROUP BY l.sku, p.name ORDER BY revenue DESC LIMIT 5"""),
+    ("Which journal lines posted to account 6620 between 2026-01-01 and 2026-01-31?",
+     """SELECT entry_id, entry_date, source, reference, debit, credit FROM journal_line
+WHERE account = '6620' AND entry_date BETWEEN '2026-01-01' AND '2026-01-31' AND source <> 'CLOSE'
+ORDER BY entry_date, entry_id"""),
+    ("How much of its credit limit has each wholesale customer used?",
+     """SELECT c.customer_id, c.name, c.credit_limit, SUM(i.balance_due) AS balance_due,
+       100.0 * SUM(i.balance_due) / c.credit_limit AS pct_used
+FROM customer c JOIN invoice_header i ON i.customer_id = c.customer_id
+WHERE c.channel = 'wholesale' AND i.balance_due > 0
+GROUP BY c.customer_id, c.name, c.credit_limit ORDER BY pct_used DESC"""),
+    ("Which customer invoices were past due on 2026-01-31?",
+     """SELECT i.invoice_id, i.customer_id, c.name, i.due_date, i.balance_due
+FROM invoice_header i JOIN customer c ON c.customer_id = i.customer_id
+WHERE i.balance_due > 0 AND i.due_date < '2026-01-31' ORDER BY i.due_date"""),
+]
+COOKBOOK = DANA_EXAMPLES + SUPPLIER_EXAMPLES + SALES_EXAMPLES
+```
+
+A few details in these queries are deliberate, and each one is a
+lesson about finance data:
+
+- The journal line query leaves out `source = 'CLOSE'`. A closing
+  entry (book 1) moves a period's revenue and expenses to retained
+  earnings. Pinecrest's only closing entry is dated 31 December 2025, so
+  January is not affected. But the same query for December, or for a
+  whole year, would mix the close into the activity without the filter.
+- `CAST(SUM(l.qty) AS INTEGER)` makes the units a whole number on both
+  databases. Postgres returns a sum of whole numbers as a decimal.
+- The credit query multiplies by `100.0`, not `100`. In SQL, a whole
+  number divided by a whole number can drop the fraction.
+- Sales count invoices from `invoice_header`, not lines from
+  `invoice_line`. One invoice has many lines.
+
+### Every example must run
+
+An example that does not run teaches the model to write SQL that does
+not run. So before any example goes into a prompt, we run it. Running
+a query to see that it works and returns sensible rows is called an
+**execution check**. We run each cookbook query through the guard on
+the read-only connection, and count the rows.
+
+```{python}
+check = pd.DataFrame([{"question": q, "rows": len(run_select(ro, sql, guard))} for q, sql in COOKBOOK])
+print("database:", dialect_of(ro))
+pd.set_option("display.max_colwidth", None)
+check
+```
+
+All ten queries run and return rows. The book runs this cell on SQLite
+and on Postgres, and the counts are the same on both. One count is a
+small surprise: eight suppliers sent invoices in January, but Pinecrest
+buys merchandise from five. The other three are Westline Parcel (the
+carrier), Front Range Box and Tape (packaging) and Arapahoe Industrial
+Properties (rent). They send invoices without purchase orders.
+
+An execution check proves that a query runs. It does not prove that the
+query is right. For that, a person reads each example once, and checks
+its result against a number they trust. Chapter 26 turns this into a
+test suite.
+
+## Dana asks
+
+Now we build the agent. It gets the three SQL tools and a system prompt
+with all ten examples. We use `get_model(cassette="ch08")`, so the book
+runs with the stand-in, and your own model if you set one up in
+@sec-ch04.
+
+```{python}
+SYSTEM = build_prompt(COOKBOOK)
+print("system prompt:", estimate_tokens(SYSTEM), "tokens")
+model = get_model(cassette="ch08")
+agent = Agent(model, tools, system=SYSTEM, name="sql_assistant", user="Dana Brooks")
+
+first = agent.run("How many invoices did each supplier send in January 2026?")
+first.show(width=120)
+pd.DataFrame(first.tool_calls[0].result["rows"])
+```
+
+The output above comes from the stand-in, not from a real model. It
+matched Dana's question to the first example, because they share the
+words "invoice", "each", "supplier", "send" and "2026". Dana
+wrote "January 2026", so the stand-in turned the month into its first
+and last day, `'2026-01-01'` and `'2026-01-31'`. Those happen to be the
+example's own dates. The guard checked the query, and the database
+returned eight rows. The stand-in's answer repeats only the first five,
+so we also print the rows from the tool call: one invoice per supplier,
+except Westline Parcel with two.
+The duplicate Westline bill from @sec-ch06 is hiding in that count.
+
+A real model would answer in a sentence, like "Eight suppliers sent
+invoices in January; Westline Parcel sent two, the others one each." It
+would write the SQL itself, from the schema card and the examples.
+
+Here are Dana's other two questions. This time we print only the SQL
+that the agent ran and the number of rows it got back. The SQL comes
+from `result.tool_calls`, the list of steps from @sec-ch02.
+
+```{python}
+def ask(question):
+    result = agent.run(question)
+    for step in result.tool_calls:
+        print("SQL:", textwrap.fill(step.arguments.get("sql", ""), 96, subsequent_indent="     "))
+        rows = step.result.get("row_count", len(step.result.get("rows", []))) if isinstance(step.result, dict) else 0
+        print("rows:", rows, "| error:", step.result.get("error", "none") if isinstance(step.result, dict) else "none")
+    if not result.tool_calls:
+        print("answer:", result.answer)
+    return result
+
+unpaid = ask("Which supplier invoices are not paid yet?")
+spend = ask("What did we spend on each supplier?")
+```
+
+Both questions matched their examples. In the second one Dana gave no
+period, so the stand-in kept the example's dates, January 2026. That is
+a reasonable default, but nobody chose it on purpose. A real model
+faces the same gap: it might pick the current month, all time, or ask.
+Either way, a good answer says which period it used.
+
+### The same question with other dates and ids
+
+The value of an example is that it covers a family of questions. Here
+are two questions that match examples but use different values.
+
+```{python}
+half = ask("How many invoices did each supplier send between 2026-01-01 and 2026-01-15?")
+northfork = ask("Which purchase order lines for supplier SUP-0002 are not fully received?")
+```
+
+In the first query the stand-in swapped `'2026-01-31'` for
+`'2026-01-15'`. Only three suppliers billed in the first half of the
+month: the rent, the packaging and the first Westline bill. In the
+second query it swapped `SUP-0003` for `SUP-0002`, Northfork Down
+Works. The query ran and returned no rows, because Northfork's purchase
+order is fully received. "No rows" is a correct answer here. Remember
+that Cascade Rainwear, `SUP-0003`, still has Reno lines open.
+
+### A question with no example
+
+Next, Dana asks something that no example covers.
+
+```{python}
+state = ask("What is the average order value by ship-to state?")
+```
+
+The stand-in found no example that shares at least two words with the
+question, and it said so: it cannot write new SQL. This is the honest
+limit of copying examples.
+
+A real model would try. It would find `ship_to_state` and
+`merchandise` in the schema card and write a new query with `AVG` and
+`GROUP BY`. It might be right. It might also make a choice that Dana
+did not mean: merchandise or invoice total, with or without open
+orders. Nobody has checked a new query yet, so it deserves more doubt
+than one from the cookbook.
+
+### When a close example is the wrong example
+
+Now Dana asks about the other kind of invoice.
+
+```{python}
+customer = ask("Which customer invoices are not paid yet?")
+print(customer.answer.splitlines()[2])
+```
+
+This answer is wrong, and nothing in the output says so. Dana asked
+about customer invoices, money that customers owe Pinecrest. The agent
+returned supplier vouchers, money that Pinecrest owes. The stand-in
+picked the example "Which supplier invoices are not paid yet?",
+because it shares three words with the question: "invoice", "paid" and
+"yet". The customer example, "Which customer invoices were past due",
+shares only two. The query ran, the guard was happy, and the answer
+looks plausible.
+
+The rule in our prompt, "Customer invoices are in invoice_header", is
+exactly what prevents this. The stand-in ignores rules, so it fell into
+the trap. A real model reads the rule, so it is far less likely to make
+this mistake. But real models make the same kind of error in other
+places: a query that runs, uses real tables and answers a slightly
+different question. The table at the end of this chapter lists the
+common ones.
+
+Here is a second trap that comes from copying.
+
+```{python}
+rent = ask("Which journal lines posted to account 6100 in January 2026?")
+```
+
+Dana asked about account 6100, Rent. The stand-in swaps dates, ids and
+names, but not account numbers, so the query still says
+`account = '6620'`. The two rows are the Westline shipping bills, not
+the rent. Again the query ran and the guard passed it. These two
+examples are the reason chapter 26 tests text-to-SQL with a set of
+questions and known answers, for any model.
+
+## Check the SQL before you trust the answer
+
+A text-to-SQL answer is only as good as its query. So the first habit
+is simple: always look at the SQL. Our agent keeps every tool call in
+`result.tool_calls`, with the arguments the model sent and the result
+our code returned. Here is the query behind Dana's "not paid yet"
+answer, and what the guard does with it.
+
+```{python}
+sql = unpaid.tool_calls[0].arguments["sql"]
+print(textwrap.fill(guard.check(sql), 96))
+```
+
+The guard parsed the query, found one SELECT on two allowed tables,
+and added `LIMIT 200`. This is the exact statement that ran. The guard
+answers one question: is this query safe to run? It cannot answer the
+second question: is this the right query?
+
+For that, we compare the answer with a number we already trust. Part 1
+gave us a fixed tool, `payables_open`, that lists open supplier
+invoices from book 2's own code. The ledger gives a third number, the
+balance of Accounts Payable, account 2000.
+
+```{python}
+from erp_agents.erp_tools import erp_toolbox
+
+box = erp_toolbox(erp)
+sql_rows = pd.DataFrame(unpaid.tool_calls[0].result["rows"])
+tool_rows = pd.DataFrame(box.call("payables_open", {"as_of": "2026-01-31"})["rows"])
+ap = box.call("account_balance", {"account": "2000", "as_of": "2026-01-31"})
+print(f"text-to-SQL, not paid:  {len(sql_rows)} vouchers, {sql_rows.total.sum():>12,.2f}")
+print(f"payables_open tool:     {len(tool_rows)} vouchers, {tool_rows.open_amount.sum():>12,.2f}")
+print(f"ledger account 2000:               {ap['balance']:>12,.2f}")
+print("only in the SQL answer:", sorted(set(sql_rows.voucher_id) - set(tool_rows.voucher_id)))
+```
+
+The numbers do not agree, and the difference is the most useful thing
+in this chapter. The SQL answer has five vouchers. The tool and the
+ledger have three, and they agree with each other to the cent. The two
+extra vouchers are `VCH-260002` from Northfork and `VCH-260003` from
+Cascade. Both have the status `exception`. They failed the three-way
+match (book 2): one billed a price above the purchase order, the other
+billed goods that were not received. An exception voucher is not
+approved, so it is not posted to Accounts Payable yet.
+
+So which answer is right? Both, for different questions. "Not paid
+yet" includes the exceptions. "What do we owe in Accounts Payable"
+does not. Dana needs to know which one the answer shows, and only a
+cross-check showed the difference. The SQL was not wrong. It was
+missing a decision about status that a person must make.
+
+Three habits come out of this:
+
+1. **Read the SQL.** Look at the tables, the filters and the dates.
+2. **Run it through the guard.** Safe is the minimum, not the goal.
+3. **Cross-check one number.** Compare it with a fixed tool, a report
+   or the ledger. If two numbers differ, find out why before you use
+   either.
+
+## One question, two dialects
+
+Our rules tell the model to write SQL that runs on SQLite and on
+Postgres. Here is why. Suppose a model wants invoices by month and
+writes the SQLite way, with `strftime`. The `sqlglot` library, which
+the guard uses to read SQL, can translate it to the Postgres dialect.
+
+```{python}
+import sqlglot
+
+sqlite_sql = "SELECT strftime('%Y-%m', invoice_date) AS month, COUNT(*) AS invoices FROM voucher_header GROUP BY 1"
+print(sqlglot.transpile(sqlite_sql, read="sqlite", write="postgres")[0])
+portable = "SELECT SUBSTR(CAST(invoice_date AS TEXT), 1, 7) AS month, COUNT(*) AS invoices FROM voucher_header GROUP BY 1"
+print(run_select(ro, portable, guard).to_string(index=False))
+```
+
+The same question needs `strftime` on SQLite and `TO_CHAR` on
+Postgres, and each fails on the other database. The portable version
+uses `SUBSTR` and `CAST`, which both know. A real project usually has
+one database: name its dialect in the rules, and test the examples on
+it.
+
+## What text-to-SQL gets wrong
+
+Most wrong text-to-SQL answers are not errors. The query runs and
+returns rows. That is what makes them dangerous. Here are the mistakes
+that finance teams meet most, and what helps against each one.
+
+| Mistake | Example at Pinecrest | What helps |
+|---|---|---|
+| Wrong join or wrong table | Customer invoices answered from `voucher_header` | A rule that names the table for each kind of document; schema descriptions in plain words |
+| Wrong date range | `invoice_date < '2026-01-31'` drops 31 January | The rule "BETWEEN, both days included"; examples that all use the same pattern |
+| Counting lines instead of documents | `COUNT(*)` on `invoice_line` reports lines as invoices | The rule "count in header tables"; examples with `COUNT` on headers |
+| Mixing debits and credits | `SUM(debit + credit)` on a revenue account doubles the activity | A ledger example that shows `SUM(debit) - SUM(credit)`; for balances, a fixed tool (@sec-ch09) |
+| Missing filter on status | "Not paid" includes exception vouchers; December journal lines include the `CLOSE` entry | Examples that show the status filter; a cross-check against a fixed tool |
+| Inventing a column | `voucher_header.paid_date`, which does not exist | The schema card and the rule "a column that is not listed does not exist"; the database returns an error, and the model can try again |
+| Wrong value copied from an example | Account 6620 kept when the question asks about 6100 | Reading the SQL; question sets with known answers (chapter 26) |
+
+The guard is missing from the right column. It stops unsafe queries,
+not wrong ones. Even the invented column is caught by the database,
+not by the guard.
+Meaning is checked by the cookbook, the rules, the schema card, and in
+the end by a person who compares the answer with a number they trust.
+
+::: {.callout-tip title="In the real world"}
+Many large ERPs ship with a reporting layer: views with friendly names
+that join the raw tables in the approved way, such as an "open payables"
+view that already applies the status rules. Text-to-SQL works much
+better on such views than on raw tables, because the hard decisions are
+already made. Teams that use text-to-SQL in production often keep a
+reviewed cookbook of a few hundred questions, and add a new pair every
+time someone finds a wrong answer.
+:::
+
+## A fixed tool or text-to-SQL?
+
+Text-to-SQL does not replace the tools from Part 1. The two work best
+side by side.
+
+| | Fixed tool | Text-to-SQL |
+|---|---|---|
+| Best for | Frequent questions, money-critical numbers | One-off questions, exploring |
+| Examples at Pinecrest | Cash balance, open payables, AR aging, trial balance | Invoices per supplier, top products, credit used |
+| Who writes the logic | A developer, once, with tests | The model, every time it is asked |
+| Status and sign rules | Built in and tested | Must come from rules and examples |
+| Speed and cost | Fast, small output | A longer prompt, and sometimes a retry |
+| Risk of a wrong answer | Low, once tested | Higher, check the SQL |
+
+A good pattern is to give the agent both: fixed tools for the
+questions the business depends on, and `run_sql` for the rest. When a
+text-to-SQL question comes up every week, turn its query into a fixed
+tool with a test, as in @sec-ch06. Closing numbers, payments and
+anything that goes to an auditor should come from fixed tools.
+
+::: {.callout-warning title="Common mistakes"}
+- **Trusting a query because it ran.** A query that runs can still
+  answer a different question. Read it, and cross-check one number.
+- **Untested examples.** A broken example teaches the model broken SQL.
+  Run every example on the real database before it goes into a prompt.
+- **No period in the answer.** When the question has no dates, the
+  answer must say which period it used.
+:::
+
+## Summary
+
+- Text-to-SQL lets a model turn a question into a SQL query. Our code
+  checks the query with the SQL guard and runs it on a read-only
+  database, and the model explains the rows.
+- The system prompt has four parts: the job, the rules, the schema card
+  and few-shot examples. The schema card is the largest part.
+- Rules can encode business knowledge, such as which table holds which
+  kind of invoice, not only SQL syntax.
+- A cookbook is a set of tested question and SQL pairs. Every example
+  must pass an execution check on the database the agent uses.
+- The stand-in cannot write SQL. It copies the closest example and swaps
+  in dates and ids, which shows how much few-shot examples carry. A real
+  model writes new SQL, and can be right or wrong.
+- A query that runs can still be wrong: wrong table, wrong dates, a
+  missing status filter, or a value copied from an example.
+- Always read the SQL in `result.tool_calls`, check it with the guard,
+  and cross-check one number against a fixed tool or the ledger.
+- Use fixed tools for frequent and money-critical questions, and
+  text-to-SQL for one-off questions.
+
+## Try it yourself
+
+1. **Add an example.** Write a cookbook pair for "Which sales orders
+   are on credit hold?" (the status is `credit_hold` in `order_header`).
+   Run it with `run_select`, add it to `COOKBOOK`, build a new agent and
+   ask "Which sales orders are on credit hold?". Then ask it in other
+   words. Which wordings still find your example?
+2. **Fix the trap.** Add a second customer example, "Which customer
+   invoices are not paid yet?", that selects from `invoice_header` where
+   `balance_due > 0`. Ask the question again. Does the agent now return
+   customer invoices? Count the shared words to see why.
+3. **Break an example.** Change one example's SQL to read from a table
+   that is not in the allow-list, or add `; DELETE FROM supplier` at the
+   end. Ask its question and read the error the guard returns in the
+   tool result.
+4. **Two dialects.** Write "customer invoices by month" once with
+   `strftime` for SQLite and once with `TO_CHAR` for Postgres. Then
+   write one version that runs on both, and test it with `run_select`.
+   If you have Postgres running, set `AGENT_DATABASE_URL` and run it
+   there too.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Text-to-SQL | A model turns a question into a SQL query; our code checks and runs it, and the model explains the rows |
+| Schema card | A short text description of the tables and columns, written for a model and built from the database |
+| Few-shot example | A sample question with its correct answer, placed in the prompt so the model copies its style |
+| Cookbook | A collection of tested question and SQL pairs that cover a team's common questions |
+| Dialect | The version of SQL that one database understands, such as SQLite or PostgreSQL |
+| Execution check | Running a query to make sure it works and returns sensible rows before it is trusted or used as an example |

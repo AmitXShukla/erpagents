@@ -1,0 +1,630 @@
+# Asking the ledger {#sec-ch09}
+
+**In this chapter**
+
+- What budget, actual and variance mean, and how to compute a variance in dollars and percent.
+- How to find the variances that need a note, with the rule from Pinecrest's close checklist.
+- How an agent drills down from an account to its journal lines and to the documents behind them.
+- Why a tool that returns the answer beats a tool that returns a big table.
+- How to draft a variance note from a tool result, and what the duplicate bill does to January's profit.
+
+## "Why is shipping almost double the budget?"
+
+It is Monday, 2 February 2026, at Pinecrest Outfitters. Grace Kim, the
+chief financial officer, reads the first January numbers. One line
+stands out. Grace sends a short message to Dana Brooks, the controller:
+
+> "Why is outbound shipping almost double the budget?"
+
+Dana knows how to answer this. It takes three steps:
+
+1. **Compare budget and actual.** Which accounts are far from the plan,
+   and by how much?
+2. **Open the lines behind the account.** Which journal entries make up
+   the outbound shipping number?
+3. **Open the documents behind the lines.** Which supplier invoice did
+   each entry come from, and what does it say?
+
+Each step uses the answer of the step before. The account number from
+step 1 tells Dana where to look in step 2. The voucher ids from step 2
+tell Dana which documents to open in step 3. This kind of chain is
+exactly what an agent can follow. A tool does each step, and the agent
+loop from @sec-ch02 carries the result of one step into the next.
+
+In @sec-ch08 the agent wrote SQL against a copy of the ERP. In this
+chapter we use a different approach: a small set of ready-made ledger
+tools that run on the in-memory ERP. No database is needed.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    Q["Grace: why is shipping over budget?"] --> B[budget_vs_actual]
+    B -->|account 6620| L[account_activity]
+    L -->|VCH-260102, VCH-260104| D[vouchers and journal entries]
+    D --> N[variance note for Grace]
+```
+
+## Budget, actual and variance in plain words
+
+A few accounting words first. Book 1 explains them in full.
+
+- The **income statement** shows what a company earned and spent in a
+  period. It uses two kinds of accounts: **revenue** accounts (sales)
+  and **expense** accounts (costs such as rent, wages and shipping).
+  Revenue minus expenses is **net income**, the profit.
+- A **budget** is the plan: how much the company expects to earn and
+  spend in each account in a month. Grace approved Pinecrest's January
+  budget in December 2025.
+- The **actual** is what really happened: the sum of the journal lines
+  posted to the account in that month.
+- The **variance** is the difference between actual and budget, in
+  dollars and in percent.
+- Every account has a **normal side**. Expenses grow with debits, so
+  their normal side is the debit side. Revenue grows with credits, so
+  its normal side is the credit side. The ledger tools report every
+  actual on its normal side, so both sales and costs show as positive
+  numbers.
+
+Here is the variance as a formula:
+
+$$
+v = a - b \qquad\qquad v\% = \frac{a - b}{b} \times 100
+$$
+
+- $a$ is the actual amount for the account and month.
+- $b$ is the budget for the same account and month.
+- $v$ is the variance in dollars.
+- $v\%$ is the variance in percent of the budget. It has no value when
+  $b$ is zero, because we cannot divide by zero.
+
+A positive variance means "more than planned". For revenue that is good
+news. For an expense it means we spent more than planned. People call
+the good case **favorable** and the bad case **unfavorable**.
+
+The same formula in Python:
+
+```{python}
+def variance(actual: float, budget: float) -> tuple[float, float | None]:
+    """Variance in dollars and in percent of the budget (None when there is no budget)."""
+    v = round(actual - budget, 2)
+    pct = round(v / budget * 100, 1) if budget else None
+    return v, pct
+
+print(variance(82_520.70, 42_000))
+```
+
+These two numbers are Grace's question in short. We will see where they
+come from in a moment.
+
+## Budget against actual for January
+
+We build the sample company and the ledger tools.
+
+```{python}
+import matplotlib.pyplot as plt
+import pandas as pd
+from erp_agents.company import build_pinecrest
+from erp_agents.ledger_tools import ledger_toolbox
+from erp_agents.charts import use_book_style, BRICK, MOSS, money_axis
+
+use_book_style()
+erp = build_pinecrest()          # Pinecrest at the end of January 2026
+ledger = ledger_toolbox(erp)     # four read-only ledger tools
+print(ledger.names)
+print(erp.budget.head(3))
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its suppliers, its staff and its budget are not
+real. We generate one month of business, January 2026, with the real
+code of books 1 to 3, and add a small monthly budget. Real ERP data has
+the same shape, so everything you learn here works on real data too.
+:::
+
+`ledger_toolbox(erp)` gives four tools:
+
+| Tool | What it returns |
+|---|---|
+| `budget_vs_actual(period)` | Budget, actual and variance for every income statement account in one month |
+| `account_activity(account, start, end)` | The journal lines behind one account, largest first, with source and reference |
+| `journal_entry(entry_id)` | One journal entry with all its lines |
+| `income_statement(start, end)` | Revenue, expenses and net income, by account |
+
+The budget is a plain table with one row per account and month. Now we
+call the first tool directly, as plain Python, to see what the agent
+will see. A `Tool` can be called like the function it wraps.
+
+```{python}
+bva = ledger["budget_vs_actual"](period="2026-01")
+bva
+```
+
+Each row is one income statement account. The tool skips the closing
+entries and puts every actual on its normal side. The
+`variance` and `variance_pct` columns use the formula above. Sales
+Discounts (4910) has no budget, so its percent is empty (`NaN`, "not a
+number").
+
+A table of 14 rows is easy for a person to scan. A chart is easier.
+
+```{python}
+#| label: fig-ch09-variance
+#| fig-cap: "January 2026 variance by account, actual minus budget. Red bars are unfavorable, green bars are favorable."
+chart = bva.assign(label=bva.account + " " + bva.account_name).sort_values("variance")
+good = (chart.variance > 0) == (chart.account_type == "revenue")
+fig, ax = plt.subplots(figsize=(8, 5.5))
+ax.barh(chart.label, chart.variance, color=[MOSS if g else BRICK for g in good])
+ax.axvline(0, color="#555a70", linewidth=0.8)
+money_axis(ax, axis="x")
+ax.set_xlabel("Variance (actual minus budget)")
+ax.set_title("January 2026: budget against actual")
+fig.tight_layout()
+```
+
+One bar is much longer than all the others: 6620 Outbound Shipping.
+Let us print the rows that a reader's eye goes to.
+
+```{python}
+cols = ["account", "account_name", "budget", "actual", "variance", "variance_pct"]
+bva[bva.account.isin(["4000", "4010", "5000", "6200", "6620", "6730"])][cols]
+```
+
+A few things are worth a note:
+
+- **6620 Outbound Shipping** is \$40,520.70 over a budget of \$42,000,
+  or 96.5 percent. This is Grace's "almost double".
+- **5000 Cost of Goods Sold** is \$13,378.80 over budget (6.2 percent).
+  That is not alarming by itself. Cost of goods sold follows sales, and
+  wholesale sales (4010) are \$6,341.66 above plan.
+- **4000 Product Sales - Web** is \$19,889.39 under plan (minus 4.4
+  percent). That is a large dollar amount but a small percent.
+- **6200 Utilities** has a budget of \$2,400 and an actual of zero. Nobody
+  stopped paying for electricity. The bill has simply not been entered
+  yet. Pinecrest's expense coding guide says utility bills arrive in the
+  following month. Chapter 18 books an **accrual** for it: an entry that
+  records a cost in the month it was used, before the bill arrives.
+- **6730 Freight In** is 26 percent under budget, but only by \$130.
+
+### The close checklist rule
+
+Which of these need a written explanation? Pinecrest's month-end close
+checklist (policy POL-CL-01, one of the documents that @sec-ch10
+searches) answers that:
+
+> Day 3: compare every income statement account with the budget.
+> Explain any variance above 10 percent and above 2,000 dollars in a
+> short note.
+
+Both conditions must be true. A big percent on a tiny amount (Freight
+In) does not need a note. A big amount on a small percent (web sales)
+does not need one either. In pandas the rule is two comparisons joined
+with `&`:
+
+```{python}
+MIN_AMOUNT, MIN_PCT = 2_000, 10
+
+pct = bva.variance_pct.abs().fillna(float("inf"))   # no budget: any amount counts as 100% off
+needs_note = (bva.variance.abs() > MIN_AMOUNT) & (pct > MIN_PCT)
+bva[needs_note][cols]
+```
+
+Two accounts need a note: Outbound Shipping and Utilities. We use the
+absolute value, `abs()`, because a variance far under budget needs a
+note too. We also made one choice the policy does not spell out. An
+account with no budget has no percent. We treat its percent as
+infinite, so any unbudgeted amount above \$2,000 gets a note. Sales
+Discounts is only a few hundred dollars, so it stays off the list.
+
+## The agent drills down, one step at a time
+
+Now let us give the same job to an agent. Moving from a total to the
+details behind it is called **drill-down**. The agent gets the four
+ledger tools and the 13 ERP tools from Part 1, so it can also look up
+suppliers and their invoices (@sec-ch06).
+
+```{python}
+from erp_agents import Agent, ToolBox, get_model
+from erp_agents.ledger_tools import ledger_tools
+from erp_agents.erp_tools import erp_tools
+
+box = ToolBox(ledger_tools(erp) + erp_tools(erp))     # 17 read-only tools
+model = get_model(cassette="ch09")
+agent = Agent(model, box)
+print(len(box), "tools, model:", model.name)
+```
+
+The runs below come from the book's stand-in model (@sec-ch02), a set
+of word-matching rules, not a real language model. Dana asks one
+question per step.
+
+**Step 1: budget against actual.**
+
+```{python}
+step1 = agent.run("What is the budget vs actual for January 2026?")
+step1.show()
+```
+
+The stand-in matched "budget" and "actual" to `budget_vs_actual` and
+turned "January 2026" into the period `2026-01`. Its answer lists only
+the first five rows, because that is how the stand-in writes answers.
+The tool result itself has all 14 rows. Dana reads the table and sees
+6620.
+
+**Step 2: the lines behind account 6620.**
+
+```{python}
+step2 = agent.run("Show the activity behind account 6620 in January 2026.")
+step2.show(width=160)
+```
+
+Two journal lines, and only two. Entry 7949 on 6 January comes from
+voucher `VCH-260102`, "Invoice WP-122025 from Westline Parcel". Entry
+7951 on 21 January comes from voucher `VCH-260104`, "Invoice WP122025
+from Westline Parcel". Both are \$41,260.35. The `source` column says
+`AP`: both entries came from accounts payable, the procure to pay
+module of book 2. The `reference` column is the link to the document.
+
+**Step 3: one journal entry.**
+
+```{python}
+step3 = agent.run("Show journal entry 7951.")
+step3.show()
+```
+
+The stand-in failed here, and the reason is worth knowing. Its rules
+fill a parameter whose name ends in `_id` with an id that looks like
+`VCH-260104` or `SUP-0007`. Journal entry numbers in our ledger are
+plain numbers, so its pattern finds nothing for `entry_id`, and it
+gives up. A real model would read the parameter description, "The entry
+number, like 7952", and write `7951`. Here is what the tool returns for
+that call:
+
+```{python}
+box.call("journal_entry", {"entry_id": 7951})
+```
+
+The entry debits 6620 Outbound Shipping and credits 2000, accounts
+payable, the money Pinecrest owes its suppliers. It is an ordinary
+supplier invoice entry. Nothing in the entry itself looks wrong.
+
+**Step 3, again: the documents behind the lines.** One entry tells us
+about one bill. To see both bills side by side, with their invoice
+numbers and status, we open the vouchers. We use the tool chain from
+@sec-ch06.
+
+```{python}
+step3b = agent.run("List invoices from Westline Parcel")
+step3b.show(width=120)
+```
+
+Now the picture is clear. Westline Parcel sent one bill for December,
+`WP-122025`. It was entered twice, the second time as `WP122025`,
+without the dash. You met this pair in @sec-ch06. This time we found it
+from the other end, starting from the budget.
+
+### What the stand-in cannot do
+
+Dana had to ask four questions, one per step, and had to read each
+result to write the next question. The stand-in does not plan. It picks
+one tool for one question and stops. Watch what happens when we ask
+Grace's question directly:
+
+```{python}
+agent.run("Why is outbound shipping over budget in January 2026?").show()
+```
+
+The stand-in picked `budget_vs_actual` and stopped there. Its answer
+does not even reach row 6620. The tool returned the right data, but
+nobody read it.
+
+A real model can often do better. Given Grace's question and these 17
+tools, a capable model can read the budget table, notice 6620, call
+`account_activity` with that account, read the two lines and then look
+up the vouchers. It chains the steps by itself because it reads each
+result before it picks the next tool. It can also go wrong: pick the
+wrong month, stop too early, or read the wrong row of a long table.
+Planning a task with several steps is the subject of chapter 19. In
+this chapter we take another route, one that helps every model.
+
+## Better tools give better answers
+
+Look again at what Grace's question needs. It does not need 14 rows of
+budget. It needs the few accounts that break the close rule, and the
+lines behind each one. We already wrote that logic in pandas above. So
+we can put it in a tool.
+
+```{python}
+from erp_agents import tool
+
+@tool(keywords=("variance", "note", "explain", "why", "over", "under", "budget"))
+def variances_to_explain(period: str, min_amount: float = 2000, min_pct: float = 10) -> list[dict]:
+    """The budget variances in one month that need a written note under the close checklist (above min_pct percent and above min_amount dollars), largest first, each with the biggest journal lines behind it. Use it to explain why an account is over or under budget.
+
+    Args:
+        period: The month, like 2026-01.
+        min_amount: Smallest variance in dollars that needs a note, 2000 by default.
+        min_pct: Smallest variance in percent of budget that needs a note, 10 by default.
+    """
+    table = ledger["budget_vs_actual"](period=period)
+    pct = table.variance_pct.abs().fillna(float("inf"))
+    big = table[(table.variance.abs() > min_amount) & (pct > min_pct)]
+    big = big.reindex(big.variance.abs().sort_values(ascending=False).index)
+    month = pd.Period(period, freq="M")
+    out = []
+    for r in big.itertuples():
+        lines = ledger["account_activity"](account=r.account, start=month.start_time.date(),
+                                           end=month.end_time.date())
+        top = lines.head(3)[["entry_id", "date", "reference", "description", "amount"]]
+        out.append({"account": r.account, "account_name": r.account_name, "variance": r.variance,
+                    "variance_pct": r.variance_pct, "top_lines": top.to_dict(orient="records"),
+                    "budget": r.budget, "actual": r.actual, "lines_posted": len(lines)})
+    return out
+```
+
+The tool reuses the two ledger tools inside it, so the numbers are the
+same as before. It returns one item per variance that needs a note,
+largest first. Each item carries up to three of the largest journal
+lines, with their entry ids and references, and the count of all lines.
+For Utilities that count is zero, which is itself the explanation: no
+bill was posted.
+
+The key order is on purpose. The stand-in shows the first five keys of
+each row in its answer, so we put the lines fifth. A real model reads
+every key in any order.
+
+Test the tool before an agent uses it:
+
+```{python}
+found = variances_to_explain(period="2026-01")
+assert [f["account"] for f in found] == ["6620", "6200"]
+for f in found:
+    print(f["account"], f["account_name"], f["variance"], f["variance_pct"],
+          [l["reference"] for l in f["top_lines"]], "lines:", f["lines_posted"])
+```
+
+Now we add it to the toolbox and ask Grace's question once more.
+
+```{python}
+box.add(variances_to_explain)
+why = agent.run("Why is outbound shipping over budget in January 2026?")
+why.show(width=160)
+```
+
+One question, one tool call, and the answer names the account, the
+variance, both vouchers and their invoice numbers. The stand-in did not
+get smarter. The tool did the work that the stand-in cannot do: it
+applied the rule, picked the accounts and fetched the lines. The
+question "which variances need a note" also works now:
+
+```{python}
+print([s.tool for s in agent.run("Which variances need a note for January 2026?").tool_calls])
+```
+
+### The design lesson
+
+Compare the size of the two tool results that the model must read:
+
+```{python}
+from erp_agents import as_text
+from erp_agents.llm import estimate_tokens
+
+for name in ("budget_vs_actual", "variances_to_explain"):
+    text = as_text(box.call(name, {"period": "2026-01"}))
+    print(f"{name:22} {len(text):6,} characters, about {estimate_tokens(text):5,} tokens")
+```
+
+The new result is smaller, and it is also more useful. This is the main
+lesson of the chapter:
+
+- **A tool that returns the answer is better than a tool that returns a
+  big table for the model to read.** Every row a model reads is a chance
+  to misread one. Filtering, sorting and comparing are jobs for tested
+  Python code.
+- **Put the business rule in the tool.** The 10 percent and \$2,000
+  thresholds come from Pinecrest's policy. In the tool they are
+  parameters with defaults, and the description says so. The model does
+  not have to remember them.
+- **Return the links.** Each line carries its `entry_id` and its
+  `reference`, so the next step, and the person who checks the answer,
+  can open the source.
+- **Keep the general tools too.** `budget_vs_actual` still answers
+  "show me the whole budget". The focused tool answers "what needs
+  explaining". An agent with both can do both.
+
+With 18 tools, a real model has many choices. Clear names and
+descriptions, the rules from @sec-ch06, are what help it choose.
+
+## Drafting the variance note
+
+The close checklist asks for a short note for each variance. Grace wants
+to read a few plain sentences, not a table. The facts for the note are
+all in the tool result. Here we turn them into text with a small
+function.
+
+This function is a **template**: fixed sentences with blanks that our
+code fills in. It is not a language model. We mark its output clearly
+as a template draft.
+
+```{python}
+import re
+
+def clean_no(invoice_no: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "", invoice_no).upper()
+
+def draft_variance_note(item: dict, period: str) -> tuple[str, list]:
+    """TEMPLATE: a first draft of a variance note from variances_to_explain. A person reviews it."""
+    word = "over" if item["variance"] > 0 else "under"
+    text = ["[TEMPLATE DRAFT, built by code. Review before sending.]",
+            f"Account {item['account']} {item['account_name']}, {period}: actual ${item['actual']:,.2f} "
+            f"against a budget of ${item['budget']:,.2f}, ${abs(item['variance']):,.2f} "
+            f"({abs(item['variance_pct'])}%) {word} budget."]
+    vouchers = [erp.p2p.invoices[l["reference"]] for l in item["top_lines"]
+                if l["reference"] in erp.p2p.invoices]
+    for l, v in zip(item["top_lines"], vouchers):
+        text.append(f"- {v.voucher_id} (entry {l['entry_id']}, {l['date']}): {v.supplier.name} "
+                    f"invoice {v.invoice_no}, ${l['amount']:,.2f}, status {v.status}.")
+    return "\n".join(text), vouchers
+```
+
+The first part states the variance. The second part lists each voucher
+behind the account, with its entry id, supplier, invoice number, amount
+and status. Now we add the part that matters most: the suspected
+duplicate. Two vouchers are suspects when the supplier and the amount
+are the same, and the invoice numbers are the same after we remove
+dashes and spaces (the same check as in @sec-ch06).
+
+```{python}
+item = box.call("variances_to_explain", {"period": "2026-01"})[0]   # 6620, as the model sees it
+note, vouchers = draft_variance_note(item, "January 2026")
+first, second = vouchers[0], vouchers[1]
+if (first.supplier.supplier_id == second.supplier.supplier_id and first.total == second.total
+        and clean_no(first.invoice_no) == clean_no(second.invoice_no)):
+    without = item["actual"] - float(second.total)
+    note += (f"\nSuspected duplicate: {second.voucher_id} repeats {first.voucher_id} "
+             f"({first.invoice_no} and {second.invoice_no} differ only by a dash). "
+             f"Without it, actual is ${without:,.2f}, ${item['budget'] - without:,.2f} under budget. "
+             f"Next step: accounts payable confirms with the supplier and asks for a credit.")
+print(note)
+```
+
+This draft says what Grace needs to know: how big the variance is, what
+it is made of, and that most of it is one bill entered twice. Without
+the duplicate, shipping is slightly under budget. Every number in the
+note comes from a tool result, and every claim points to an entry id or
+a voucher id that anyone can open.
+
+A real model would write the note in its own words. It would read the
+same tool result and write smoother sentences than our template. It
+might also leave out a detail, round a number or state a guess as a
+fact. So the series rule holds here too: the agent drafts, and a person
+reviews. Dana reads the draft, checks it against the vouchers and edits
+it before it goes to Grace. Dana may also ask a question the draft does
+not raise. Westline's bill is for December deliveries, so does even the
+first copy belong in January? That is a **cutoff** question, and chapter
+18 looks at it.
+
+## What the duplicate does to January's profit
+
+A variance in one account is also a change in profit. Let us look at
+January's income statement with the fourth ledger tool.
+
+```{python}
+from datetime import date
+
+inc = ledger["income_statement"](start=date(2026, 1, 1), end=date(2026, 1, 31))
+dup = float(erp.p2p.invoices["VCH-260104"].total)
+summary = pd.DataFrame({
+    "as posted": [inc["revenue"], inc["expenses"], inc["net_income"]],
+    "without VCH-260104": [inc["revenue"], inc["expenses"] - dup, inc["net_income"] + dup],
+}, index=["Revenue", "Expenses", "Net income"]).round(2)
+summary
+```
+
+```{python}
+print(f"Net income as posted:      {inc['net_income']:>12,.2f}")
+print(f"Duplicate voucher:         {dup:>12,.2f}")
+print(f"Net income without it:     {inc['net_income'] + dup:>12,.2f}")
+```
+
+January's net income as posted is \$19,857.47. The duplicate bill is an
+extra expense of \$41,260.35. Without it, net income would be
+\$61,117.82, about three times as much. One bill entered twice turned a
+solid month into a thin one. This is why the close checklist asks for
+variance notes: a large unexplained variance is often a mistake, not a
+business event.
+
+The duplicate is not only a profit problem. It is also a cash problem,
+because both vouchers were paid. The fix is ordinary accounts payable
+work. Luis Ortega asks Westline Parcel for a credit or a refund, and the
+credit reduces 6620 again. Chapter 15 builds an agent that catches pairs
+like this before the payment run, so the money never leaves.
+
+::: {.callout-tip title="In the real world"}
+Large ERPs keep budgets in a planning or budgeting module, often with
+several versions (original, revised, forecast). Their variance reports
+let a user click from a balance to the journal lines and then to the
+sub-ledger document, such as a voucher or a customer invoice. That
+click path is the same drill-down our agent follows. Many companies
+also set thresholds like Pinecrest's, in dollars and in percent, so that
+analysts write notes only where they matter.
+
+When an agent explains a number, it should **cite** its sources: the
+journal entry ids and the document references behind every amount. A
+reviewer can then check each claim in seconds. An answer without
+references has to be trusted or redone. An answer with references can
+be checked. It also makes a wrong answer easy to spot, because a made-up
+voucher id does not open. Chapter 22 keeps these references in the
+audit trail.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Reading the sign the same way for every account.** A positive
+  variance is good for revenue and bad for an expense. Always look at
+  the account type.
+- **Using only the percent or only the dollars.** Freight In is 26
+  percent under budget, but only by \$130. Web sales are \$19,889.39 under,
+  but only 4.4 percent. A good rule uses both.
+- **Forgetting the missing actual.** An account with a budget and no
+  actual is a variance too. Often it is a bill that has not been
+  entered yet.
+- **Letting the model filter a big table.** Put the filter in a tool
+  and test it.
+:::
+
+## Summary
+
+- Grace's question, "Why is outbound shipping almost double the
+  budget?", takes three steps: compare budget and actual, open the
+  journal lines behind the account, open the documents behind the lines.
+- The variance is actual minus budget, $v = a - b$, and in percent
+  $v\% = (a-b)/b \times 100$. The ledger tools report actuals on each
+  account's normal side.
+- In January, 6620 Outbound Shipping was \$40,520.70 (96.5 percent)
+  over budget, and 6200 Utilities had no actual because the bill is
+  missing.
+- Pinecrest's close checklist asks for a note on any variance above 10
+  percent and above \$2,000. In pandas that is two comparisons joined
+  with `&`.
+- The stand-in drilled down only with one question per step, and it
+  could not fill a plain journal entry number. A real model can often
+  chain the steps from one question. Chapter 19 is about planning.
+- Our new tool, `variances_to_explain`, returns only the variances that
+  need a note, with the lines behind each one. With it, one question was
+  enough. A tool that returns the answer beats a tool that returns a big
+  table.
+- A template turned the tool result into a draft note. A real model
+  would write its own words, and a person reviews the note before it
+  goes to the CFO.
+- The duplicate Westline bill cut January's net income from \$61,117.82
+  to \$19,857.47.
+
+## Try it yourself
+
+1. **Change the thresholds.** Call `variances_to_explain(period="2026-01",
+   min_amount=5000, min_pct=5)`. Which accounts appear now? Explain
+   each one in a sentence, using `account_activity` where you need the
+   lines.
+2. **Favorable or not.** Add a column `favorable` to `bva` that is
+   `True` when the variance is good news for Pinecrest. Remember that
+   the sign means different things for revenue and for expenses. Then
+   add the column to the tool result.
+3. **A friendlier entry tool.** Write a tool
+   `journal_entry_for_document(document_id: str)` that takes a reference
+   like `VCH-260104` and returns its journal entry (look the voucher up
+   in `erp.p2p.invoices` and use its `entry_id`). Add it to `box` and
+   ask "Show the journal entry for voucher VCH-260104." Does the
+   stand-in manage this step now?
+4. **A note for Utilities.** Extend `draft_variance_note` so that an
+   item with `lines_posted == 0` gets a sentence saying that no bill was
+   posted and an accrual may be needed. Print the note for 6200.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Budget | The plan: how much the company expects to earn or spend in each account in a period |
+| Actual | What really happened: the sum of the journal lines posted to the account in the period |
+| Variance | Actual minus budget, in dollars and in percent of the budget |
+| Drill-down | Moving from a total to the details behind it: from an account to its journal lines to the documents |
+| Normal side | The side, debit or credit, on which an account grows. Expenses are debit accounts, revenue is a credit account |
+| Variance note | A short written explanation of a variance, required by the close checklist above 10 percent and \$2,000 |

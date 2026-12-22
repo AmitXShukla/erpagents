@@ -1,0 +1,548 @@
+# A first agent in 50 lines {#sec-ch02}
+
+**In this chapter**
+
+- Why a language model alone cannot tell us Pinecrest's cash balance.
+- What the book's stand-in model is, how it works and why we use it.
+- How to describe a Python function as a tool that a model can ask for.
+- The agent loop: ask the model, run the tool, send the result back, repeat.
+- The same agent in one line with the `erp_agents` package.
+
+## A simple question
+
+It is Monday, 2 February 2026. Dana Brooks, the controller at Pinecrest
+Outfitters, is getting ready for the month-end meeting with Grace Kim,
+the chief financial officer. Dana sends a short message to the finance
+team:
+
+> What was our cash on 31 January?
+
+A person on the team knows what to do. They open the ERP, find the
+general ledger, look up the bank account and the card clearing account,
+read the two balances on 31 January and add them up. It takes a few
+minutes. It is easy work, but it is work, and questions like this one
+arrive all day long.
+
+In @sec-ch01 we saw what happens when nobody has time to read the
+details. In this chapter we start small. We want a program that takes
+Dana's question in plain English and finds the number in the ledger. We
+build it in about 50 lines of plain Python, so you can see every moving
+part. Then we show the same thing with the package that the rest of the
+book uses.
+
+First we need our company.
+
+```{python}
+import json
+from datetime import date
+
+from erp_agents import get_model
+from erp_agents.company import build_pinecrest
+
+erp = build_pinecrest()
+print(erp.as_of, "is the last day of the month we are closing")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers, suppliers and staff are not real.
+`build_pinecrest()` creates one month of business, January 2026, with
+the real code of books 1 to 3: web and wholesale orders, card payouts,
+purchase orders, supplier invoices and payments, all posted to one
+general ledger. It gives the same numbers every time. Real ERP data has
+the same shape, so everything you learn here works on real data too.
+:::
+
+## Step 0: ask a model with no tools
+
+The new idea in this book is the **language model**. A language model
+is a program that has read a very large amount of text and learned to
+**predict text**: given some words, it writes the words that are most
+likely to come next. Chat assistants are language models. You send
+them a **prompt** (the text you give the model, such as a question)
+and they write a reply.
+
+So the first idea is simple. Send Dana's question to a model and read
+the answer.
+
+```{python}
+model = get_model(cassette="ch02")
+
+messages = [{"role": "user", "content": "What was our cash on 31 January 2026?"}]
+reply = model.chat(messages)        # no tools
+print(reply.content)
+```
+
+The model we used here is the book's **stand-in model**. We explain it
+in the next section. Its reply is honest: it has no way to look
+anything up, so it does not know Pinecrest's numbers.
+
+A real model would not know them either. The reason is important for
+the whole book. A language model only knows two things:
+
+1. What it learned from its training text, long before today.
+2. What is in the conversation you send it right now.
+
+Pinecrest's ledger is in neither place. No training text ever
+contained Pinecrest's January bank balance. The conversation only
+contains Dana's question. So the model cannot know the answer.
+
+A careful real model says that it does not know. A less careful one
+does something worse: it writes a number anyway. The number looks
+right. It has the right format and a sensible size. But it is made up.
+When a model writes something that sounds true but is not based on any
+fact, we call it a **hallucination**. In finance, a hallucinated cash
+balance is worse than no answer, because someone may believe it.
+
+The cure is not a bigger model. The cure is to give the model a way to
+look things up. We give it **tools**.
+
+## The stand-in model
+
+Before we build the agent, we need to talk about the model that runs
+in this book.
+
+A real language model needs one of three things: a key for a paid
+service, a computer with a strong graphics card (a **GPU**), or both.
+It also answers a little differently each time you ask. That is a
+problem for a book. This book's website is built automatically on
+GitHub every time a chapter changes. That build has no key, no GPU and
+no budget. It must also print the same output every time, so that the
+text and the code always agree.
+
+So by default every chapter runs with a **stand-in model**: a small
+Python class, `StandInModel`, that follows fixed rules and acts like a
+model from the outside. It has the same `chat(messages, tools)` method
+as a real model and returns the same kind of reply. You can read all
+of it in `src/erp_agents/standin.py`. Here is exactly what it does:
+
+- **It picks a tool by matching words.** It splits your question into
+  words and compares them with each tool's name and description. A word
+  in the tool's name counts 3 points and a word in the description
+  counts 1. The tool with the most points wins, if it has at least 2.
+- **It fills the arguments with patterns.** It looks for dates such as
+  `2026-01-31`, `31 January 2026` or `January 31, 2026`, ids such as
+  `SUP-0003`, four-digit account numbers and names in capital letters.
+- **It may chain one lookup.** If a tool needs an id that the question
+  does not give, it first calls a lookup tool such as `find_supplier`,
+  then uses the id from the result.
+- **It writes a mechanical answer.** It starts with "Here is what I
+  found." and then repeats the numbers from the tool results, one line
+  per tool.
+- **With no tools**, it says so, as you saw above. If no tool matches
+  the question, it says it could not match the question to any tool.
+
+The stand-in does not understand anything. It cannot reason, it cannot
+plan, and it cannot notice that a question is a trick. That is fine for
+learning, because the point of this chapter is everything *around* the
+model: the tools, the messages and the loop. That part works the same
+way with the stand-in and with a real model.
+
+When you are ready, @sec-ch04 shows how to switch to a real model with
+one setting, either a local model with Ollama on your own computer or
+a hosted model through an API. The code in this chapter does not
+change. A real model's wording will be more natural, it will handle
+questions the stand-in cannot, and it will sometimes make its own
+kinds of mistakes. Every output printed in this book comes from the
+stand-in unless the text says otherwise.
+
+## The plan
+
+An **agent** is a program that uses a language model to decide which
+tools to call, calls them, and uses the results to answer. @sec-ch03
+gives a fuller definition. For now, here is the whole conversation for
+Dana's question:
+
+```{mermaid}
+%%| label: fig-ch02-sequence
+%%| fig-cap: "One question, one tool call. The agent loop sits between Dana, the model and the ledger. Only our code touches the ledger."
+sequenceDiagram
+    participant D as Dana
+    participant A as Agent loop
+    participant M as Language model
+    participant T as Tool cash_balance
+    participant L as General ledger
+    D->>A: What was our cash on 31 January 2026?
+    A->>M: messages and tool descriptions
+    M-->>A: tool call cash_balance as_of 2026-01-31
+    A->>T: run cash_balance
+    T->>L: balance of accounts 1000 and 1050
+    L-->>T: two balances
+    T-->>A: result as a dict
+    A->>M: messages plus the tool result
+    M-->>A: answer in plain text
+    A-->>D: total cash on 31 January
+```
+
+Notice one thing in the diagram. The model never touches the ledger.
+The model only writes text. Some of that text is a request: "please run
+`cash_balance` with this date". Our own code decides whether to run it,
+runs it, and sends the result back. This split is the base of every
+safety rule in this book.
+
+We need four pieces:
+
+1. A Python function that reads the ledger.
+2. A description of that function that the model can read.
+3. A list of messages: the conversation.
+4. A loop that connects them.
+
+## Step 1: a function that reads the ledger
+
+Pinecrest keeps its cash in two accounts. Account `1000` is the
+operating bank account. Account `1050` is card clearing: money that
+shoppers paid by card, which the card processor has not yet sent to the
+bank (book 3, chapter 12 explains card payouts). Cash on a date is the
+sum of both.
+
+```{python}
+def cash_balance(as_of: str) -> dict:
+    day = date.fromisoformat(as_of)
+    bank = erp.gl.balance("1000", day)
+    cards = erp.gl.balance("1050", day)
+    return {"as_of": as_of, "bank_account_1000": float(bank),
+            "card_clearing_1050": float(cards), "total_cash": float(bank + cards)}
+
+cash_balance("2026-01-31")
+```
+
+This is ordinary Python. There is no AI in it. `erp.gl.balance()` is
+book 1's ledger function that adds up every journal line of an account
+up to a date. We turn the amounts from `Decimal` into `float` because
+the result must become JSON text later, and the `json` module does not
+know `Decimal`.
+
+The function takes a date as text in the form `YYYY-MM-DD`. Models
+send arguments as JSON, and JSON has no date type, so text is the
+simplest choice.
+
+## Step 2: describe the tool by hand
+
+The model cannot read our Python code. It needs a description in a
+format it knows. This description is called a **tool** definition. It
+has three parts:
+
+- a **name**, which the model will use when it asks for the tool,
+- a **description** in plain English, so the model knows when to use it,
+- the **parameters**, written in **JSON Schema**, a standard way to
+  describe what a JSON object must look like.
+
+```{python}
+CASH_TOOL = {
+    "name": "cash_balance",
+    "description": "Cash in the bank account (1000) plus card money "
+                   "not yet paid out (1050) on a date.",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "as_of": {"type": "string", "description": "The date, like 2026-01-31."},
+        },
+        "required": ["as_of"],
+    },
+}
+TOOLS = [CASH_TOOL]
+FUNCTIONS = {"cash_balance": cash_balance}
+```
+
+`TOOLS` is what we send to the model. `FUNCTIONS` is for our own code:
+it maps each tool name to the Python function that does the work. The
+model only ever sees the first one.
+
+The description matters more than it looks. It is the only thing the
+model knows about the tool. A vague description such as "gets data"
+leads to wrong tool choices, with the stand-in and with a real model.
+@sec-ch06 is all about writing good tool descriptions and building
+them from a function's type hints and docstring, so we do not have to
+write JSON Schema by hand.
+
+## Step 3: the messages
+
+A conversation with a model is a list of **messages**. Each message is
+a dict with a **role** and some **content**. Our first two messages
+are:
+
+- a **system prompt**: instructions from us, the builders, that set the
+  model's job and rules for the whole conversation,
+- a **user** message: Dana's question.
+
+```{python}
+SYSTEM = ("You are a finance assistant for Pinecrest Outfitters. "
+          "Use the tools to look up numbers. Never guess a number.")
+
+def start(question: str) -> list[dict]:
+    return [{"role": "system", "content": SYSTEM},
+            {"role": "user", "content": question}]
+```
+
+The rule "Never guess a number" is our first guard against
+hallucination. A real model reads it and, most of the time, follows
+it. Most of the time is not always, so later chapters add checks in
+code. The stand-in ignores the system prompt completely.
+
+You may notice that our question says "31 January 2026", while Dana
+wrote "31 January". The stand-in only finds dates written in full. A
+real model could take the year from the system prompt if we told it
+today's date. One of the exercises at the end tries this.
+
+## Step 4: the loop
+
+Now the heart of the agent. The loop does this:
+
+1. Send the messages and the tools to the model.
+2. If the reply contains **tool calls** (requests to run a tool with
+   some arguments), run each function, add the model's message and the
+   result to the list, and go back to step 1.
+3. If the reply has no tool calls, it is the answer. Print it and stop.
+4. If we reach the step limit, stop anyway.
+
+```{python}
+def run(question, tools, functions, max_steps=5):
+    messages = start(question)
+    for step in range(1, max_steps + 1):
+        reply = model.chat(messages, tools)
+        messages.append(reply.as_message())
+        if not reply.tool_calls:
+            print(f"step {step}: answer\n{reply.content}")
+            return messages
+        for call in reply.tool_calls:
+            print(f"step {step}: tool call {call.name}({call.arguments})")
+            result = functions[call.name](**call.arguments)
+            print(f"        result {result}")
+            messages.append({"role": "tool", "tool_call_id": call.id,
+                             "name": call.name, "content": json.dumps(result)})
+    print(f"stopped after {max_steps} steps without an answer")
+    return messages
+```
+
+Each line has a job:
+
+- `model.chat(messages, tools)` sends the whole conversation and the
+  tool list. The model is called fresh every time. It does not remember
+  the last call. Everything it needs must be in `messages`.
+- `reply.as_message()` turns the reply into an assistant message. We
+  append it even when it is only a tool call, because the model needs
+  to see later what it asked for.
+- `functions[call.name](**call.arguments)` runs our Python function
+  with the arguments the model chose.
+- The **tool message** carries the result back. Its `tool_call_id`
+  links it to the request, and its content is JSON text, because
+  models read text.
+- `max_steps` is the emergency brake. A model that keeps asking for
+  tools cannot run forever.
+
+Let us ask Dana's question.
+
+```{python}
+messages = run("What was our cash on 31 January 2026?", TOOLS, FUNCTIONS)
+```
+
+Two steps. In step 1 the model did not answer. It asked for
+`cash_balance` with `as_of` set to `2026-01-31`. Our loop ran the
+function and sent the result back. In step 2 the model had the numbers
+in front of it and wrote the answer: about \$1.47 million in total,
+most of it in the bank and a smaller part still with the card
+processor.
+
+The answer above comes from the stand-in. You can see its rules at
+work: it matched the word "cash" in the question with the tool name,
+found the date "31 January 2026" and turned it into `2026-01-31`, and
+then copied the numbers into its fixed "Here is what I found." format.
+A real model would write a normal sentence, such as one that gives the
+total first and then the two parts. The numbers would be the same,
+because they come from the tool, not from the model.
+
+## The message list is the agent's memory
+
+Let us print the conversation after the run.
+
+```{python}
+print(json.dumps(messages, indent=1))
+```
+
+Read it from top to bottom. It is the whole story of the run:
+
+| # | Role | What it holds |
+|---|------|---------------|
+| 1 | system | Our rules for the model |
+| 2 | user | Dana's question |
+| 3 | assistant | No text, one tool call: `cash_balance` with a date |
+| 4 | tool | The result as JSON text, linked by `call_1` |
+| 5 | assistant | The final answer |
+
+This list **is** the agent's memory for this question. There is no
+other memory. When we called the model the second time, it did not
+"remember" asking for the tool. It read messages 1 to 4 again and
+predicted what should come next. If we had forgotten to append message
+4, the model would have had no numbers to work with.
+
+This has practical effects that come back again and again in the book:
+
+- Every call sends the whole list again, so long conversations cost
+  more and run slower (chapter 27).
+- If you want the agent to remember an earlier question, you must put
+  it in the list (chapter 12).
+- The list is a perfect record of what the agent saw and did. That is
+  the start of an audit trail (chapter 22).
+
+## A second tool
+
+One tool is not much of an agent. Let us add a second one by hand, for
+**accounts payable**: the money Pinecrest owes its suppliers for bills
+it has received but not yet paid. In Pinecrest's ledger that is
+account `2000` (book 2 builds this account).
+
+```{python}
+def ap_balance(as_of: str) -> dict:
+    day = date.fromisoformat(as_of)
+    return {"as_of": as_of, "account": "2000",
+            "amount_owed": float(erp.gl.balance("2000", day))}
+
+TOOLS.append({
+    "name": "ap_balance",
+    "description": "What we owe our suppliers (accounts payable, account 2000) on a date.",
+    "parameters": CASH_TOOL["parameters"],      # same single as_of date
+})
+FUNCTIONS["ap_balance"] = ap_balance
+```
+
+The loop does not change at all. Now we ask a question that needs the
+new tool.
+
+```{python}
+messages = run("How much did we owe suppliers on 31 January 2026?", TOOLS, FUNCTIONS)
+```
+
+The model had two tools to choose from and picked `ap_balance`. Why?
+Only because of the descriptions. The question talks about owing
+suppliers. The `ap_balance` description talks about what "we owe our
+suppliers". The `cash_balance` description does not mention either.
+
+With the stand-in this choice is pure word matching: "owe" and
+"supplier" appear in the description, and each counts one point. A
+real model makes the choice from the meaning of the words, so it would
+most likely also pick `ap_balance` for "What is our unpaid bills total?", where
+word matching might fail. Either way, the lesson is the same: the
+model chooses a tool by reading its description, so the description
+is part of your program.
+
+## The same agent with the package
+
+We now have a working agent in about 50 lines. Real use needs more:
+a log of every step, a clean way to handle a tool that raises an
+error, checks that the model's arguments match the schema, token
+counts, and tools that are built from functions instead of written by
+hand. The `erp_agents` package has all of this. Its `Agent` class is
+the same loop you just wrote.
+
+```{python}
+from erp_agents import Agent
+from erp_agents.erp_tools import erp_toolbox
+
+agent = Agent(model, erp_toolbox(erp))
+result = agent.run("What was our cash on 31 January 2026?")
+result.show()
+```
+
+`erp_toolbox(erp)` gives the agent 13 read-only tools over the ledger,
+order to cash and procure to pay. Its `cash_balance` works like ours.
+`result.show()` prints the run as a short transcript, and the same
+facts are in the result object:
+
+```{python}
+print(len(agent.tools), "tools;", result.stopped, "after",
+      result.usage["model_calls"], "model calls")
+```
+
+Open `src/erp_agents/agent.py` and compare it with our `run()`
+function. It is about 120 lines, and most of the extra lines are for
+the things listed above: steps are recorded as `Step` objects, a tool
+error comes back to the model as `{"error": ...}` instead of crashing
+the program, the step limit gives a clear answer, and an `ActionLog`
+can record every call. The core is the same `for` loop with the same
+`if not reply.tool_calls` test.
+
+The rest of the book uses the package. When something in a later
+chapter looks complicated, remember that underneath it is this loop.
+
+::: {.callout-warning title="Common mistakes"}
+- **Forgetting to send the tool result back.** If you run the function
+  but do not append the tool message, the model never sees the numbers.
+  It asks for the same tool again, or worse, writes an answer without
+  them. Always append both the assistant message with the tool call and
+  the tool message with the result, in that order.
+- **Not stopping the loop.** A model can keep asking for tools, for
+  example when a tool keeps returning an error. Without `max_steps` the
+  loop runs until you stop it, and with a paid model every round costs
+  money. Always set a step limit.
+- **Trusting an answer that came without a tool call.** If the model
+  answers a question about Pinecrest's numbers in step 1, without
+  calling any tool, the number did not come from the ledger. It came
+  from the model's predictions. Check the steps, not just the answer.
+  Later chapters turn this into an automatic test.
+:::
+
+## What can go wrong
+
+Even this small agent can pick the wrong tool, send a bad argument
+(our `cash_balance` crashes on `2026-31-01`, and a date in the wrong
+year gives a wrong answer with no error), or meet a question that no
+tool can answer. None of these are reasons not to build agents. They
+are reasons to keep a person in the loop, keep a record of every step,
+and test the agent with many questions. Those three ideas run through
+the whole book.
+
+## Summary
+
+- A language model predicts text from its training and from the
+  conversation. It has never seen Pinecrest's ledger, so alone it
+  cannot answer Dana's question. If it tries, it may **hallucinate** a
+  number.
+- The book runs on a rule-based **stand-in model** that matches words
+  to pick a tool, fills arguments with patterns and writes a mechanical
+  answer. It needs no key, no GPU and no money, and it gives the same
+  output every time. @sec-ch04 switches to a real model with one
+  setting.
+- A **tool** is a Python function plus a description: a name, a plain
+  English description and JSON Schema parameters. The model only sees
+  the description.
+- The **agent loop** sends messages and tools to the model, runs any
+  tool calls, sends the results back as tool messages, and stops when
+  the model answers or the step limit is reached.
+- The **message list** is the agent's whole memory for a question.
+- The model chooses between tools by reading their descriptions.
+- `Agent(model, erp_toolbox(erp)).run(...)` is the same loop with
+  logging, error handling and a step limit. The rest of the book uses
+  it.
+
+## Try it yourself
+
+1. Add a third tool by hand, `ar_balance`, for **accounts receivable**
+   (money customers owe us, account `1100`). Copy the pattern of
+   `ap_balance`, then ask "How much did customers owe us on 31 January
+   2026?". Which tool does the stand-in pick? Look at the words in your
+   description and explain why.
+2. Ask the cash question with the date written in other ways:
+   "January 31, 2026", "31/01/2026" and just "31 January". Which ones
+   work with the stand-in? For the ones that fail, look at the reply
+   and at the steps. Then add "Today is Monday, 2 February 2026." to
+   the system prompt. Does the stand-in change? (It reads only the
+   question, so it should not. A real model may use that line to fill
+   in the year.)
+3. Ask a question that no tool can answer, such as "Who is our best
+   customer?". What does the stand-in say? Now ask the same question
+   to `Agent(model, erp_toolbox(erp))`, which has 13 tools. Does the
+   answer change?
+4. Remove the line that appends the tool message in `run()` and ask
+   the cash question again. What happens, and why? Put the line back.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Language model | A program that predicts the next words of a text, learned from a large amount of text |
+| Prompt | The text you send to a model, such as a question |
+| System prompt | Instructions from the builder that set the model's job and rules for a conversation |
+| Tool | A function the model may ask our code to run, described by a name, a description and parameters |
+| Tool call | A model's request to run one tool with some arguments |
+| Hallucination | Text from a model that sounds true but is not based on any fact |
+| Stand-in model | The book's rule-based class that acts like a model, so every chapter runs with no key, GPU or cost |
+| Agent loop | The loop that calls the model, runs the tools it asks for, sends back the results and stops at an answer or a step limit |

@@ -1,0 +1,100 @@
+# Preface {.unnumbered}
+
+> **About this book**
+>
+> This is the first edition of AI Agents from Scratch. It grows out of my GenAI lessons on GitHub (<https://github.com/AmitXShukla/GenAI>), where the notebook "AI Agents for ERP Applications" used local models and AutoGen to file, read and store invoices. This book builds those ideas again, step by step, on a working ERP.
+
+It is the first working day of February. The books for January must be
+closed. The accounts payable clerk has a pile of supplier invoices, the
+credit manager has a list of shops that have not paid, and the buyer
+wants to know which orders are still on a truck somewhere. Every answer
+is somewhere in the ERP. Finding it takes a person an afternoon.
+
+An **AI agent** is a program that can read a question in plain English,
+decide which parts of the ERP to look at, look, and come back with an
+answer. A good agent can also prepare the next step, such as a journal
+entry, a purchase order or a polite email to a customer. A person then
+looks at it and says yes or no.
+
+This book builds such agents in Python, from the first 50 lines to a
+small team of agents that work across the whole ERP. We build them on
+the modules from the first three books, so every agent works on real
+ledger entries, purchase orders, invoices and sales orders.
+
+## The ERP from Scratch series
+
+This book is the fourth of four in the **ERP from Scratch** series. Together, the four books are one course, all in Python, that builds a working ERP from double-entry basics to AI agents. Every module in the series posts journal entries into the general ledger from book 1, so all four books share one data model.
+
+1. **[General ledger](https://amitxshukla.github.io/GeneralLedger/):** the core that every other module posts into.
+2. **[Procure to pay](https://amitxshukla.github.io/P2P/):** buying from suppliers and paying them.
+3. **[E-commerce](https://amitxshukla.github.io/ecommerce/):** selling to customers and collecting the cash.
+4. **[AI agents](https://amitxshukla.github.io/erpagents/)** (this book): assistants that read and act across all three.
+
+Each name above opens that book's website.
+
+You do not need to read books 1 to 3 first. When we need an idea from
+them, such as a journal entry, a three-way match or a sales order, we
+explain it again in a few sentences and point to the chapter that tells
+the full story.
+
+## Who this book is for
+
+- You know basic Python: variables, functions, lists, dictionaries and loops.
+- You do **not** need to know accounting, machine learning or AI. We
+  explain every word the first time we use it.
+- You do not need a powerful computer or a paid account. Every chapter
+  runs without any AI model at all, using a small **stand-in model**
+  that follows fixed rules (@sec-ch02 explains why). When you are ready,
+  one setting switches to a real model on your own computer or in the
+  cloud (@sec-ch04).
+- English does not need to be your first language. We use short
+  sentences and simple words on purpose.
+
+## How this book is organized
+
+| Part | What you learn |
+|------|----------------|
+| 1. The story and the basics | Why month-end needs help, a first agent in 50 lines, what an agent is, setup and choosing a model, the data the agents see, and tools |
+| 2. Reading the ERP safely | Read-only database access, a text-to-SQL assistant, questions about the ledger, searching documents, a knowledge graph, and memory |
+| 3. Agents that act, with a person approving | Proposals instead of postings, and agents for supplier invoices, duplicates and fraud, collections, stock and the month-end close |
+| 4. Many agents and production | Planning, teams of agents, guardrails, the audit trail, an MCP server and an agent framework |
+| 5. Measuring and running agents | Testing agents, cost and speed, local and hosted models, monitoring, and an agent API with an approvals inbox |
+
+Each chapter is also a YouTube episode. The code for each chapter has
+its own tag in the repository (`ch01`, `ch02` and so on), so you can start
+from exactly the same point as the video.
+
+## The sample company
+
+All examples use **Pinecrest Outfitters**, the online outdoor gear store
+from book 3. It sells tents, sleeping bags, jackets, boots and camp
+kitchen gear on its website and to six outdoor shops on credit. In this
+book Pinecrest also buys its stock from five suppliers, with the procure
+to pay module from book 2. Buying, selling and the general ledger all
+work together in one company, which is exactly what an agent needs to
+answer questions that cross modules.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers, its suppliers and its staff are not
+real. We create a month of their business with Python: about 2,600 web
+orders, a few wholesale orders, five purchase orders, supplier invoices,
+payments and payroll, all posted through the real code of books 1 to 3.
+A few loose ends are left on purpose, the kind a real month leaves: an
+invoice with the wrong price, a bill entered twice and a shop that pays
+late. Real ERP data has the same shape, so everything you learn here
+works on real data too.
+:::
+
+## How to read the code
+
+Code in this book looks like this:
+
+```python
+from erp_agents import Agent, get_model
+```
+
+You can type it into a Jupyter notebook or run the chapter files yourself.
+@sec-ch04 shows how to set up Python, install the packages and choose a
+model.
+
+*Amit Shukla*

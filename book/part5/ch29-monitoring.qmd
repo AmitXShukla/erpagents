@@ -1,0 +1,734 @@
+# Monitoring agents in production {#sec-ch29}
+
+**In this chapter**
+
+- Why tests are not enough, and how the action log becomes a daily
+  report on the agent.
+- How to turn log rows into runs, and runs into daily numbers such as
+  the unanswered rate and the p95 answer time.
+- How to chart those numbers, set alert limits from normal days, and
+  avoid a flood of alerts.
+- What to do when an alert fires: a new tool and test case, a look at
+  the provider, and the daily cost.
+- Which production tools do the same job at scale.
+
+## "It said nothing useful on Thursday"
+
+It is Monday, 9 February 2026. The Pinecrest finance agent has been live
+for one week, and the five people on the finance team used it every
+day. It has the 17 read-only tools that @sec-ch23 shared over MCP. At
+the weekly meeting, Sam Whitfield, the buyer, says something that
+worries Dana Brooks, the controller.
+
+> I asked it about late deliveries on Thursday, a few times. It never
+> gave me anything useful. And it was slow that morning.
+
+The agent passed its tests: 18 of the 20 cases in @sec-ch25. But a
+question set only holds the questions that we thought of. Sam asked one
+that nobody thought of. **Monitoring** tells you how the agent does on
+the questions people really ask, every day, and it tells you before a
+user has to complain.
+
+We already record everything we need in the action log (@sec-ch22).
+This time we read it with a new question. Not "who approved this
+entry?", but "how is the agent doing?"
+
+```{mermaid}
+%%| label: fig-ch29-loop
+%%| fig-cap: "The monitoring loop. The log becomes daily numbers. An alert sends a person to look. The fix becomes a new test case, so the same problem cannot come back unnoticed."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    L["Action log: one row per step"] --> R["Run table: one row per question"]
+    R --> M["Daily metrics"]
+    M --> A{"Alert rule above its limit?"}
+    A -- no --> W["Weekly review"]
+    A -- yes --> P["A person looks at the runs"]
+    P --> F["Fix: new tool, better description, other model route"]
+    F --> T["New test case in the question set"]
+    T --> L
+```
+
+## A simulated week
+
+We do not have a real week of Pinecrest questions, so we simulate one.
+`simulate_week()` from `erp_agents.monitor` plays five working days,
+Monday 2 to Friday 6 February 2026. From 8:00, every 5 to 25 minutes,
+one of the five people asks a question, 24 a day. The questions come
+from a list of 14, `WEEK_QUESTIONS`, such as "Which supplier invoices
+failed the match?". Three of them are worded in ways the agent handles
+badly, as real questions often are, and they come up less often.
+
+Two things go wrong on purpose on Thursday, 5 February. For three hours
+from 8:00, the model provider is slow, so every model call takes four
+times as long. And Sam starts asking a new kind of question, "Any late
+deliveries this week?", many times.
+
+Two parts of the simulation are made up. The runs use the book's
+stand-in model (@sec-ch02), a set of word-matching rules, not a language
+model. And the time is not real. A **simulated clock**, `SimClock`, only
+moves when our code moves it. `TimedModel` wraps the stand-in and moves
+that clock by a made-up wait for each model call, about 1.8 seconds on
+average, drawn with a fixed random seed. So the week prints the same
+numbers on every build. Tools take no time here. In real life, slow
+tools add to the wait too.
+
+We build the company and the toolbox first.
+
+```{python}
+import json
+from datetime import date, datetime, time, timedelta
+
+import matplotlib.pyplot as plt
+import pandas as pd
+
+from erp_agents import Agent, ToolBox, tool, StandInModel
+from erp_agents.charts import use_book_style, INDIGO, AMBER, TEAL, BRICK, GREY
+from erp_agents.company import build_pinecrest
+from erp_agents.mcp_server import pinecrest_read_toolbox
+from erp_agents.monitor import (simulate_week, run_table, daily_metrics, check_alerts,
+                                top_unanswered, AlertRule, DEFAULT_RULES)
+
+use_book_style()
+erp = build_pinecrest()
+tools = pinecrest_read_toolbox(erp)
+print(len(tools), "read-only tools:", ", ".join(tools.names[:6]), "...")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its staff, customers and suppliers are not real.
+`build_pinecrest()` creates January 2026 with the real code of books 1
+to 3, and `simulate_week()` invents a week of questions with a fixed
+seed and a simulated clock. Real ERP data and real agent logs have the
+same shape, so everything you learn here works on real data too.
+:::
+
+### One more row type: the model call
+
+The action log has rows for questions, tool calls, answers, proposals
+and decisions, but none for a model call. So it does not know the
+tokens a run used or how long the model took. A small wrapper,
+`LoggedModel`, passes each call to the model and then writes a
+`model_call` row with the token counts and the seconds.
+
+```{python}
+class LoggedModel:
+    """Wraps a model and logs every call: tokens in, tokens out, seconds."""
+    def __init__(self, inner, log, agent: str):
+        self.inner, self.log, self.agent, self.name = inner, log, agent, inner.name
+
+    def chat(self, messages, tools=None):
+        t0 = self.log.clock()
+        reply = self.inner.chat(messages, tools)
+        secs = (self.log.clock() - t0).total_seconds()
+        self.log.record(self.log.current_run, self.agent, "model_call", tool=self.name,
+                        result={**reply.usage, "seconds": round(secs, 2)})
+        return reply
+
+def make_agent(model, log, user):
+    return Agent(LoggedModel(model, log, "finance_agent"), tools,
+                 name="finance_agent", log=log, user=user)
+```
+
+`simulate_week()` calls `make_agent(model, log, user)` for every
+question, with the timed stand-in, the week's log and the person who
+asks. Now we run the week.
+
+```{python}
+log = simulate_week(make_agent)
+frame = log.frame()
+print(len(frame), "log rows")
+print(frame["kind"].value_counts().to_string())
+```
+
+One week, 120 questions, 566 rows. Here is the first run, with the long
+`result` text cut short.
+
+```{python}
+first = frame[frame["run_id"] == "RUN-0001"].copy()
+first["ts"] = first["ts"].dt.strftime("%a %H:%M:%S")
+first["result"] = first["result"].str[:60]
+first[["action_id", "ts", "user_name", "kind", "tool", "result"]]
+```
+
+Luis asked at 8:15 on Monday. The stand-in asked for one tool and
+answered on the second model call. The token counts are estimates too:
+the stand-in guesses about four characters per token (@sec-ch27).
+
+## From log rows to runs
+
+One question makes several log rows. To judge the agent we want one
+row per run. `run_table()` groups the log by run id and keeps the runs
+that start with a question.
+
+```{python}
+runs = run_table(frame)
+show = runs[["run_id", "start", "user", "question", "tool_calls", "could_not_match", "seconds"]].copy()
+show["start"] = show["start"].dt.strftime("%a %H:%M")
+show["seconds"] = show["seconds"].round(1)
+show.iloc[[0, 3, 72, 73]]
+```
+
+Each column comes straight from the log rows of the run:
+
+| Column | What it holds |
+|---|---|
+| `run_id`, `day`, `start` | The run, its day, and the time of the question |
+| `agent`, `user`, `question` | Who answered, for whom, and what was asked |
+| `tool_calls`, `tool_errors` | Tool calls, and results that contain `"error"` |
+| `no_tool` | True when the run called no tool |
+| `stopped` | `max_steps` when the run hit the step limit, else `answered` |
+| `could_not_match` | True when the answer says "could not match" (the stand-in's words when no tool fits) |
+| `seconds` | Time from the question to the last row of the run |
+
+Run RUN-0004 is the first "Any late deliveries this week?" of the week.
+It called no tool. Here is what the agent said.
+
+```{python}
+late = frame[(frame["run_id"] == "RUN-0004") & (frame["kind"] == "answer")]
+print(json.loads(late["result"].iloc[0])[:150], "...")
+```
+
+No tool shares enough words with the question. A real model would not
+say "could not match". It might write a polite sentence that it cannot
+see deliveries, or call a tool that does not fit, such as
+`open_purchase_orders`, and give a half answer. So a real system needs
+its own test for "did not really answer". With the stand-in, the text
+"could not match" is that test. With a real model, `no_tool` is a good
+start: a finance answer with no tool call comes from nothing.
+
+## The numbers to watch
+
+`daily_metrics()` turns the runs into one row per day.
+
+```{python}
+daily = daily_metrics(runs)
+daily
+```
+
+Here is what each number means, and why it matters.
+
+- **runs**, **users** and **tool_calls**: how much the agent is used.
+  A sudden drop can mean that people gave up on it.
+- **tool_error_rate**: failed tool calls divided by all tool calls. A
+  rise points to a broken tool, a changed database or badly filled
+  arguments.
+- **unanswered_rate**: the share of runs that matched no tool. A rise
+  means people ask something new, or ask in new words.
+- **step_limit_rate**: the share of runs that hit the step limit. A rise
+  means the agent is going round in circles.
+- **p50_seconds** and **p95_seconds**: how long people wait.
+
+The unanswered rate is a simple share. For one day:
+
+$$
+\text{unanswered rate} = \frac{u}{n}
+$$
+
+- $u$ is the number of runs that could not match a tool that day.
+- $n$ is the number of runs that day.
+
+In Python it is the mean of a column of True and False values, because
+True counts as 1:
+
+```{python}
+monday = runs[runs["day"] == date(2026, 2, 2)]
+print(monday["could_not_match"].sum(), "of", len(monday), "=",
+      round(monday["could_not_match"].mean(), 3))
+```
+
+With 24 runs a day, the rate moves in steps of 1/24, about 0.042. Keep
+that in mind when you set a limit.
+
+### Percentiles in plain words
+
+An average answer time hides the slow answers. If 23 answers take 3
+seconds and one takes 60, the average is 5.4 seconds, and nobody waited
+5.4 seconds. So monitoring uses **percentiles**. Sort all the answer
+times of the day from fast to slow. The **p50**, the median, is the
+time in the middle: half of the runs were faster. The **p95** is the
+time that 95 of every 100 runs beat. It tells you how the unlucky
+users felt.
+
+Here are Monday's 24 answer times, sorted.
+
+```{python}
+secs = monday["seconds"].sort_values().round(1).tolist()
+print(secs)
+print("p50:", round(monday["seconds"].median(), 2), "| p95:", round(monday["seconds"].quantile(0.95), 2))
+```
+
+With only 24 runs, the p95 sits between the second and third slowest
+runs, and pandas takes a value between the two. With thousands of runs a
+day, the p95 is far more stable.
+
+## Charts
+
+Two small charts make the week easier to read than the table.
+
+```{python}
+#| label: fig-ch29-usage
+#| fig-cap: "Runs per day and the share of questions the agent could not match to a tool. Thursday 5 February stands out: more than half the questions went unanswered. The dashed line is the alert limit of 10 percent."
+labels = [d.strftime("%a %d") for d in daily["day"]]
+colors = [AMBER if d == date(2026, 2, 5) else INDIGO for d in daily["day"]]
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 3.4))
+ax1.bar(labels, daily["runs"], color=colors)
+ax1.set_title("Runs per day")
+ax1.set_ylabel("Runs")
+ax2.plot(labels, daily["unanswered_rate"] * 100, marker="o", color=INDIGO)
+ax2.axhline(10, color=BRICK, linestyle="--", linewidth=1)
+ax2.set_title("Unanswered questions")
+ax2.set_ylabel("Percent of runs")
+fig.tight_layout()
+plt.show()
+```
+
+The runs are flat, because the simulation asks a fixed 24 a day. In
+real life this bar is worth watching too. The unanswered rate jumps on
+Thursday.
+
+```{python}
+#| label: fig-ch29-latency
+#| fig-cap: "Answer times per day. The median (p50) rises a little on Thursday, but the slowest 5 percent (p95) jump to about 15 seconds while the provider was slow. The dashed line is the alert limit of 12 seconds."
+fig, ax = plt.subplots(figsize=(7, 3.4))
+ax.plot(labels, daily["p50_seconds"], marker="o", color=TEAL, label="p50 (median)")
+ax.plot(labels, daily["p95_seconds"], marker="o", color=INDIGO, label="p95")
+ax.axhline(12, color=BRICK, linestyle="--", linewidth=1, label="alert limit")
+ax.set_title("How long people waited for an answer")
+ax.set_ylabel("Seconds")
+ax.legend()
+fig.tight_layout()
+plt.show()
+```
+
+The median rises from about 3.5 to 5.2 seconds. The p95 triples. A
+slow spell that lasts part of a day hurts some users a lot, and the
+average hides it.
+
+## Alerts
+
+An **alert** is a rule that watches a number and tells a person when it
+crosses a limit. In `erp_agents.monitor` a rule is an `AlertRule` with
+a metric, a limit (`above`) and a message. `DEFAULT_RULES` holds four.
+
+```{python}
+for r in DEFAULT_RULES:
+    print(f"{r.metric:<16} above {r.above:<5} {r.message}")
+```
+
+`check_alerts()` tests every rule against every day and returns a row
+for each rule that fires.
+
+```{python}
+alerts = check_alerts(daily, DEFAULT_RULES)
+alerts[["day", "metric", "value", "limit"]]
+```
+
+Two alerts, both on Thursday. No tool errors and no step-limit hits in
+the whole week, so those two rules stay quiet.
+
+### Choose limits from normal days
+
+Where do limits like 10 percent and 12 seconds come from? Not from a
+guess. Look at a few normal days first, then put the limit above every
+normal day and below the trouble you want to catch. Here we treat Monday
+to Wednesday as the normal days, our **baseline**.
+
+```{python}
+baseline = daily[daily["day"] < date(2026, 2, 5)]
+cols = ["unanswered_rate", "p50_seconds", "p95_seconds"]
+pd.DataFrame({"normal mean": baseline[cols].mean().round(3),
+              "normal max": baseline[cols].max().round(3),
+              "Thursday": daily.loc[daily["day"] == date(2026, 2, 5), cols].iloc[0]})
+```
+
+On normal days, at most 2 of 24 questions (0.083) went unanswered, so a
+limit of 0.10 fires at 3 or more. Normal p95 times stay under 5
+seconds, so 12 seconds leaves a wide gap and still catches Thursday.
+Three days are a thin baseline. In practice, use a few weeks, and
+remember that close week, with its many balance questions, is not a
+normal week in an ERP.
+
+Now look at what happens with limits that someone guessed.
+
+```{python}
+guessed = [AlertRule("p50_seconds", 3.0, "Median above 3 seconds."),
+           AlertRule("p95_seconds", 4.5, "p95 above 4.5 seconds."),
+           AlertRule("unanswered_rate", 0.0, "Any unanswered question.")]
+noisy = check_alerts(daily, guessed)
+print(len(noisy), "alerts in 5 days")
+print(noisy.groupby("day").size().to_string())
+```
+
+Twelve alerts in five days, and most of them on normal days. After a
+week of this, people stop reading alerts, and then they miss the real
+one. This is called **alert fatigue**. A few habits keep alerts useful:
+
+- Set limits from normal days, and review them every few months.
+- Fire one alert per rule per day, not one per run.
+- Check a rate only on days with enough runs. One unmatched question
+  out of two runs is 50 percent and means nothing.
+- Give every alert an owner and a first step. Delete an alert that
+  nobody acts on.
+
+### A rule of our own: proposals that wait too long
+
+The default rules watch the agent. The business also cares about what
+happens after the agent. In Part 3, agents propose and people approve
+(@sec-ch13). A proposal that waits for days is a problem too: a supplier
+email that should have gone out, an accrual that the close needs.
+
+To keep the simulation short, we write five proposals straight into a
+queue, as the proposing tools of Part 3 would, and move the simulated
+clock by hand. The queue writes its rows into the same log.
+
+```{python}
+from erp_agents.actions import pinecrest_queue
+
+clock = log.clock                                # the week's simulated clock
+queue, outbox = pinecrest_queue(erp, log=log, clock=clock)
+queue.log_refusals = True                        # refused approvals leave a row (@sec-ch22)
+
+def at(day: int, hh: int, mm: int = 0) -> None:
+    clock.t = datetime(2026, 2, day, hh, mm)
+
+def email(to: str, subject: str) -> dict:
+    return {"to": to, "subject": subject, "body": "(draft for review)", "related": ""}
+```
+
+Here are Monday and Tuesday. On Tuesday afternoon the close assistant
+proposes the January electricity accrual, and Luis tries to approve it.
+
+```{python}
+at(2, 10, 5);  queue.propose("collections_agent", "customer_email", "Reminder to CUS-W006",
+                             email("ap@lakechamplain.example.com", "December invoice"))
+at(2, 10, 40); queue.approve("PRP-0001", "Priya Raman")
+at(3, 9, 30);  queue.propose("invoice_agent", "supplier_email", "Ask Westline for a credit",
+                             email("billing@westline.example.com", "Duplicate December bill"))
+at(3, 9, 50);  queue.approve("PRP-0002", "Luis Ortega")
+at(3, 15, 0);  queue.propose("close_assistant", "accrual", "Accrue January electricity, 2,318.45",
+                             {"date": "2026-01-31", "description": "Accrue electricity, January 2026",
+                              "reference": "INB-0003", "source": "GL",
+                              "lines": [{"account": "6200", "debit": 2318.45, "department": "D300"},
+                                        {"account": "2110", "credit": 2318.45}]}, amount=2318.45)
+at(3, 16, 10)
+try:
+    queue.approve("PRP-0003", "Luis Ortega")
+except PermissionError as e:
+    print("refused:", e)
+```
+
+The policy of @sec-ch13 refused Luis, because an accrual needs the
+controller. Nobody else opened the queue on Wednesday. Dana approves
+the accrual on Thursday morning. A collections email on Thursday gets
+the same refused attempt from Luis before Priya approves it, and an
+email about Cascade's bank change waits at the end of Friday.
+
+```{python}
+at(5, 9, 15);  queue.approve("PRP-0003", "Dana Brooks")
+at(5, 11, 0);  queue.propose("collections_agent", "customer_email", "Send CUS-W003 a copy of INV-250002",
+                             email("ap@frontrangeclimbing.example.com", "Copy of INV-250002"))
+at(5, 11, 20)
+try:
+    queue.approve("PRP-0004", "Luis Ortega")
+except PermissionError as e:
+    print("refused:", e)
+at(5, 11, 45); queue.approve("PRP-0004", "Priya Raman")
+at(6, 14, 0);  queue.propose("invoice_agent", "supplier_email", "Ask Cascade to confirm the bank change by phone",
+                             email("ar@cascade.example.com", "Bank account change"))
+print([(p.proposal_id, p.status) for p in queue.proposals.values()])
+```
+
+Now three daily numbers for the approval side. At 18:00 each day, how many
+proposals still wait, how old is the oldest, and how many approvals were
+refused that day? The refused count comes from the `decision` rows of
+the log. The waiting time comes from each proposal's `created_at` and
+`decided_at`.
+
+```{python}
+def approval_metrics(queue, log, days, close=time(18, 0)) -> pd.DataFrame:
+    f = log.frame()
+    refused = f[(f["kind"] == "decision") & (f["status"] == "refused")]
+    rows = []
+    for d in days:
+        t = datetime.combine(d, close)
+        waiting = [p for p in queue.proposals.values()
+                   if p.created_at <= t and (p.decided_at is None or p.decided_at > t)]
+        oldest = max(((t - p.created_at).total_seconds() / 3600 for p in waiting), default=0.0)
+        rows.append({"day": d, "waiting": len(waiting), "oldest_waiting_hours": round(oldest, 1),
+                     "refused_approvals": int((refused["ts"].dt.date == d).sum())})
+    return pd.DataFrame(rows)
+
+approvals = approval_metrics(queue, log, daily["day"])
+approvals
+```
+
+We join these columns to the daily metrics and add a rule: no proposal
+should wait more than one working day, 24 hours. `check_alerts()` works
+with any column, so the new rule needs no new code.
+
+```{python}
+daily_all = daily.merge(approvals, on="day")
+rules = DEFAULT_RULES + [AlertRule("oldest_waiting_hours", 24,
+                                   "A proposal has waited more than a day: remind the approver.")]
+check_alerts(daily_all, rules)[["day", "metric", "value", "limit", "message"]]
+```
+
+The new rule fired on Wednesday evening, when the accrual had waited 27
+hours. A reminder to Dana then would have saved a day. We did not make
+refused approvals an alert. A refusal means the policy did its job. A
+weekly report per person, as in @sec-ch22, is enough.
+
+## What to do with an alert
+
+An alert only says where to look. A person then reads the runs behind
+it. Thursday's two alerts have different causes.
+
+### Unanswered questions: a new tool and a new test case
+
+`top_unanswered()` lists the questions the agent could not match, the
+most frequent first. It is the work list for new tools.
+
+```{python}
+top_unanswered(runs)
+```
+
+Fourteen times "Any late deliveries this week?". The second line is
+case Q20 of @sec-ch25, which fails there too. The third is a question
+that `receivables_aging` could answer, if its description used everyday
+words such as "owes".
+
+If a tool could answer the question, improve its description or
+keywords. If no tool can, write a new one. No tool knows when a delivery
+is late. Book 2's purchase orders have no expected date, but Pinecrest's
+notes hold each supplier's **lead time**, the days between order and
+delivery. A late line is an open line whose order date plus lead time
+is already past.
+
+```{python}
+LEAD_DAYS = erp.notes["lead_days"]
+
+@tool(keywords=("late", "deliveries", "delivery", "overdue", "expected"))
+def late_deliveries(as_of: str | None = None) -> pd.DataFrame:
+    """Purchase order lines that should have arrived (PO date plus the supplier's lead time) but are not received.
+
+    Args:
+        as_of: Check on this date, like 2026-02-02. Leave out for today.
+    """
+    day = date.fromisoformat(as_of) if as_of else erp.today
+    rows = []
+    for po in erp.p2p.pos.values():
+        expected = po.po_date + timedelta(days=LEAD_DAYS.get(po.supplier.supplier_id, 14))
+        for line in po.lines:
+            open_qty = float(line.qty - line.qty_received)
+            if open_qty > 0 and expected < day:
+                rows.append({"po_id": po.po_id, "supplier": po.supplier.name, "sku": line.item_id,
+                             "location": line.location, "qty_open": open_qty,
+                             "expected": expected, "days_late": (day - expected).days})
+    return pd.DataFrame(rows)
+```
+
+Before the tool goes live, the question becomes a test case
+(@sec-ch25), with the next free id, Q25. A fix without a test can break
+again unnoticed.
+
+```{python}
+from erp_agents.evals import EvalCase, check_case
+
+tools_v2 = ToolBox(list(tools.tools.values()) + [late_deliveries])
+case = EvalCase("Q25", "Any late deliveries this week?", ["late_deliveries"], ["PO-260003"],
+                tags=["buying", "from monitoring"])
+result = Agent(StandInModel(), tools_v2).run(case.question)
+result.show(width=90)
+print({k: v for k, v in check_case(case, result).items() if k in ("tools_ok", "text_ok", "passed")})
+```
+
+The stand-in now matches "late" and "deliveries" to the new tool. The
+answer shows the Reno lines of PO-260003, which Cascade Rainwear billed
+but has not delivered (@sec-ch14). The stand-in passed no date, so the
+tool checked on the book's today, 2 February. A real model might pass a
+date for "this week", or might not, which is one more reason to keep the
+test. The tag "from monitoring" records where the case came from.
+
+Does the fix show up in the metrics? We run the same week again with the
+new toolbox.
+
+```{python}
+def make_agent_v2(model, log, user):
+    return Agent(LoggedModel(model, log, "finance_agent"), tools_v2,
+                 name="finance_agent", log=log, user=user)
+
+runs_v2 = run_table(simulate_week(make_agent_v2).frame())
+daily_v2 = daily_metrics(runs_v2)
+compare = daily[["day", "unanswered_rate"]].merge(
+    daily_v2[["day", "unanswered_rate", "p95_seconds"]], on="day", suffixes=("_before", "_after"))
+compare
+```
+
+Thursday's unanswered rate falls from 0.542 to 0.042. Monday and
+Tuesday improve too, because Sam asked there as well. The p95 values
+change for another reason: the late-delivery runs now make two model
+calls, so the random waits are drawn in a different order. Thursday is
+still slow, because a tool cannot fix the provider.
+
+### Slow answers: look at the provider
+
+The second alert is about time. First, find out when the slow runs
+happened.
+
+```{python}
+thu = runs[runs["day"] == date(2026, 2, 5)].copy()
+thu["hour"] = thu["start"].dt.hour
+thu.groupby("hour")["seconds"].agg(runs="size", median="median", slowest="max").round(1)
+```
+
+The slow runs sit between 8:00 and 11:00, and then times go back to
+normal. Many different questions were slow, so one tool is not the
+cause. That pattern points to the model provider. The next steps are:
+
+- Check the provider's status page and your own `model_call` rows. If
+  every call is slow, the provider or the network is the cause.
+- Review the routing of @sec-ch28. A `FallbackModel` tries the next
+  model when a call fails, but a slow call is not a failure. Our provider
+  classes in `llm.py` take a `timeout` (by default 300 seconds for
+  Ollama and 120 for the others). A shorter timeout turns a very slow call into an error,
+  and the fallback can then try a second model.
+- Tell the users that answers are slow this morning.
+
+### Cost per day
+
+The `model_call` rows give one more daily number: the cost. We price
+the tokens with the example prices of @sec-ch27. They are **made-up
+round numbers**, not any provider's real prices. Use your provider's
+price page for real planning.
+
+```{python}
+from erp_agents.costs import EXAMPLE_PRICES, cost_of
+
+calls = frame[frame["kind"] == "model_call"].copy()
+usage = calls["result"].apply(json.loads).apply(pd.Series)
+calls[["input_tokens", "output_tokens"]] = usage[["input_tokens", "output_tokens"]]
+calls["day"] = calls["ts"].dt.date
+cost = calls.groupby("day")[["input_tokens", "output_tokens"]].sum().astype(int)
+for name in ["small-hosted (example)", "large-hosted (example)"]:
+    cost[name] = [round(cost_of(u, EXAMPLE_PRICES[name]), 3)
+                  for u in cost[["input_tokens", "output_tokens"]].to_dict("records")]
+cost
+```
+
+A day costs a few cents with the small example price and about thirty
+cents with the large one. Two things stand out. Input tokens are far
+larger than output tokens, because every model call sends the system
+prompt and all 17 tool descriptions again (@sec-ch27). And Thursday is
+the cheapest day. That is not good news. Unmatched questions end after
+one model call, so a bad day can look cheap. A cost alert should watch
+for a sudden drop as well as a rise. With a real provider, the reply
+carries real token counts, and `LoggedModel` stores them the same way.
+
+## Production tools
+
+Our monitoring is a few pandas functions over one table. That is enough
+to learn the ideas, and enough for a small team. Larger systems use the
+same ideas with more tools.
+
+**Dashboards.** A dashboard shows the daily numbers as charts that
+update by themselves. The `agent_action` table of @sec-ch22 can feed
+any dashboard tool, or the reporting tool the finance team already
+uses.
+
+**Tracing.** A **trace** is the timed record of one request, split into
+**spans**: one for the whole run, and one for each model call and tool
+call inside it. Our run id plays the role of a trace id, and our log
+rows play the role of spans. **OpenTelemetry** is an open standard for
+traces, metrics and logs that most monitoring products accept. Many
+agent frameworks can export their runs as OpenTelemetry traces
+(@sec-ch24). OpenTelemetry is also developing naming rules for AI model
+calls, such as fields for the model name and token counts.
+
+**Sampled transcripts.** Numbers show that something changed. Only
+reading shows whether the answers are right. Many teams pick a small
+random sample of runs each week, plus the runs an alert pointed to, and
+a finance person reads them in full. Each bad transcript is a candidate
+for the question set.
+
+**User feedback.** Thumbs up and thumbs down buttons next to each answer
+give a direct signal. Store the vote with the run id, so a thumbs down
+leads straight to the log rows. Most people never press either button,
+and unhappy users press more often, so read the thumbs down runs rather
+than treating the share of thumbs up as a score.
+
+**Privacy of logs.** A monitoring log holds the questions people type
+and the data the tools return: customer names, balances, sometimes bank
+details. The rules of @sec-ch22 apply. Redact secrets before a row is
+stored, give access only to the people who need it, and keep logs as
+long as the company's record rules say. Check the company's contracts
+and data rules before you send logs to an outside monitoring service.
+
+::: {.callout-tip title="In the real world"}
+Large ERP systems already monitor their batch jobs: a payment run that
+fails, a nightly interface that takes twice as long as usual. Operations
+teams watch those with the same kind of rules and limits. An agent is
+one more job to watch. The new part is the unanswered rate. A batch job
+never meets a question it was not built for, and an agent meets one
+every day.
+:::
+
+## Summary
+
+- Tests cover the questions you thought of. Monitoring shows how the
+  agent does on the questions people really ask.
+- The action log holds what monitoring needs. We added one row type,
+  `model_call`, for tokens and model time.
+- `run_table()` gives one row per run. `daily_metrics()` gives the daily
+  numbers: tool error rate, unanswered rate, step-limit rate, and p50
+  and p95 seconds. p95 shows how the unlucky users felt.
+- `check_alerts()` tests rules against each day. Set limits from normal
+  days and keep alerts few. Our own rule watched proposals that wait
+  more than a day.
+- Thursday's alerts led to a new tool with a new test case, and to the
+  provider, timeouts and fallback.
+- Daily cost comes from token counts. A sudden drop can be a warning
+  too.
+
+## Try it yourself
+
+1. **Enough runs.** Run `simulate_week(make_agent, runs_per_day=6)`.
+   How much do the daily unanswered rates jump around? Change the alert
+   check so a rate is only tested on days with at least 10 runs.
+2. **One alert per problem.** Write `new_alerts(alerts)`, which keeps an
+   alert only on the first day of a run of days on which the same rule
+   fired. Test it with the guessed rules of this chapter.
+3. **Per person.** Compute the unanswered rate and the p95 per user for
+   the week. Who has the worst experience, and why?
+4. **A cost rule.** Add a daily cost column with the large example
+   price to `daily_all`. Write one rule for a cost above twice the
+   normal days. `AlertRule` only checks "above", so how would you catch
+   a drop? Write a small `check_below()` function.
+5. **A review sample.** Pick three random runs per day with a fixed
+   seed, plus every run with `could_not_match`. Build a table with the
+   question, the answer and an empty column `reviewer_ok` for a person
+   to fill in.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Monitoring | Watching how a system behaves in daily use, with numbers and alerts |
+| Unanswered rate | The share of runs in which the agent found no tool for the question |
+| Percentile | The value below which a given share of all values falls |
+| p50 (median) | The middle value: half the runs were faster |
+| p95 | The time that 95 percent of runs beat; only the slowest 5 percent took longer |
+| Alert | A rule that tells a person when a number crosses a limit |
+| Baseline | The normal days used to choose alert limits |
+| Alert fatigue | When people ignore alerts because too many are false |
+| Trace, span | The timed record of one request; one timed step inside it |
+| OpenTelemetry | An open standard for traces, metrics and logs |
+
+## What is next
+
+Our agents run in a notebook, and the people who approve proposals call
+`queue.approve()` in Python. That is fine for a book and not fine for
+Luis on a Monday morning. In @sec-ch30, the last chapter, we put the
+finance agent behind a small web API with keys for each person, and
+build an approvals inbox page where Dana and Luis can read proposals
+and approve or reject them. Every call goes through the same policy and
+writes to the same log, so everything in this chapter keeps working.

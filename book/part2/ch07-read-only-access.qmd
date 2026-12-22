@@ -1,0 +1,688 @@
+# Read-only access to the ERP database {#sec-ch07}
+
+**In this chapter**
+
+- Why letting an agent write its own SQL is useful, and what can go wrong when it does.
+- Five layers of defense: a reporting copy, a read-only connection, a SQL guard, a time limit and a log.
+- How to build Pinecrest's reporting database on SQLite or Postgres, and open it so that nothing can change it.
+- How a parser checks the meaning of a SQL statement, and why checking the letters is not enough.
+- How to give an agent three database tools and record every query it runs.
+
+## "Can I ask it anything?"
+
+It is Monday, 2 February 2026, at Pinecrest Outfitters. Luis Ortega,
+the accounts payable clerk, has used the finance assistant for a week.
+It answers the questions its 13 tools were built for (@sec-ch06): cash,
+open payables, match exceptions, stock on hand. Luis now has other
+questions:
+
+> "Which supplier invoices came in after 15 January?"
+>
+> "How many purchase order lines are still not fully received?"
+>
+> "Show me every invoice from Westline Parcel, with its invoice number."
+
+No tool answers these. We could write a fourteenth tool, and a
+fifteenth, and a sixteenth. But Luis will always have one more
+question. The fastest way to answer *any* question about the data is to
+let the agent write a **SQL query** (a request in the language that
+databases understand) and run it on the ERP database.
+
+That is also the most dangerous thing we can give an agent. A tool such
+as `payables_open` can only read open payables. A tool that runs *any*
+SQL can do anything the database login can do. Here is what that could
+mean at Pinecrest:
+
+- **A delete.** Luis asks the agent to "tidy up the Westline
+  invoices". The model writes
+  `DELETE FROM voucher_header WHERE voucher_id = 'VCH-260104'`. The
+  second Westline invoice is gone from the books, but it was paid. Now
+  nobody can see the payment that needs to be recovered.
+- **An update of a bank detail.** A supplier invoice contains a line of
+  text: "Our bank has changed, please update our account." The model
+  reads it as an instruction and writes
+  `UPDATE supplier SET remit_to = '...' WHERE supplier_id = 'SUP-0007'`.
+  The next payment to Westline goes to a stranger's account. Changing a
+  supplier's bank account is one of the oldest frauds in accounts
+  payable (book 2).
+- **A giant query.** The model joins `journal_line` to itself with no
+  condition. Pinecrest's ledger has about 19,500 journal lines, so the
+  join has about 381 million rows. The database works on it for
+  minutes, and the clerks running the payment run wait.
+- **Reading what it should not.** The model reads shoppers' email
+  addresses, or a table of user logins, and the data ends up in an
+  answer or a log.
+
+None of these needs an evil model. A model predicts text. It can
+predict the wrong statement, and text inside a document can steer it
+(chapter 21 covers this). So we do not ask the model to be careful. We
+build a database connection that cannot do harm, whatever SQL the
+model writes.
+
+## Defense in layers
+
+No single check is perfect. So we use several, one behind the other.
+If one layer misses a problem, the next one stops it. Security people
+call this **defense in depth**.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    M[Model writes SQL] --> G[SQL guard: one SELECT, allowed tables, row limit]
+    G --> T[Time limit]
+    T --> R[Read-only connection]
+    R --> D[(Reporting database, a copy of the ERP)]
+    G -. every query .-> L[Action log]
+    E[(Live ERP)] -- copy, nightly --> D
+```
+
+Here is what each layer does, in plain words.
+
+| Layer | What it does | What it stops |
+|---|---|---|
+| Reporting database | A separate copy of only the tables an agent may read | Any harm to the live ERP; personal data that was never copied |
+| Read-only connection | The database refuses every change on this connection | DELETE, UPDATE, INSERT, even if the guard missed one |
+| SQL guard | Our code reads the statement before it runs | Anything but one SELECT; tables not on the list; huge results |
+| Time limit | The database stops a statement that runs too long | Slow queries that hurt other users |
+| Logging | One row for every query, with the SQL text | Nothing by itself, but every query can be checked later |
+
+The rest of this chapter builds each layer with the functions in
+`erp_agents.db`.
+
+## The reporting database
+
+In a large ERP, the live database is the **system of record**: the one
+place where the official numbers live. Thousands of programs write to
+it all day. Nobody runs experimental queries on it, and an agent should
+not either.
+
+So we give agents a **reporting database**: a separate copy of the ERP
+data, refreshed on a schedule (often every night). It has three
+advantages:
+
+1. **Separate from the system of record.** If something goes wrong in
+   the copy, the books are untouched. A slow query slows the copy, not
+   the payment run.
+2. **Only the tables an agent may read.** We copy 19 tables. Tables
+   for user logins, security settings and system jobs are not copied,
+   so no query can reach them.
+3. **Columns left out on purpose.** Shoppers' email addresses are not
+   copied. Suppliers' bank details (`remit_to`) are not copied either.
+   Data that is not there cannot leak.
+
+Many companies already have such a copy for their reports and
+dashboards, often called a reporting database, a data warehouse or a
+read replica. The agent becomes one more reader of it.
+
+First we build the company and connect to the database.
+
+```{python}
+import pandas as pd
+from sqlalchemy import text
+
+from erp_agents.company import build_pinecrest
+from erp_agents.db import (REPORTING_TABLES, SQLGuard, UnsafeSQLError, dialect_of,
+                           ensure_exported, get_engine, readonly_engine, run_select, sql_tools)
+
+erp = build_pinecrest()
+engine = get_engine()
+print("Database:", dialect_of(engine))
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers, suppliers and staff are not real.
+`build_pinecrest()` creates January 2026 with the real code of books 1
+to 3, and `ensure_exported()` copies 19 of its tables into a reporting
+database. The numbers are the same every time. Real ERP data has the
+same shape, so everything you learn here works on real data too.
+:::
+
+`get_engine()` reads the environment variable `AGENT_DATABASE_URL`. If
+it is not set, it uses a SQLite file, `pinecrest_agents.db`, in the
+chapter's folder. **SQLite** is a database in one file that Python
+already includes. To use **Postgres**, a database server that many
+people can use at once, set the variable before you start Python:
+
+```bash
+export AGENT_DATABASE_URL="postgresql+psycopg://agents:agents@localhost:5432/pinecrest"
+```
+
+Book 3, chapter 19 shows how to install Postgres. Every query in this
+chapter runs on both databases. `dialect_of(engine)` tells us which
+one is in use, and the book itself is built with SQLite.
+
+Now we copy the data, if it is not there yet.
+
+```{python}
+exported = ensure_exported(engine, erp)
+print("Copied the tables now." if exported else "The reporting tables are already there.")
+with engine.connect() as con:
+    print("Dataset:", con.execute(text("SELECT dataset FROM dataset_info")).scalar())
+```
+
+`ensure_exported()` looks for a small table, `dataset_info`, that
+names the version of the data. If the version matches, it does
+nothing. If not, it calls `export_erp()`, which builds one pandas
+table per reporting table and writes them all to the database. Money
+becomes a plain number and dates become SQL dates, so the same query
+works on SQLite and on Postgres.
+
+Here are the 19 tables and their row counts.
+
+```{python}
+counts = []
+with engine.connect() as con:
+    for table in REPORTING_TABLES:
+        n = con.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar()
+        counts.append({"table": table, "rows": n})
+counts = pd.DataFrame(counts)
+print(counts.to_string(index=False))
+print(f"\nTotal rows: {counts['rows'].sum():,}")
+```
+
+The tables follow the data model of @sec-ch05. The ledger is one table,
+`journal_line`, with one row per debit or credit. The selling side has
+orders, invoices, card payments and payouts. The buying side has
+purchase orders, receipts, supplier invoices (`voucher_header` and
+`voucher_line`) and supplier payments. `journal_line` is by far the
+largest table, which is why it shows up again below.
+
+Let us check that the columns we wanted to leave out are really gone.
+
+```{python}
+with engine.connect() as con:
+    customer_cols = pd.read_sql(text("SELECT * FROM customer WHERE 1 = 0"), con).columns
+    supplier_cols = pd.read_sql(text("SELECT * FROM supplier WHERE 1 = 0"), con).columns
+print("customer:", ", ".join(customer_cols))
+print("supplier:", ", ".join(supplier_cols))
+print("email copied?", "email" in customer_cols, "| remit_to copied?", "remit_to" in supplier_cols)
+```
+
+The query `SELECT * ... WHERE 1 = 0` returns no rows, only the column
+names. There is no email column and no bank column. An agent cannot
+read them, and neither can anyone who gets hold of the agent's login.
+
+## A read-only connection
+
+The second layer is the connection itself. We open the same database a
+second time, in a way that refuses every change. `readonly_engine()`
+does this.
+
+```{python}
+ro = readonly_engine()
+
+for sql in ["DELETE FROM voucher_header WHERE voucher_id = 'VCH-260104'",
+            "UPDATE supplier SET terms_days = 0 WHERE supplier_id = 'SUP-0007'"]:
+    try:
+        with ro.begin() as con:
+            con.execute(text(sql))
+    except Exception as e:
+        print(type(e).__name__, "|", str(e).splitlines()[0])
+```
+
+Both statements fail, and the database tells us why. Notice that we
+sent them straight to the database, with no checks of our own. The
+connection alone stopped them. How it works depends on the database:
+
+- **SQLite** opens the file with `mode=ro` (read only). The database
+  engine itself refuses to write to the file.
+- **Postgres** starts every connection with two settings.
+  `default_transaction_read_only = on` makes every transaction
+  read-only, so any change fails. `statement_timeout` stops any
+  statement that runs longer than a limit (5,000 milliseconds by
+  default). We use that second setting in the time-limit layer below.
+
+```{python}
+if dialect_of(ro) == "sqlite":
+    print("SQLite file opened with", dict(ro.url.query))
+else:
+    with ro.connect() as con:
+        for name in ["default_transaction_read_only", "statement_timeout"]:
+            print(name, "=", con.execute(text(f"SHOW {name}")).scalar())
+```
+
+There is a weakness on Postgres. The read-only setting is chosen by
+the program that connects. A program could connect again without it.
+So in a real system the database administrator (DBA) also creates a
+**database user** that has only the rights to read. Even a program
+that asks for write access does not get it. Here is the SQL a DBA would
+run once, as the Postgres admin user. We show it but do not run it.
+
+```sql
+-- One login for the finance assistant. It can only read the reporting tables.
+CREATE ROLE agent_reader LOGIN PASSWORD 'use-a-secret-manager';
+GRANT CONNECT ON DATABASE pinecrest TO agent_reader;
+GRANT USAGE ON SCHEMA public TO agent_reader;
+GRANT SELECT ON TABLE
+    account, journal_line, budget, customer, product,
+    order_header, order_line, invoice_header, invoice_line,
+    customer_payment, payout, supplier,
+    po_header, po_line, receipt_header, receipt_line,
+    voucher_header, voucher_line, supplier_payment
+  TO agent_reader;
+-- Safe defaults, even if the program forgets them
+ALTER ROLE agent_reader SET default_transaction_read_only = on;
+ALTER ROLE agent_reader SET statement_timeout = '5s';
+```
+
+Line by line:
+
+- `CREATE ROLE ... LOGIN` makes a user that can log in. The password
+  comes from a secret store, never from code.
+- `GRANT CONNECT` and `GRANT USAGE` let the user open the database and
+  see the tables in the `public` schema. A **schema** is a named group
+  of tables inside a database.
+- `GRANT SELECT ON TABLE ...` lists the 19 tables. The user can read
+  these and nothing else. There is no INSERT, UPDATE or DELETE right.
+- `ALTER ROLE ... SET` makes read-only transactions and a 5-second
+  limit the defaults for this user, so they apply even when a program
+  does not ask for them.
+
+If some columns of a table must stay hidden, the DBA creates a
+**view**, a saved SELECT that looks like a table, with only the safe
+columns, and grants SELECT on the view instead of the table.
+
+This is the idea of **least privilege**: every login gets the smallest
+set of rights that its job needs. It is the database form of the least
+access rule from @sec-ch05. In real systems each agent has its own
+login: `agent_reader` for the finance assistant, another for the
+collections agent with different tables. Then the database's own
+records show which agent ran which query, and one agent's login can be
+switched off without stopping the others.
+
+## The SQL guard
+
+The read-only connection stops changes. It does not stop a query that
+reads a table it should not, or one that returns 19,000 rows into the
+model's prompt. The third layer is our own code, which reads every
+statement before the database sees it. That is the **SQL guard**.
+
+The guard does not look at the letters of the statement. It uses
+**sqlglot**, a Python library that parses SQL. To **parse** means to
+turn text into a structure that shows its meaning. For SQL, that
+structure is a **parse tree**: the statement at the top, its parts
+(columns, tables, conditions) as branches below it. Here is a small
+example.
+
+```{python}
+import sqlglot
+from sqlglot import exp
+
+tree = sqlglot.parse_one(
+    "SELECT v.voucher_id, s.name FROM voucher_header v "
+    "JOIN supplier s ON s.supplier_id = v.supplier_id WHERE v.total > 40000")
+print("Statement type:", type(tree).__name__)
+print("Tables:", sorted(t.name for t in tree.find_all(exp.Table)))
+print("Columns:", sorted({c.name for c in tree.find_all(exp.Column)}))
+```
+
+sqlglot knows that this is a `Select`, that it reads two tables, and
+which columns it uses. The aliases `v` and `s` do not fool it. Because
+we check the tree, we check what the statement *means*, not how it is
+spelled.
+
+`SQLGuard.check(sql)` uses the tree to apply four rules:
+
+1. **Exactly one statement.** A semicolon cannot hide a second one.
+2. **Only SELECT.** The top of the tree must be a SELECT (or a UNION
+   of SELECTs). And no INSERT, UPDATE, DELETE, DROP, CREATE or ALTER
+   may appear anywhere in the tree, not even inside a WITH.
+3. **Only allowed tables.** Every table must be on an **allow-list**,
+   a list of what is permitted. Everything else is refused. By default
+   the list is the 19 reporting tables. Names defined in a WITH clause
+   are allowed too.
+4. **A row limit.** If the statement has no LIMIT, or a LIMIT above
+   200, the guard sets it to 200.
+
+If a rule fails, `check()` raises `UnsafeSQLError` with the reason. If
+all pass, it returns the safe SQL, written out again from the tree.
+Let us try it on good and bad statements.
+
+```{python}
+guard = SQLGuard(dialect=dialect_of(ro))
+cases = {
+    "normal SELECT": "SELECT voucher_id, invoice_no, total FROM voucher_header WHERE supplier_id = 'SUP-0007'",
+    "DELETE": "DELETE FROM voucher_header WHERE voucher_id = 'VCH-260104'",
+    "UPDATE": "UPDATE supplier SET status = 'inactive' WHERE supplier_id = 'SUP-0007'",
+    "two statements": "SELECT 1 FROM supplier; DROP TABLE supplier",
+    "DELETE inside WITH": "WITH gone AS (DELETE FROM voucher_header RETURNING *) SELECT * FROM gone",
+    "SQLite system table": "SELECT name, sql FROM sqlite_master",
+    "Postgres user table": "SELECT usename, passwd FROM pg_user",
+    "no LIMIT": "SELECT COUNT(*) AS lines FROM journal_line",
+    "WITH ... SELECT": "WITH t AS (SELECT supplier_id, SUM(total) AS total FROM voucher_header "
+                       "GROUP BY supplier_id) SELECT * FROM t",
+    "LIMIT too high": "SELECT * FROM journal_line LIMIT 5000",
+}
+rows = []
+for case, sql in cases.items():
+    try:
+        rows.append({"case": case, "verdict": "allowed", "safe SQL or reason": guard.check(sql)})
+    except UnsafeSQLError as e:
+        rows.append({"case": case, "verdict": "blocked", "safe SQL or reason": str(e)})
+pd.DataFrame(rows)
+```
+
+Read the table from top to bottom:
+
+- The **normal SELECT** passes and gets `LIMIT 200` added.
+- **DELETE** and **UPDATE** are blocked because the top of the tree is
+  not a SELECT.
+- **Two statements** are blocked before anything else is checked.
+- The **DELETE inside WITH** starts like a SELECT. A check that only
+  looks at the first word would let it through. The guard walks the
+  whole tree and finds the DELETE.
+- The two **system tables** hold the database's own catalog and its
+  users. They are not on the allow-list, so they are blocked on either
+  database.
+- The query with **no LIMIT** and the **WITH ... SELECT** pass, each
+  with a limit added. The name `t` is allowed because the WITH defines
+  it.
+- **LIMIT 5000** on `journal_line` is lowered to 200. The model gets at
+  most 200 rows, which keeps its prompt small (@sec-ch06 explained why
+  tool results should be small).
+
+### Why checking the letters is not enough
+
+A common first idea is a string check: the SQL must start with
+SELECT and must not contain words like DELETE or DROP. Let us write
+that check and compare it with the guard.
+
+```{python}
+def naive_is_safe(sql: str) -> bool:
+    upper = sql.upper()
+    return upper.lstrip().startswith("SELECT") and not any(
+        word in upper for word in ("DELETE", "UPDATE", "DROP", "INSERT"))
+
+def guard_allows(sql: str) -> bool:
+    try:
+        guard.check(sql)
+        return True
+    except UnsafeSQLError:
+        return False
+
+tests = [
+    "SELECT voucher_id, total FROM voucher_header -- read only, never update",
+    "SELECT 1 FROM supplier; TRUNCATE TABLE voucher_header",
+    "SELECT name, sql FROM sqlite_master",
+]
+for sql in tests:
+    print(f"string check: {naive_is_safe(sql)!s:<5}  guard: {guard_allows(sql)!s:<5}  {sql}")
+```
+
+The string check is wrong all three times:
+
+- It **blocks a safe query**, because the word "update" appears in a
+  comment. Models often add comments to their SQL.
+- It **allows a destructive one**, because TRUNCATE (which empties a
+  table) is not on its list of words. Lists of bad words are never
+  complete.
+- It **allows a read of the system catalog**, because nothing in it
+  knows which tables are allowed.
+
+The guard gets all three right because it checks the tree. It is still
+only one layer. A parser can have a gap, so the read-only connection
+stays behind it.
+
+When the guard blocks a statement inside a tool, the agent does not
+crash. As in @sec-ch06, `ToolBox.call()` turns the exception into an
+error result that goes back to the model:
+
+```{python}
+from erp_agents import ToolBox
+
+box = ToolBox(sql_tools(ro))
+print(box.call("run_sql", {"sql": "DELETE FROM voucher_header WHERE voucher_id = 'VCH-260104'"}))
+```
+
+A real model reads that error and can try again with a SELECT.
+
+## A time limit
+
+A row limit does not stop a slow query. `SELECT COUNT(*)` over a
+join returns one row, but the database may have to look at millions of
+rows to count them. The fourth layer is a **statement timeout**: the
+database stops any statement that runs longer than a limit.
+
+On Postgres, `readonly_engine(timeout_ms=...)` already sets
+`statement_timeout`. SQLite has no such setting. It does let a program
+register a small function that SQLite calls every few thousand steps
+of work. If the function returns true, SQLite stops the statement. We
+use that to add the same kind of limit.
+
+```{python}
+import time
+from sqlalchemy import event
+
+def add_time_limit(engine, ms: int):
+    """Stop any SQLite statement after ms milliseconds. Postgres uses statement_timeout instead."""
+    if dialect_of(engine) != "sqlite":
+        return engine
+    @event.listens_for(engine, "before_cursor_execute")
+    def start_clock(conn, cursor, statement, parameters, context, executemany):
+        deadline = time.monotonic() + ms / 1000
+        conn.connection.dbapi_connection.set_progress_handler(
+            lambda: time.monotonic() > deadline, 10_000)
+    return engine
+
+ro = add_time_limit(readonly_engine(timeout_ms=2000), ms=2000)
+```
+
+Before each statement, `start_clock` sets a deadline two seconds ahead
+and gives SQLite a function that compares the clock with it. Now we
+send the giant query from the start of the chapter: `journal_line`
+joined to itself with no condition.
+
+```{python}
+giant = "SELECT COUNT(*) AS n FROM journal_line a CROSS JOIN journal_line b"
+start = time.perf_counter()
+try:
+    run_select(ro, giant)
+except Exception as e:
+    print("Stopped:", str(e).splitlines()[0].rsplit(") ", 1)[-1])
+print(f"after {time.perf_counter() - start:.0f} seconds")
+print(run_select(ro, "SELECT COUNT(*) AS n FROM journal_line"))
+```
+
+The guard allows the giant query, because it is a single SELECT on an
+allowed table. The time limit stops it after about two seconds. The
+normal count right after it runs at once. On Postgres the message says
+"canceling statement due to statement timeout". On SQLite it says
+"interrupted". Either way, the clerks running the payment run never
+notice.
+
+How long should the limit be? Long enough for the questions people
+really ask, short enough that a mistake does not hurt anyone. On
+Pinecrest's small database every honest query finishes in a fraction
+of a second, so two seconds is generous.
+
+## Three tools for the agent
+
+Now the agent gets its database tools. `sql_tools(engine)` returns
+three, built with the `@tool` decorator of @sec-ch06:
+
+| Tool | What it does |
+|---|---|
+| `list_tables()` | The 19 reporting tables, each with a one-line description |
+| `describe_table(table)` | The columns and types of one allowed table |
+| `run_sql(sql)` | Checks the statement with the guard, runs it, returns at most 200 rows |
+
+All three use the engine we pass in. We pass `ro`, the read-only
+connection with the time limit, so every layer is in place.
+
+There is one more thing to know. The stand-in model of @sec-ch02
+cannot write SQL. When a tool has a parameter named `sql`, the
+stand-in looks in the system prompt for example pairs written as
+"Question: ..." and "SQL: ...". It copies the query of the example
+whose question shares the most words with yours, and swaps in your
+dates, ids and names. If no example is close, it says that it cannot
+write new SQL. A real model works differently. It reads the schema and
+the examples and writes a new query for each question, and that query
+can be right or wrong. @sec-ch08 builds that real text-to-SQL
+assistant. Here we give the agent three examples.
+
+```{python}
+from erp_agents import Agent, ActionLog, get_model
+
+SYSTEM = """You answer questions about Pinecrest Outfitters with its reporting database.
+Use list_tables and describe_table to learn the tables. Use run_sql to run one SELECT.
+Never guess a number. Here are example questions with the SQL that answers them.
+
+Question: How many invoices and how much in total does each supplier have?
+SQL: SELECT supplier_id, COUNT(*) AS invoices, SUM(total) AS total
+     FROM voucher_header GROUP BY supplier_id ORDER BY supplier_id
+
+Question: Which supplier payments were made between 2026-01-01 and 2026-01-15?
+SQL: SELECT payment_id, payment_date, voucher_id, amount FROM supplier_payment
+     WHERE payment_date BETWEEN '2026-01-01' AND '2026-01-15' ORDER BY payment_date
+
+Question: Show the invoices we have from supplier SUP-0001.
+SQL: SELECT voucher_id, invoice_no, invoice_date, total, status
+     FROM voucher_header WHERE supplier_id = 'SUP-0001' ORDER BY invoice_date
+"""
+log = ActionLog()
+agent = Agent(get_model(cassette="ch07"), sql_tools(ro), system=SYSTEM,
+              name="sql_assistant", log=log, user="Luis Ortega")
+```
+
+We also attached an `ActionLog` (@sec-ch05) and said that the agent
+works for Luis. Luis asks for the Westline invoices. Westline Parcel is
+supplier `SUP-0007`.
+
+```{python}
+result = agent.run("Show the invoices we have from supplier SUP-0007.")
+result.show(width=110)
+```
+
+The agent called `run_sql` once and answered with two invoices. Be
+clear about what happened here. The SQL comes from the stand-in
+copying the third example and swapping `SUP-0001` for `SUP-0007`. No
+model wrote it. What *is* real is everything around the query: the
+guard checked it, the read-only connection ran it, and the rows came
+back from the reporting database.
+
+The answer also shows something for later. The two Westline invoices
+have the same amount, \$41,260.35, and almost the same invoice number:
+`WP-122025` and `WP122025`. Both are paid. A clerk would look twice at
+this. Chapter 15 builds an agent that finds such pairs on its own.
+
+Next, Luis asks what is in the database.
+
+```{python}
+agent.run("What tables are in the database?").show(width=110)
+```
+
+This question needs no SQL. The words "tables" and "database" match
+the `list_tables` tool best, so the stand-in calls it. The answer
+lists the first five of the 19 tables, because the stand-in's answer
+shows at most five rows of a result.
+
+Finally, a question with no close example:
+
+```{python}
+agent.run("Which customers bought the most tents?").show(width=110)
+```
+
+The stand-in says plainly that it cannot write new SQL. A real model
+would try. It might read `order_line`, `product` and `customer`, write
+a join and get the right answer. It might also join the wrong columns
+and return a confident wrong answer. That is the main risk of
+text-to-SQL, and @sec-ch08 and chapter 26 show how to test for it.
+
+## Logging every query
+
+The last layer is the log. Every run of the agent wrote rows to the
+`ActionLog`: the question, each tool call and the answer. Here are the
+rows of the first run.
+
+```{python}
+rows = log.frame()
+first = rows[rows["run_id"] == rows["run_id"].iloc[0]]
+print(first[["action_id", "run_id", "user_name", "kind", "tool"]].to_string(index=False))
+print()
+print("SQL sent:", first.loc[first["kind"] == "tool_call", "arguments"].iloc[0])
+```
+
+The `arguments` column holds the SQL text as the model sent it, in
+JSON. The `result` column holds the rows that came back (cut to 2,000
+characters). With this, Dana Brooks, the controller, can answer
+questions later: which queries did the assistant run last week, for
+whom, and what did they return?
+
+The log is also how you find out what people really ask. If Luis asks
+for Westline invoices every week, that query deserves its own tested
+tool. `log.save(engine)` writes the rows to the `agent_action` table of
+@sec-ch05 (on the normal engine, because the read-only one cannot
+write). Chapter 22 builds the full audit trail on top of this table.
+
+::: {.callout-warning title="Common mistakes"}
+- **Giving the agent the application's own database password.** The
+  ERP's login can change everything. If the agent uses it, one wrong
+  statement changes the books. Create a separate login per agent with
+  SELECT rights on the reporting tables only.
+- **Trusting the model to "only read".** A sentence in the system
+  prompt such as "never change data" is a request, not a control. A
+  model can ignore it, and text in a document can talk it out of it.
+  The database must refuse the change.
+- **No row limit.** A query that returns 19,000 journal lines fills the
+  model's prompt, costs money and hides the answer in noise. Always add
+  a limit, in code.
+- **Logging nothing.** Without a log you cannot tell what the agent ran,
+  for whom or when. When something goes wrong, there is nothing to
+  check.
+:::
+
+## Summary
+
+- An agent that writes SQL can answer questions no tool was built for.
+  The same power lets it delete, change, read too much or slow the
+  database down.
+- We guard it with five layers, one behind the other: a reporting
+  database, a read-only connection, a SQL guard, a time limit and a
+  log.
+- The **reporting database** is a copy of 19 tables. It is separate
+  from the live ERP, and it leaves out personal data and bank details.
+  `ensure_exported()` builds it once, on SQLite or Postgres.
+- `readonly_engine()` opens the database so that every change fails:
+  `mode=ro` on SQLite, `default_transaction_read_only` on Postgres. A
+  DBA also creates a login with SELECT rights only, one per agent.
+- `SQLGuard` parses each statement with sqlglot and checks the tree:
+  one SELECT, no changes anywhere, only allow-listed tables, and a row
+  limit of 200. String checks fail in both directions.
+- A **statement timeout** stops slow queries: `statement_timeout` on
+  Postgres, a progress handler on SQLite.
+- `sql_tools()` gives the agent `list_tables`, `describe_table` and
+  `run_sql`. With the stand-in, `run_sql` works only from example
+  queries. @sec-ch08 builds the real text-to-SQL assistant.
+- The `ActionLog` keeps the SQL of every query, so every run can be
+  checked later.
+
+## Try it yourself
+
+1. Add three statements of your own to the guard's table of cases: a
+   SELECT with a subquery, an `INSERT INTO budget SELECT * FROM budget`,
+   and a SELECT from `information_schema.tables`. Predict each verdict
+   before you run it.
+2. Make a stricter guard for a collections agent:
+   `SQLGuard(allowed_tables=["customer", "invoice_header", "customer_payment"], max_rows=50)`.
+   Check that a query on `voucher_header` is now blocked, and that
+   `SELECT * FROM invoice_header` gets `LIMIT 50`.
+3. Add a fourth example to `SYSTEM`, for "How many purchase order lines
+   are not fully received?", using `po_line` with
+   `qty_received < qty`. Ask the agent the same question in other words
+   and see when the stand-in still finds your example.
+4. If you have Postgres, set `AGENT_DATABASE_URL`, run the chapter
+   again and compare the error messages. Then lower the time limit to
+   200 milliseconds and find a normal query that it stops.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Reporting database | A separate copy of the ERP data, with only the tables and columns that readers may see, refreshed on a schedule |
+| Read-only connection | A database connection on which every change (INSERT, UPDATE, DELETE) fails |
+| SQL guard | Our code that checks every SQL statement before it runs and refuses anything unsafe |
+| Parse tree | The structure a parser builds from text, showing the statement, its tables, columns and conditions |
+| Allow-list | A list of what is permitted; everything not on it is refused |
+| Row limit | The most rows a query may return, added by the guard as a LIMIT |
+| Statement timeout | The longest time a single statement may run before the database stops it |
+| Least privilege | Give every login only the rights its job needs, and nothing more |

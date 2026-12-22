@@ -1,0 +1,748 @@
+# Setting up Python, the packages and a model {#sec-ch04}
+
+**In this chapter**
+
+- How to get the book's repository, create a virtual environment, install the four packages and run the tests.
+- What lives in each folder of the repository, and how the chapter tags work.
+- The three kinds of model you can use: the stand-in, a local model with Ollama, and a hosted model through an API.
+- How one setting, `ERP_AGENT_MODEL`, picks the model for every chapter, and why the agents never see the difference.
+- How recordings (cassettes) let the book's website show a real model's answers without a key.
+
+## Monday morning, before the first question
+
+It is Monday 2 February 2026 at Pinecrest Outfitters. Dana Brooks, the
+controller, wants the January books closed this week. In @sec-ch02 we
+built a small agent that looks up a number in the ledger. Now a
+developer on the finance systems team wants to run that agent on their
+own computer, and later with a real language model.
+
+Before the first useful question, there is setup. Which Python? Which
+packages? Which model? Does the model need a key? May finance data go to
+a server outside the company? None of these questions is hard, but each
+one can stop you for an afternoon. This chapter answers them in order.
+
+If you followed books 1, 2 or 3, the first half will look familiar.
+Book 3, chapter 4, covers the same Python tools. Here we spend more time
+on the second half: choosing a model.
+
+## What you need
+
+| Tool | Why you need it | Version |
+|------|-----------------|---------|
+| Python | Runs all the code in this book | 3.10 or newer |
+| Git | Downloads the repository and switches between chapter versions | Any recent version |
+| VS Code | A code editor, with Python and Jupyter extensions | Optional |
+| Quarto | Builds the book website from the chapter files | Optional, 1.6 or newer |
+| Ollama | Runs a language model on your own computer | Optional, from @sec-ch04-ollama |
+
+Check your Python version in a **terminal**, the window where you type
+commands.
+
+```bash
+py --version             # Windows
+python3 --version        # macOS and Linux
+```
+
+If you see `Python 3.10` or a higher number, you are ready. If not,
+install Python from python.org. Install Git from git-scm.com, or with
+your system's package tool. Quarto comes from quarto.org. You can run all
+the code without it.
+
+## Get the code
+
+All the chapters, the code and the tests live in one **repository** on
+GitHub. A repository is a folder whose full history Git saves. To
+**clone** it means to download it with that history.
+
+```bash
+git clone https://github.com/AmitXShukla/erpagents.git
+cd erpagents
+```
+
+Each chapter is also a YouTube episode, and the code grows as the book
+goes on. So the repository has a **tag** for each chapter: `ch01`,
+`ch02`, `ch03` and so on. A tag is a fixed name for one moment in the
+repository's history. The latest version lives on the `main` branch.
+
+```bash
+git tag                  # list all tags
+git checkout ch04        # the code as it was at this chapter
+git checkout main        # back to the latest version
+```
+
+Git says you are in "detached HEAD" state after `git checkout ch04`.
+That is normal. Switch back to `main` before you change any files.
+
+## Install in five commands
+
+A **virtual environment** is a private folder of Python packages for one
+project. Without it, every project on your computer shares one set of
+packages, and an upgrade for one project can break another. Python has a
+tool for this built in, called `venv`.
+
+::: {.panel-tabset}
+
+## Windows
+
+```bash
+py -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+pip install -e .
+pip install -r requirements.txt
+```
+
+## macOS and Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -e .
+pip install -r requirements.txt
+```
+
+:::
+
+Here is what each line does.
+
+1. `venv .venv` creates the environment in a folder called `.venv`.
+2. `activate` turns it on. Your prompt now starts with `(.venv)`. Do
+   this again in every new terminal.
+3. We upgrade **pip**, Python's package installer, because old versions
+   cannot do an editable install.
+4. `pip install -e .` installs our code. The dot means "the package in
+   this folder". The `-e` flag makes it an **editable install**: pip
+   links to the `src/` folder instead of copying it. When you change a
+   file in `src/erp_agents/`, Python uses your change the next time it
+   imports the package. This one command installs all four packages,
+   plus pandas, pydantic, httpx and the other libraries they need.
+5. `pip install -r requirements.txt` adds the tools for the whole book,
+   such as Jupyter and pytest.
+
+Notice what is not on the list: no model, no key and no account. Every
+chapter runs without them.
+
+## Run the tests
+
+The `tests/` folder holds automatic checks for all four packages.
+**pytest** is the most common test tool for Python.
+
+```bash
+pytest -q
+```
+
+The `-q` flag means "quiet". pytest prints one dot per test and a short
+summary. The last line should say how many tests `passed`, with no
+failures. The tests use the stand-in model, so they need no network.
+
+If you installed Quarto, you can build the book and read it in your
+browser:
+
+```bash
+quarto preview book
+```
+
+Quarto runs every code cell in every chapter, builds the website and
+opens it. Press `Ctrl+C` in the terminal to stop it.
+
+## A tour of the repository
+
+| Path | What it holds |
+|------|---------------|
+| `book/` | The chapters, one Quarto file (`.qmd`) each: text, diagrams and Python code |
+| `book/_quarto.yml` | The table of contents and settings: title, parts, chapter order, theme |
+| `book/custom.scss` | The website theme: white pages with indigo and amber accents |
+| `book/partN/cassettes/` | Saved replies of a real model, one file per chapter (only after you record) |
+| `src/erp_gl/` | The general ledger from book 1, copied unchanged |
+| `src/erp_p2p/` | Procure to pay from book 2, copied unchanged |
+| `src/erp_o2c/` | Order to cash from book 3, copied unchanged |
+| `src/erp_agents/` | This book: the model clients, the stand-in, tools, the agent loop, the action log, approvals and Pinecrest's January 2026 |
+| `tests/` | Automatic checks for all four packages |
+| `pyproject.toml` | The package name, the Python version it needs and the libraries it depends on |
+| `requirements.txt` | Extra tools for the whole book, such as Jupyter, pytest and the Postgres driver |
+| `.github/workflows/publish-book.yml` | The GitHub workflow that tests the code and publishes the website |
+
+Why copy books 1 to 3? Our agents answer questions that cross modules,
+such as a supplier invoice (book 2) that hits an expense account in the
+ledger (book 1). All three modules post into one general ledger. A copy
+of each means one clone, one install, and code that works exactly as
+those books describe it.
+
+The `erp_agents` package is small. Each file has one job.
+
+| Module | What it holds | First used in |
+|--------|---------------|---------------|
+| `llm.py` | `Reply`, `ToolCall`, the three provider classes, `make_model()` and `get_model()` | This chapter |
+| `standin.py` | `StandInModel`, the rule-based stand-in | @sec-ch02 |
+| `cassette.py` | `RecordingModel` and `ReplayModel` | This chapter |
+| `tools.py` | The `@tool` decorator and `ToolBox` | @sec-ch06 |
+| `agent.py` | `Agent`, the loop around a model | @sec-ch02 |
+| `company.py` | `build_pinecrest()`: January 2026 through the real module code | @sec-ch05 |
+| `erp_tools.py` | Thirteen read-only tools over Pinecrest's ERP | @sec-ch06 |
+| `audit.py` | `ActionLog` and `ApprovalQueue` | Chapter 13 |
+| `charts.py` | The book's chart colours | Every chapter with a chart |
+
+## Check your environment
+
+Now we run code. This cell prints the versions of Python and three key
+libraries. **pandas** holds tables, **pydantic** checks the arguments a
+model sends to a tool, and **httpx** sends requests to model servers.
+Then it checks that the four packages load from the same `src` folder.
+If they do not, Python found an old copy from another book's
+environment.
+
+```{python}
+import platform
+from pathlib import Path
+from importlib.metadata import version
+
+import erp_gl, erp_p2p, erp_o2c, erp_agents
+
+print(f"Python {platform.python_version()} on {platform.system()}")
+for dist in ["pandas", "pydantic", "httpx", "erp-agents"]:
+    print(f"  {dist:<11} {version(dist)}")
+
+folders = {Path(p.__file__).parent.parent for p in (erp_gl, erp_p2p, erp_o2c, erp_agents)}
+print("All four packages import from one folder:", len(folders) == 1)
+```
+
+If the last line says `True`, your setup works. All four packages come
+from one distribution, `erp-agents`, which is why only one version
+number shows for them.
+
+## Build Pinecrest's January
+
+The agents in this book need a company to look at. `build_pinecrest()`
+replays January 2026 through the real code of books 1 to 3: web and
+wholesale orders, shipments, invoices, card payouts, purchase orders,
+supplier invoices, payment runs and payroll. It uses fixed random seeds,
+so every reader gets exactly the same company. We time it, because many
+chapters start with this call.
+
+```{python}
+import time
+from erp_agents.company import build_pinecrest
+
+start = time.perf_counter()
+erp = build_pinecrest()
+seconds = time.perf_counter() - start
+
+print(f"Built in {seconds:.1f} seconds. As of {erp.as_of}, today is {erp.today}.")
+erp.summary()
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers, suppliers and staff are not real.
+We generate a month of business with Python and post it through the
+real code of books 1 to 3. A few loose ends are left on purpose for the
+agents to find later. Real ERP data has the same shape, so everything
+you learn here works on real data too.
+:::
+
+On most laptops the build takes a second or two. @sec-ch05 looks at
+these tables one by one.
+
+## Choosing a model
+
+So far nothing needed a language model. A **language model** is a
+program that reads text and predicts the text that should come next. A
+model that supports **tool calling** can also answer with a request to
+run one of our functions, such as `cash_balance`. That is all an agent
+needs from a model (@sec-ch03).
+
+Models read and write text in **tokens**. A token is a short piece of a
+word, about four characters of English on average. A model's speed, its
+memory limit and its price are all counted in tokens. Every `Reply` in
+our code reports `input_tokens` and `output_tokens`.
+
+You have three choices.
+
+| | Stand-in | Local model (Ollama) | Hosted model (API) |
+|---|---|---|---|
+| Cost | Free | Free (your own computer) | Pay per token |
+| Privacy | Nothing leaves your computer | Nothing leaves your computer | Your prompts and the tool results go to the provider |
+| Setup | None | Install Ollama, download a model | Create an account and an API key |
+| Quality | Fixed rules, no real language skill | Good for many tasks; smaller models make more mistakes | Usually the strongest, varies by model |
+| Needs internet | No | Only to download the model | Yes, for every request |
+| Best for | Learning, tests, the book website | Real work on finance data, the book's recommended real model | Comparing results, or when the company has approved a provider |
+
+### The stand-in (the default)
+
+The **stand-in model** is a few hundred lines of plain rules in
+`standin.py`. It matches words in the question to tool names and
+descriptions, fills arguments with patterns, and writes a mechanical
+answer that starts with "Here is what I found." It does not understand
+anything. @sec-ch02 explains why the book needs it.
+
+It is the default because the website is built on GitHub, where there
+is no model and no key. It also suits tests, because it gives the same
+answer every time. In this book, every output you see comes from the
+stand-in, unless the text says it was played back from a recording.
+
+### A local model with Ollama {#sec-ch04-ollama}
+
+A **local model** runs on your own computer. **Ollama** is a free
+program that downloads open models and runs them behind a small web
+server on your machine, at `http://localhost:11434`. Our `OllamaModel`
+class talks to that server.
+
+This is the book's recommended real model, for one reason: privacy.
+Pinecrest's ledger, supplier invoices and customer balances never leave
+the computer. There is no key to protect and no bill at the end of the
+month. The price you pay is memory and patience.
+
+A note on hardware. A model's size is counted in **parameters**, the
+numbers it learned during training. Smaller models need less memory and
+run faster, but they make more mistakes. To save memory, a model is
+often stored in a compressed 4-bit form. As a rough guide, a model with
+about 8 billion parameters in 4-bit form needs around 5 to 6 GB of
+memory, plus some room for the conversation. A graphics card (GPU) with
+enough memory makes a model much faster. Without one, the model runs on
+the main processor and still works, only more slowly. Speed depends on
+your computer, the model and the length of the conversation, so try it
+and see.
+
+Install Ollama from ollama.com. On macOS and Windows, download the app.
+On Linux, the site gives a one-line install script. Then download a
+model and check that the server runs.
+
+```bash
+# Linux (macOS and Windows: download the app from https://ollama.com)
+curl -fsSL https://ollama.com/install.sh | sh
+
+ollama pull qwen3        # download the model (several GB, once)
+ollama list              # the models on this computer
+ollama serve             # start the server, if the app is not already running it
+```
+
+Model families change quickly. New ones appear every few months, and
+the best choice today will not be the best choice next year. The book
+uses `qwen3` as its example because it is open and supports tool
+calling. At the time of writing, the plain name `qwen3` downloads a
+version with about 8 billion parameters, and a tag such as `qwen3:4b`
+picks a smaller one. Whatever you choose, pick a model that supports
+**tools**. Ollama's model pages mark these models with a "tools" label.
+A model without tool support can chat, but it cannot drive an agent.
+
+### A hosted model through an API
+
+A **hosted model** runs on a provider's servers. You send each request
+over the internet through an **API** (application programming
+interface), a fixed format for requests and answers. You pay for each
+token you send and receive. An **API key** is a secret text that proves
+who you are and lets the provider bill you.
+
+Our code supports two formats, and they cover most providers:
+
+- **OpenAI-compatible.** Many hosted services, and many local servers
+  such as vLLM, LM Studio and llama.cpp, accept the OpenAI chat
+  completions format. One class, `OpenAICompatibleModel`, works with all
+  of them. You give it the server address.
+- **Anthropic.** The Anthropic Messages API has its own format.
+  `AnthropicModel` handles it.
+
+Hosted models are often the strongest, and they need no powerful
+computer. But every tool result travels to the provider, and for an ERP
+agent the tool results are your finance data.
+
+::: {.callout-important title="Finance data and hosted models"}
+A tool result can hold supplier bank details, customer balances, payroll
+totals or unpublished revenue. Sending it to a hosted model sends it
+outside the company. Before you point an agent at real company data,
+ask your company first. Many companies have a list of approved
+providers, a contract that covers how the provider stores data, and
+rules about which data may be sent. A local model keeps the data
+in-house, which is why many finance teams start there.
+:::
+
+## One setting picks the model
+
+Every chapter gets its model the same way. One **environment variable**,
+`ERP_AGENT_MODEL`, holds a short text that names the model. An
+environment variable is a named setting that the terminal passes to
+every program it starts. Your code reads it, so you never change the
+code to change the model.
+
+| `ERP_AGENT_MODEL` | Model | Key needed |
+|-------------------|-------|------------|
+| `stand-in` (or not set) | The rule-based stand-in | No |
+| `ollama:qwen3` | `qwen3` in Ollama on your computer | No |
+| `openai:<model>` | A model on OpenAI's API | `OPENAI_API_KEY` |
+| `openai:<model>@<base_url>` | A model on any OpenAI-compatible server | Depends on the server |
+| `anthropic:<model>` | A model on Anthropic's API | `ANTHROPIC_API_KEY` |
+
+You set it in the terminal before you start Jupyter or Quarto:
+
+```bash
+export ERP_AGENT_MODEL=ollama:qwen3          # macOS and Linux
+$env:ERP_AGENT_MODEL = "ollama:qwen3"        # Windows PowerShell
+
+export ERP_AGENT_MODEL=openai:my-model@http://localhost:8000/v1   # a local OpenAI-compatible server
+export ANTHROPIC_API_KEY=...                 # paste your key here, in the terminal only
+export ERP_AGENT_MODEL=anthropic:my-model
+```
+
+`my-model` stands for the model name your provider gives you. To go back
+to the stand-in, remove the variable with `unset ERP_AGENT_MODEL`, or
+open a new terminal.
+
+::: {.callout-warning title="Never put a key in your code"}
+An API key is like a password with a credit card attached. Keep it in an
+environment variable (`OPENAI_API_KEY` or `ANTHROPIC_API_KEY`), never in
+a `.py` or `.qmd` file, and never in git. Once a key is pushed to GitHub,
+even for a minute, treat it as stolen: delete it at the provider and
+make a new one. Our provider classes read the key from the environment
+for you. The book's code never asks you to type a key into a cell.
+:::
+
+Two functions do the work. `make_model()` turns a spec text into a
+model object. `get_model()` reads `ERP_AGENT_MODEL` and calls
+`make_model()` for you.
+
+```{python}
+from erp_agents import make_model, get_model
+
+for spec in ["stand-in", "ollama:qwen3", "openai:my-model@http://localhost:8000/v1",
+             "anthropic:my-model"]:
+    model = make_model(spec)
+    print(f"{spec:<42} -> {type(model).__name__:<22} name {model.name}")
+
+model = get_model()
+print("\nThis book was built with:", model.name)
+```
+
+Creating a provider object sends nothing. A request goes out only when
+an agent calls `.chat()`.
+
+The last line shows `stand-in`, because the book is built without a
+model. If you set `ERP_AGENT_MODEL=ollama:qwen3` and run this cell on
+your computer, it prints `ollama:qwen3`. The chapters use
+`get_model(cassette="ch02")` and so on, which adds the recordings we
+meet in @sec-ch04-cassettes.
+
+## Three formats, one Reply
+
+The three providers want the same information: the conversation, the
+tool list, and the settings. But each one wants it in a different JSON
+shape. To see the differences, we build one small conversation with
+one real Pinecrest tool, `cash_balance`. The stand-in picks the tool
+call, and the tool runs on the January ledger.
+
+```{python}
+from erp_agents import StandInModel, as_text
+from erp_agents.erp_tools import erp_toolbox
+
+box = erp_toolbox(erp)
+tools = [box["cash_balance"].schema()]
+conversation = [
+    {"role": "system", "content": "You are a careful finance assistant."},
+    {"role": "user", "content": "What was our cash balance on 2026-01-31?"},
+]
+reply = StandInModel().chat(conversation, tools)      # the stand-in asks for a tool
+print(reply)
+
+call = reply.tool_calls[0]
+result = box.call(call.name, call.arguments)          # our code runs the tool
+conversation += [reply.as_message(),
+                 {"role": "tool", "tool_call_id": call.id, "name": call.name,
+                  "content": as_text(result)}]
+```
+
+That `Reply` is the shape every model returns in this book: text in
+`content`, tool requests in `tool_calls`, the model's name, and token
+counts in `usage`. The stand-in estimates its token counts. A real
+model's server reports them.
+
+Now the conversation has all four kinds of message: system, user,
+assistant with a tool call, and the tool result. We ask each provider
+class for the request body it would send. `request_body()` only builds
+the JSON. It does not send it. A small helper prints each message on one
+line and puts short labels in place of the long parts: the tool result,
+the tool description and the parameter schema.
+
+```{python}
+import json
+from erp_agents import OllamaModel, OpenAICompatibleModel, AnthropicModel
+
+def show_body(body):
+    hide = {json.dumps(as_text(result)): '"<tool result JSON>"',
+            json.dumps(tools[0]["description"]): '"<description>"',
+            json.dumps(tools[0]["parameters"]): "{<parameter schema>}"}
+    for key, value in body.items():
+        lines = [json.dumps(m) for m in value] if key == "messages" else [json.dumps(value)]
+        for old, short in hide.items():
+            lines = [line.replace(old, short) for line in lines]
+        print(f"{key}:", *lines, sep="\n    " if key == "messages" else " ")
+
+show_body(OllamaModel("qwen3").request_body(conversation, tools))
+```
+
+The Ollama body is the closest to our own format. The tool list wraps
+each tool in `{"type": "function", "function": ...}`. The tool call's
+arguments travel as a JSON object, the call has no id, and the tool result names the tool
+with `tool_name`.
+
+```{python}
+show_body(OpenAICompatibleModel("my-model").request_body(conversation, tools))
+```
+
+The OpenAI-compatible body also wraps tools as `"function"`. Look at the
+assistant message: each tool call has an `id` and a `"type": "function"`,
+and its `arguments` are a JSON **text**, a string with escaped quotes,
+not an object. The tool result points back to the call with
+`tool_call_id`.
+
+```{python}
+show_body(AnthropicModel("my-model").request_body(conversation, tools))
+```
+
+The Anthropic body is different in three ways. The system prompt is not
+a message: it moves to its own `system` field. The tool list has no
+`"function"` wrapper, and the schema is called `input_schema`. And tool
+calls and tool results travel as **content blocks**: the assistant's
+message holds a `tool_use` block, and the tool result goes back inside
+a *user* message as a `tool_result` block. The API also needs
+`max_tokens`, an upper limit on the length of the answer.
+
+| | Ollama | OpenAI-compatible | Anthropic |
+|---|---|---|---|
+| System prompt | A message | A message | A separate `system` field |
+| Tool list | Wrapped as `"function"` | Wrapped as `"function"` | Plain, with `input_schema` |
+| Tool call arguments | A JSON object | A JSON text | A JSON object in a `tool_use` block |
+| Tool result | A `tool` message | A `tool` message | A `tool_result` block in a user message |
+
+Our classes hide all of this. Each one turns our messages into its
+provider's format on the way out, and the provider's answer back into a
+`Reply` on the way in. So every agent in this book sees the same
+`Reply`, whatever model sits behind it. A new provider needs one new
+class with a `chat()` method, and no agent changes.
+
+```{mermaid}
+%%| label: fig-model-choice
+%%| fig-cap: "One setting picks the model. Every model returns the same Reply, so the agent never knows which one it talks to. A real model can record its replies in a cassette, and the stand-in plays them back when the book is built on GitHub."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    ENV["ERP_AGENT_MODEL"] --> MM["get_model and make_model"]
+    MM --> SI["StandInModel"]
+    MM --> OL["OllamaModel"]
+    MM --> OA["OpenAICompatibleModel"]
+    MM --> AN["AnthropicModel"]
+    SI --> RP["the same Reply"]
+    OL --> RP
+    OA --> RP
+    AN --> RP
+    RP --> AG["Agent"]
+    OL -- "ERP_AGENT_RECORD=1" --> REC["RecordingModel"]
+    REC --> CAS["cassettes/chNN.json"]
+    CAS --> RPL["ReplayModel on GitHub"]
+    SI -- "fallback" --> RPL
+    RPL --> RP
+```
+
+## Recordings: record once, play back many times {#sec-ch04-cassettes}
+
+The book website is built on GitHub, with the stand-in. How can it show
+a real model's answers without a key on GitHub? The answer is a **cassette**: a file of saved model replies, named after
+the old tapes that recorded sound once and played it many times. It
+works in two steps.
+
+1. **Record.** On your own computer, with a real model and the variable
+   `ERP_AGENT_RECORD=1`, `get_model(cassette="ch04")` wraps the model in
+   a `RecordingModel`. Every reply is saved in `cassettes/ch04.json`,
+   next to the chapter file.
+2. **Replay.** On GitHub, with the stand-in, `get_model(cassette="ch04")`
+   finds that file and wraps the stand-in in a `ReplayModel`. When a
+   request comes that was recorded, it returns the saved reply. When a
+   request is new, it asks the stand-in.
+
+How does the replay know that a request "came before"? It computes a
+**fingerprint**: a short id made from the messages and the tool names.
+The same messages give the same fingerprint. Tool call ids are left out,
+because each model invents its own. Our sample company is the same every
+time, so the same question leads to the same tool results and the same
+fingerprints.
+
+Let us see it work. We cannot call a real model while the book is built,
+so we write a tiny fake model for this demo. It is not a language model.
+It returns one fixed sentence, so that you can tell its reply from the
+stand-in's.
+
+```{python}
+import tempfile
+from erp_agents import Reply, RecordingModel, ReplayModel, fingerprint
+
+class FakeDemoModel:
+    """A FAKE model for this demo only. It always returns the same sentence."""
+    name = "fake-demo-model"
+
+    def chat(self, messages, tools=None):
+        return Reply(content="FAKE REPLY: this text comes from the demo class, not a real model.",
+                     model=self.name)
+
+folder = Path(tempfile.mkdtemp())
+recorder = RecordingModel(FakeDemoModel(), folder / "ch04.json")
+recorder.chat(conversation, tools)
+print("Replies saved:", recorder.saved)
+print("Fingerprint of the request:", fingerprint(conversation, tools))
+print((folder / "ch04.json").read_text()[:300])
+```
+
+The cassette is plain JSON: the fingerprint is the key, and the saved
+`Reply` is the value. You can read it, and you can commit it to git like
+any other file. It holds the model's replies, never a key.
+
+Now we play it back with the stand-in as the fallback. First we ask the
+recorded question again. Then we ask a new one.
+
+```{python}
+replay = ReplayModel(folder / "ch04.json", fallback=StandInModel())
+print("Model name:", replay.name)
+
+same = replay.chat(conversation, tools)
+print("Recorded request ->", same.content)
+
+new_question = [conversation[0],
+                {"role": "user", "content": "What was our cash balance on 2026-01-15?"}]
+other = replay.chat(new_question, tools)
+print("New request      ->", other.model, "asks for", [c.as_dict() for c in other.tool_calls])
+print(f"Hits {replay.hits}, misses {replay.misses}")
+```
+
+The recorded request is a **hit**: the saved reply comes back, without
+calling any model. The new question is a **miss**: the fingerprint is
+not in the file, so the stand-in answers it. The name `replay of
+fake-demo-model` tells you where the recorded answers came from. When a
+chapter shows a replayed answer, the name says which real model wrote
+it.
+
+`get_model()` does this wrapping for you. Here we point it at our
+temporary folder with the variable `ERP_AGENT_CASSETTES`, and we pass
+`"stand-in"` so that the cell behaves the same on every computer.
+
+```{python}
+import os
+
+os.environ["ERP_AGENT_CASSETTES"] = str(folder)
+try:
+    print(get_model("stand-in", cassette="ch04").name)   # the cassette exists: replay
+    print(get_model("stand-in", cassette="ch99").name)   # no cassette: the plain stand-in
+finally:
+    del os.environ["ERP_AGENT_CASSETTES"]
+```
+
+To record the whole book with your own model, set both variables and
+render the book. Quarto's `--cache-refresh` makes it run every cell
+again instead of using saved results.
+
+```bash
+export ERP_AGENT_MODEL=ollama:qwen3 ERP_AGENT_RECORD=1
+quarto render book --to html --cache-refresh     # writes book/partN/cassettes/chNN.json
+
+unset ERP_AGENT_RECORD                            # stop recording
+git add book/*/cassettes                          # commit the recordings
+```
+
+A recording is a snapshot of one model on one day. If you change a
+chapter's question or a tool, the fingerprint changes and the chapter
+falls back to the stand-in until you record again. That is safe: the
+book never shows an answer that belongs to a different question.
+
+## Publishing the website
+
+The workflow file `.github/workflows/publish-book.yml` runs on GitHub's
+computers every time you push to `main`. A **workflow** is a list of
+steps that GitHub runs for you. Ours installs the packages, runs the
+tests, starts a Postgres database for the chapters in Part 2, renders
+the book and pushes the website to a branch called `gh-pages`. If the
+tests fail, the website is not published.
+
+The workflow sets `ERP_AGENT_MODEL: stand-in`. There are no keys in it
+and no model on GitHub's computers. The stand-in plays back any
+cassettes you committed, so the website can still show a real model's
+answers where you recorded them.
+
+To turn on GitHub Pages for your own copy of the repository, do this
+once:
+
+1. In the repository on GitHub, open **Settings > Actions > General >
+   Workflow permissions**, choose "Read and write permissions" and save.
+2. Push to `main`, or run the workflow by hand from the **Actions** tab.
+   The first run creates the `gh-pages` branch.
+3. Open **Settings > Pages > Build and deployment**. Choose the source
+   "Deploy from a branch", the branch `gh-pages` and the folder
+   `/ (root)`. Save.
+
+After a minute or two, the website appears at
+`https://<your-user>.github.io/erpagents/`.
+
+::: {.callout-warning title="Common setup mistakes"}
+- **Virtual environment not active.** The prompt does not start with
+  `(.venv)`, and `import erp_agents` fails. Activate it in every new
+  terminal.
+- **An old package in the same environment.** Use a fresh virtual
+  environment for each book. The environment check prints `False` when
+  Python finds another book's copy.
+- **The variable is set in a different terminal.** `ERP_AGENT_MODEL`
+  only reaches programs started from the terminal where you set it.
+  Set it, then start Jupyter or Quarto from that same terminal.
+- **Ollama is not running.** An agent fails with a connection error to
+  `localhost:11434`. Start the Ollama app or run `ollama serve`.
+- **The model cannot call tools.** The agent answers without looking
+  anything up, or the server returns an error about tools. Choose a
+  model marked "tools" on its Ollama page.
+:::
+
+## Summary
+
+- Clone the repository, create a virtual environment, then run
+  `pip install -e .`, `pip install -r requirements.txt` and `pytest -q`.
+  Tags `ch01`, `ch02` and so on match the videos.
+- Four packages: `erp_gl`, `erp_p2p` and `erp_o2c` from books 1 to 3,
+  unchanged, and `erp_agents` from this book.
+- You can choose three kinds of model. The stand-in is free and fixed.
+  A local model with Ollama is free and private. A hosted model is
+  often the strongest but costs money per token and sends data outside
+  the company.
+- One environment variable, `ERP_AGENT_MODEL`, picks the model for every
+  chapter. Keys live in `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, never
+  in code or in git.
+- Ollama, OpenAI-compatible servers and Anthropic each want a different
+  JSON format. Our classes hide the differences, so every agent sees the
+  same `Reply`.
+- Cassettes record a real model's replies once, found later by a
+  fingerprint of the request. On GitHub the stand-in plays them back,
+  so the website needs no key.
+
+## Try it yourself
+
+1. Run `pytest -q` and count the tests. Then open `tests/test_agents.py`
+   and find one test that checks the stand-in's tool call. Why can this
+   test check an exact tool call, when a test with a real model could
+   not?
+2. Build the request bodies again with a second tool, `box["find_supplier"]`.
+   In which format does the tool list grow in the same way, and in which
+   does it look different?
+3. Change the date in `new_question` to `2026-01-31`, the same question
+   we recorded, and run the replay cell again. Is it a hit now? Count the
+   messages in `new_question` and in `conversation`, and explain the
+   result with the word fingerprint.
+4. If you have installed Ollama, set `ERP_AGENT_MODEL=ollama:qwen3`,
+   start Jupyter from the same terminal and run the `get_model()` cell.
+   Then run the agent from @sec-ch02 and compare its answer with the
+   stand-in's "Here is what I found." Which one is easier to read? Which
+   one is easier to check?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Virtual environment | A private folder of Python packages for one project |
+| Editable install | An install that links to your source folder instead of copying it |
+| Ollama | A free program that downloads open models and runs them on your own computer |
+| Local model | A language model that runs on your own computer, so data never leaves it |
+| Hosted model | A language model that runs on a provider's servers, reached over the internet |
+| API key | A secret text that proves who you are to a hosted model's provider |
+| Environment variable | A named setting the terminal passes to every program it starts, such as `ERP_AGENT_MODEL` |
+| Cassette | A file of saved model replies, played back later instead of calling the model |
+| Token | A short piece of a word; models read, write and bill text in tokens |

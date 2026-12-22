@@ -1,0 +1,695 @@
+# Tools and function calling {#sec-ch06}
+
+**In this chapter**
+
+- What a tool is, and why we treat it as a promise.
+- How function calling works: the model writes a request, and our code runs it.
+- How the `@tool` decorator turns a Python function into a JSON Schema, and how it checks the model's arguments.
+- Seven rules for good tools, and what happens when a tool is badly named.
+- How to give an agent a new skill: a tool that finds supplier invoices entered twice.
+
+## "Did we pay anyone twice?"
+
+It is Monday, 2 February 2026, at Pinecrest Outfitters. Luis Ortega,
+the accounts payable clerk, is getting ready for the next payment run.
+A **payment run** is a batch of supplier payments that the company sends
+on one day. Before money leaves the bank, Luis wants to know one thing:
+
+> "Are there any duplicate supplier invoices?"
+
+A **duplicate invoice** is the same bill from a supplier, entered into
+the ERP twice. If nobody notices, the company pays it twice. In a large
+ERP with thousands of invoices a month, this is one of the most common
+ways money leaks out.
+
+Luis types the question into the agent from @sec-ch02. The agent has the
+13 read-only tools that Pinecrest's ERP offers. Let us see what it does.
+
+```{python}
+from erp_agents import Agent, get_model
+from erp_agents.company import build_pinecrest
+from erp_agents.erp_tools import erp_toolbox
+
+erp = build_pinecrest()          # the sample company, end of January 2026
+box = erp_toolbox(erp)           # 13 read-only tools
+model = get_model(cassette="ch06")
+
+agent = Agent(model, box)
+before = agent.run("Are there any duplicate supplier invoices?")
+before.show()
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its suppliers and its staff are not real. We
+generate one month of business, January 2026, with the real code of
+books 1 to 3: web and wholesale orders, five purchase orders, nine
+supplier invoices and four supplier payments. Real ERP data has the same
+shape, so everything you learn here works on real data too.
+:::
+
+The output above comes from the book's stand-in model (@sec-ch02), not
+from a real language model. The stand-in picked `supplier_invoices`,
+because the question shares the words "supplier" and "invoice" with
+that tool. It listed the vouchers. A **voucher** is the ERP's record of
+one supplier invoice (book 2). But a list of nine vouchers is not an
+answer. Luis would still have to compare every row by hand.
+
+A real model would do better with the words. It might say that no tool
+checks for duplicates, or it might read the list and try to compare the
+rows itself. That is risky. A model that compares rows in its head can
+miss a pair or invent one. The safe fix is the same for every model: we
+write a tool that does the check in Python, and we let the model call it.
+
+That is the job of this chapter. By the end, the agent answers Luis's
+question with two voucher ids.
+
+## A tool is a promise
+
+A **tool** is a Python function that an agent is allowed to call. You met
+one in @sec-ch02, where we wrote its description by hand. Now we look at
+tools closely.
+
+Think of a tool as a promise between our code and the model. The model
+cannot see our code. It sees only four things, and our code must keep
+each promise:
+
+| The model sees | The promise |
+|---|---|
+| A clear **name** | `cash_balance` does exactly what its name says |
+| A **description** | It says what the tool returns and when to use it |
+| Typed **inputs** | `as_of` is a date, `account` is a four-digit text |
+| A small **output** | A few rows of JSON, not a whole table |
+
+If a promise is broken, the agent fails. A vague name means the model
+never picks the tool. A wrong type means the call crashes. A huge output
+means the model drowns in rows. The rest of this chapter is about
+keeping these four promises.
+
+## Function calling in plain words
+
+Here is the most important fact about tools. **The model never runs
+code.** A language model only writes text. When it wants a tool, it
+writes a short request in JSON: the tool's name and its arguments. Our
+code reads that request, runs the function, and sends the result back as
+JSON text. Then the model writes the next message.
+
+This way of working is called **function calling** (some APIs call it
+"tool use"). Most model APIs support it, local and hosted. The
+details of the JSON differ a little between providers, and the classes
+in `erp_agents.llm` hide those differences from us.
+
+```{mermaid}
+sequenceDiagram
+    participant L as Luis
+    participant A as Agent loop, our code
+    participant M as Model
+    participant T as ToolBox, our code
+    L->>A: question
+    A->>M: messages and tool schemas
+    M-->>A: tool call as JSON, name and arguments
+    A->>T: call name with arguments
+    T->>T: validate arguments
+    T->>T: run the Python function
+    T-->>A: result as JSON, or an error
+    A->>M: messages plus the tool result
+    M-->>A: plain text answer
+    A-->>L: answer
+```
+
+The diagram shows one function call. The model writes JSON. Our code
+checks it, runs the function and turns the result into JSON. The model
+reads the result and writes an answer, or asks for another tool.
+
+Let us look at the real messages from Luis's run. The third message is
+the model's request, and the fourth is our code's reply.
+
+```{python}
+import json
+
+request, result = before.messages[2], before.messages[3]
+print(json.dumps(request, indent=2))
+print({k: (v[:80] + " ...") if k == "content" else v for k, v in result.items()})
+```
+
+The request has a `tool_calls` list. Each call has an `id`, a `name` and
+`arguments`. Our reply has the role `tool`, the same id, and the result
+as JSON text in `content`. The id ties the result to the request, which
+matters when a model asks for two tools at once. This message came from
+the stand-in, but a real model's request has the same shape once our
+provider class has converted it.
+
+Notice who does what. The model only chooses: which tool, which
+arguments. Our code does everything that touches data. This split is the
+base of every safety rule in this book. A model can write any request it
+likes, but our code decides what actually runs.
+
+## The `@tool` decorator
+
+To choose a tool, the model needs a description of every tool it may
+call. That description is written in **JSON Schema**, a standard way to
+describe the shape of JSON data: which fields exist, what type each one
+has and which ones are required.
+
+Writing JSON Schema by hand is boring, and it drifts away from the code.
+Someone changes the function and forgets the schema. So the `@tool`
+decorator from `erp_agents` builds the schema from two things the
+function already has: its **type hints** and its **docstring**. A
+docstring is the text in triple quotes at the top of a function. We use
+the Google style, where an `Args:` section lists each parameter.
+
+Here is a small tool. It works out when a supplier invoice must be paid.
+
+```{python}
+from datetime import date, timedelta
+from erp_agents import tool
+
+@tool
+def due_date(invoice_date: date, terms_days: int = 30) -> date:
+    """The date a supplier invoice must be paid, from its invoice date and payment terms.
+
+    Args:
+        invoice_date: The date on the supplier's invoice, like 2026-01-19.
+        terms_days: Days the supplier gives us to pay, like 30 for net 30.
+    """
+    if terms_days < 0:
+        raise ValueError("terms_days cannot be negative.")
+    return invoice_date + timedelta(days=terms_days)
+
+print(json.dumps(due_date.schema(), indent=2))
+```
+
+This JSON is exactly what the model reads about `due_date`. Let us go
+through it part by part.
+
+- `name`: the function's name. The model writes this name in its
+  request.
+- `description`: the first paragraph of the docstring, joined into one
+  line. Everything before `Args:` becomes the description.
+- `parameters`: the JSON Schema of the arguments. It always has
+  `"type": "object"`, because the arguments travel as one JSON object.
+- `properties`: one entry per parameter.
+- `type`: the JSON type. JSON has no date type, so a `date` hint becomes
+  `"type": "string"` with `"format": "date"`. The format tells the model
+  to write a date as text in ISO form, `YYYY-MM-DD`. An `int` hint becomes
+  `"type": "integer"`.
+- `description` inside a property: the line for that parameter from the
+  `Args:` section. Example values, like `2026-01-19`, help the model
+  write the right format.
+- `default`: `terms_days` has the default 30 in Python, so the schema
+  says so, and the model may leave it out.
+- `required`: the parameters without a default. Here the model must give
+  `invoice_date`.
+
+So the docstring is not only for people. It is the text the model reads
+to decide whether and how to call the tool. Write it with the same care
+as the code.
+
+The provider classes wrap this schema in the format of their API. Here
+is the `tools` part of a request for Ollama, built with `request_body()`.
+Nothing is sent. We only build the JSON to look at it.
+
+```{python}
+from erp_agents import OllamaModel
+
+body = OllamaModel("qwen3").request_body(
+    [{"role": "user", "content": "When is invoice 24434 due?"}], [due_date.schema()])
+print(json.dumps(body["tools"], indent=2)[:420], "...")
+```
+
+The schema is the same. Ollama only puts it inside
+`{"type": "function", "function": ...}`. The OpenAI-compatible format
+does the same, and the Anthropic format calls the parameters
+`input_schema`. That is why we keep one schema in our code and let each
+provider class convert it.
+
+## Validation: never trust the arguments
+
+A model writes text, and text can be wrong. It may write
+`"yesterday"` where we asked for a date, or `"thirty"` where we asked
+for a number. So before a tool runs, our code checks the arguments. This
+step is called **validation**. The decorator uses pydantic, a Python
+library for checking data, to build a small checker from the type hints.
+
+`Tool.validate()` checks the arguments and converts them to Python
+types. The text `"2026-01-31"` becomes a real `date`, and the missing
+`terms_days` gets its default.
+
+```{python}
+print(due_date.validate({"invoice_date": "2026-01-31"}))
+```
+
+Usually we do not call `validate()` ourselves. The agent calls tools
+through a `ToolBox`, and `ToolBox.call()` validates every call before it
+runs the function. Here is a good call and two bad ones.
+
+```{python}
+from erp_agents import ToolBox
+
+small_box = ToolBox([due_date])
+print(small_box.call("due_date", {"invoice_date": "2026-01-19", "terms_days": 30}))
+print(json.dumps(small_box.call("due_date", {"invoice_date": "yesterday"}), indent=2))
+print(small_box.call("due_date", {"invoice_date": "2026-01-19", "terms_days": "thirty"}))
+```
+
+Northfork Down Works dated its invoice 19 January and gives 30 days, so
+it is due on 18 February. The bad calls did not crash. Each came back as
+a dictionary with an `error` and a `problems` list. Each problem names
+the argument and says what is wrong with it.
+
+## Errors are answers
+
+`ToolBox.call()` never raises an exception. Two more kinds of mistake
+also come back as data: a tool name that does not exist, and an
+exception inside the tool.
+
+```{python}
+print(small_box.call("pay_invoice", {"voucher_id": "VCH-260102"}))
+print(small_box.call("due_date", {"invoice_date": "2026-01-19", "terms_days": -5}))
+```
+
+A model may invent a tool name, like `pay_invoice`. The answer lists the
+tools that do exist. A tool may also fail on purpose. `due_date` raises
+a `ValueError` for negative terms, and the message comes back as
+`{"error": "ValueError: ..."}`.
+
+Why not just let the program crash? Because the agent is a loop, and a
+crash ends the loop with nothing. An error message is information. The
+agent loop puts it into the conversation like any other tool result. A
+real model can read it and act: fix the date and try again, pick another
+tool, or tell the user plainly what went wrong. The stand-in model is
+simpler. It repeats the error in its answer. Either way, Luis sees what
+happened instead of a stack trace.
+
+Write error messages for a reader. "No customer CUS-W099." is useful.
+"KeyError: 'CUS-W099'" is not. The Pinecrest tools raise clear
+`ValueError` messages for this reason.
+
+## Keep the output small
+
+A model reads every character of a tool result. Long results cost money
+with a hosted model, and time with a local one. They can also push the
+question itself out of the model's view. Chapter 27 measures this cost.
+
+So `ToolBox.call()` passes every result through `to_jsonable()`. This
+function turns ERP values into plain JSON: a `Decimal` becomes a number
+with two decimals, a `date` becomes ISO text, and a pandas DataFrame
+becomes a list of rows. A DataFrame with more than 50 rows is cut, and the
+result says so. Let us try it on Pinecrest's inventory table, with one
+row per product and fulfillment center.
+
+```{python}
+import pandas as pd
+from erp_agents import as_text, to_jsonable
+from erp_agents.llm import estimate_tokens
+
+stock = erp.o2c.inventory_frame()
+small = to_jsonable(stock)
+print("rows in the table:", len(stock))
+print("rows sent:", len(small["rows"]), "| row_count:", small["row_count"])
+print("note:", small["note"])
+print("characters sent:", len(as_text(small)), "| about", estimate_tokens(as_text(small)), "tokens")
+```
+
+The model gets 50 rows, the true `row_count` and a `note`. The note
+matters. Without it, a model might add up 50 rows and call that the
+total. With it, the model knows the list is incomplete.
+
+Even 50 rows is a lot of text. A **token** is the unit a model reads,
+about four characters of English text. The best fix is in the tool
+itself. A good tool returns the few rows that answer the question, not a
+whole table to search through. `stock_on_hand(sku)` returns two rows for
+one product. That is the right size.
+
+## Seven rules for good tools
+
+The model picks a tool by reading names and descriptions. So most tool
+design is about words. These seven rules come from the Pinecrest tools.
+
+1. **One job per tool.** `cash_balance` returns cash. It does not also
+   return receivables "while it is there". A tool with one job is easy
+   to describe, easy to pick and easy to test.
+2. **Names are a verb and a noun, or a clear noun phrase.**
+   `find_supplier`, `match_exceptions`, `open_purchase_orders`. A reader
+   can guess what each one returns. `data`, `query` and `get_stuff`
+   tell the model nothing.
+3. **Descriptions say what, when, and give an example.**
+   `payables_open` says "Supplier invoices that are posted and not yet
+   paid on a date, with due dates". Its `as_of` parameter says "like
+   2026-01-31". The example shows the model the exact format.
+4. **Ids and names are different things.** People say "Westline Parcel".
+   The ERP stores `SUP-0007`. So we have a lookup tool, `find_supplier`,
+   that turns a name into an id, and data tools like `supplier_invoices`
+   that take the id. Ids are exact. Names can be spelled many ways.
+5. **Read-only by default.** Every tool in this chapter only reads. A
+   `Tool` has a `writes` flag that is `False` unless we set
+   `@tool(writes=True)`. Part 3 uses that flag for tools that change
+   data, and even those only create proposals that a person approves.
+6. **Amounts with currency, dates in ISO form.** `to_jsonable` writes
+   dates as `2026-01-31`, never as `1/31/26`, which reads differently in
+   different countries. Pinecrest works in US dollars, and the agent's
+   system prompt says so. A company with several currencies should
+   return a `currency` field next to every amount.
+7. **Few required parameters.** `supplier_invoices(supplier_id=None)`
+   works with no arguments at all. A tool that needs six arguments gives
+   the model six chances to get one wrong.
+
+### A bad tool next to a good one
+
+Let us break rule 2 and rule 3 on purpose. Here is a stock tool with a
+vague name, a vague description and a parameter called `x`. The code
+inside is the same as the good `stock_on_hand` tool.
+
+```{python}
+from erp_agents import StandInModel
+
+@tool
+def get_stuff(x: str) -> pd.DataFrame:
+    """Gets stuff.
+
+    Args:
+        x: The thing.
+    """
+    inv = erp.o2c.inventory_frame()
+    return inv[inv.sku == x]
+
+bad_box = ToolBox([t for t in box.tools.values() if t.name != "stock_on_hand"] + [get_stuff])
+question = "How many units of TNT-1001 are in stock?"
+Agent(StandInModel(), bad_box).run(question).show()
+```
+
+With `get_stuff` in place of `stock_on_hand`, the stand-in finds no
+tool for a simple stock question. Here it is again with the good tool,
+and the score the stand-in gives each tool.
+
+```{python}
+Agent(StandInModel(), box).run(question).show()
+scores = {t.name: StandInModel().score(question, t.schema())
+          for t in (get_stuff, box["stock_on_hand"])}
+print(scores)
+```
+
+The stand-in scores a tool by the words it shares with the question.
+Words in the name and keywords count 3, other description words count
+1, and a tool needs at least 2. "Stock" and "units" give
+`stock_on_hand` a score of 6. "Gets stuff" shares nothing with the
+question, so it scores 0.
+
+Even if Luis uses the tool's own words, the bad tool fails a second
+time:
+
+```{python}
+Agent(StandInModel(), bad_box).run("Get stuff for TNT-1001").show()
+```
+
+This time the stand-in picked `get_stuff`, but it could not fill `x`.
+Its patterns know that a parameter called `sku` wants a product code.
+They know nothing about `x`, so the required argument stayed empty and
+the call was dropped.
+
+The stand-in is a word counter, so this is easy to see. A real language
+model is far better with words. It knows that "in stock" and "on the
+shelf" mean the same thing. But it depends on names and descriptions in
+the same way. It has nothing else to go on. Faced with `get_stuff(x)`
+and the description "Gets stuff", a real model must guess whether to use
+the tool and what to put in `x`. Clear words make the right choice
+likely for any model.
+
+## Pinecrest's 13 tools
+
+`erp_toolbox(erp)` gives the agent 13 tools over the ledger (book 1),
+procure to pay (book 2) and order to cash (book 3). We do not type the
+table below by hand. We build it from the `ToolBox`, so it always
+matches the code.
+
+```{python}
+pd.set_option("display.max_colwidth", None)
+
+def describe_tools(box: ToolBox) -> pd.DataFrame:
+    rows = []
+    for t in box.tools.values():
+        params = t.parameters["properties"]
+        required = t.parameters.get("required", [])
+        rows.append({"tool": t.name,
+                     "what it reads": t.description.split(". ")[0].rstrip("."),
+                     "parameters": ", ".join(p if p in required else f"{p} (optional)"
+                                             for p in params) or "none",
+                     "writes": t.writes})
+    return pd.DataFrame(rows)
+
+describe_tools(box)
+```
+
+Look at the patterns. The ledger tools take a date (`as_of`). Two tools
+are lookups (`find_customer`, `find_supplier`) that take a part of a
+name. The other customer and supplier tools take an id. Three tools
+have no required parameters at all. And the `writes` column is `False` for
+every tool. Nothing in this toolbox can change Pinecrest's data.
+
+## Tool chaining
+
+Rule 4 splits names from ids. So how does the agent answer a question
+that uses a name? Luis asks for Westline Parcel's invoices. The tool
+`supplier_invoices` wants a `supplier_id`, and the question does not
+contain one.
+
+```{python}
+chain = agent.run("List invoices from Westline Parcel")
+chain.show()
+```
+
+The agent made two calls in a row. First `find_supplier` turned the
+name "Westline Parcel" into the id `SUP-0007`. Then `supplier_invoices`
+used that id. Using the result of one tool as the input of the next is
+called **tool chaining**.
+
+Here is how the stand-in did it. It saw that `supplier_invoices` needs a
+`supplier_id`, and that the question has a capitalized name instead. It
+looked for a lookup tool, one whose name starts with `find_`, `search_`
+or `list_`, that shares a word with the missing parameter.
+`find_supplier` matched. After the first result came back, it found the
+key `supplier_id` in that result and called the real tool.
+
+A real model chains tools by reading. The parameter description says
+"Only this supplier, like SUP-0007", so the model can tell that a name
+will not do. The `find_supplier` description says it finds suppliers by
+name. A model connects the two and asks for them one after the other.
+The agent loop from @sec-ch02 makes this possible. It sends each result
+back to the model, so the model can decide on the next step.
+
+Look closely at the two invoices in the result. Same supplier. Invoice
+numbers `WP-122025` and `WP122025`. That looks like Luis's answer, but
+the agent only found it because we asked about Westline. We need a tool
+that finds such pairs for every supplier.
+
+## A new skill: finding duplicate invoices
+
+Book 2 already has a duplicate check. `find_duplicate()` looks for
+another voucher with the same supplier and the same invoice number. Let
+us ask it about the second Westline voucher.
+
+```{python}
+second = erp.p2p.invoices["VCH-260104"]
+print(second.invoice_no, "->", erp.p2p.find_duplicate(second))
+```
+
+It found nothing. Book 2's check ignores spaces and upper or lower case,
+but not dashes. `WP-122025` and `WP122025` are different texts, so the
+second bill went through and was paid.
+
+Our new tool will be stricter. Two vouchers are **duplicate candidates**
+when they have the same supplier, the same total, and the same invoice
+number after we remove every character that is not a letter or a digit
+and write the rest in upper case. We call them candidates because a
+person still decides. Some suppliers do send two real bills for the same
+amount.
+
+```{python}
+import re
+
+def clean_invoice_no(invoice_no: str) -> str:
+    """Keep letters and digits only, in upper case: 'wp-122 025' -> 'WP122025'."""
+    return re.sub(r"[^A-Za-z0-9]", "", invoice_no).upper()
+
+print(clean_invoice_no("WP-122025"), clean_invoice_no("WP122025"), clean_invoice_no("wp 122-025"))
+```
+
+Now the tool. Its docstring follows rule 3: it says what the tool
+returns, when to use it, and gives an example. We also give it
+**keywords**, extra words that people use for this problem, like
+"twice" and "same".
+
+```{python}
+paid_by = {p.invoice.voucher_id: p.payment_id for p in erp.p2p.payments.values()}
+
+@tool(keywords=("duplicate", "twice", "same", "double", "supplier", "invoice"))
+def duplicate_candidates() -> pd.DataFrame:
+    """Supplier invoices (vouchers) that may be entered twice: same supplier, same total and the same invoice number once spaces, dashes and other marks are removed. Use it before a payment run or when someone asks about double billing. For example WP-122025 and WP122025 count as the same number."""
+    rows = [{"voucher_id": v.voucher_id, "supplier": v.supplier.name,
+             "invoice_no": v.invoice_no, "total": float(v.total), "status": v.status,
+             "invoice_date": v.invoice_date, "payment_id": paid_by.get(v.voucher_id, ""),
+             "currency": "USD", "supplier_id": v.supplier.supplier_id,
+             "clean_no": clean_invoice_no(v.invoice_no)}
+            for v in erp.p2p.invoices.values()]
+    df = pd.DataFrame(rows)
+    key = ["supplier_id", "clean_no", "total"]
+    pairs = df[df.duplicated(key, keep=False)]
+    return pairs.sort_values(key + ["invoice_date"]).drop(columns="clean_no").reset_index(drop=True)
+
+found = duplicate_candidates()
+assert list(found.voucher_id) == ["VCH-260102", "VCH-260104"]
+found
+```
+
+We tested the tool on its own first, with a plain Python call and an
+`assert`. Always test a tool before you give it to an agent. If the
+tool is wrong, no model can fix it.
+
+The column order is on purpose. The voucher, the supplier, the invoice
+number, the total and the status come first, because those are what Luis
+needs to see. The stand-in's answer shows only the first five columns of
+each row. The `currency` column follows rule 6.
+
+Keywords end up in the description that the model reads. You can see
+them at the end of the schema:
+
+```{python}
+desc = duplicate_candidates.schema()["description"]
+print(desc[desc.index("Keywords:"):])
+```
+
+For the stand-in, keywords count as much as words in the tool's name.
+A real model reads them as part of the description. For both, they list
+the words people really use: Luis says "duplicate", Dana might say
+"entered twice".
+
+Now we add the tool to the toolbox and check the scores before we ask.
+
+```{python}
+box.add(duplicate_candidates)
+luis_question = "Are there any duplicate supplier invoices?"
+scores = {t["name"]: StandInModel().score(luis_question, t) for t in box.schemas()}
+print(sorted(((s, n) for n, s in scores.items() if s >= 2), reverse=True))
+```
+
+`duplicate_candidates` scores 9: "duplicate", "supplier" and "invoice"
+each count 3. `supplier_invoices`, the tool that won at the start of the
+chapter, scores 6. So the new tool wins. Now Luis asks again.
+
+```{python}
+after = agent.run(luis_question)
+after.show()
+print("tools called:", [s.tool for s in after.tool_calls])
+```
+
+This is the stand-in again, with its plain "Here is what I found."
+answer. But now the answer is useful. Westline Parcel's December carrier
+bill was entered twice: `VCH-260102` on 6 January and `VCH-260104` on
+21 January, each \$41,260.35. The status shows that both vouchers are
+paid. The `payment_id` column in the tool result shows two different
+payment runs, `RUN-0116` and `RUN-0130`.
+
+A real model would write this as a short sentence, and it would likely
+add the dates and the payment ids from the result. The important part is
+the same for both. The numbers come from a tool that we wrote and
+tested, not from the model's memory.
+
+Other wordings work too:
+
+```{python}
+for q in ["Was any supplier invoice entered twice?",
+          "Did a supplier bill us twice for the same invoice?"]:
+    print(q, "->", [s.tool for s in agent.run(q).tool_calls])
+```
+
+### What happens next
+
+The agent found the problem. It did not fix it, and it should not. The
+money has already gone to Westline. What a person does next is ordinary
+accounts payable work. Luis checks both vouchers against the carrier's
+statement. If it is the same bill, Luis asks Westline Parcel for a credit
+of \$41,260.35, or a refund, and records it in the ERP. Dana, the
+controller, may also want book 2's duplicate check fixed, so the next
+dash does not get through.
+
+Chapter 13 shows how an agent can prepare a step like this as a
+proposal that a person approves. Chapter 15 builds the full duplicate
+and fraud alert agent, which runs checks like this one before every
+payment run.
+
+::: {.callout-tip title="In the real world"}
+Large ERPs ship with a duplicate invoice check, and most companies tune
+it: which fields to compare, whether to ignore dashes and leading zeros,
+how close two amounts must be. Some companies also pay specialists to
+search past payments for duplicates that the built-in check missed. A tool like `duplicate_candidates` is a good first tool for an
+agent. It only reads, it answers a question people really ask, and every
+row it returns is easy for a person to check.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Descriptions that only make sense to the author.** "Returns AP
+  open items per BU" is clear to an ERP team and unclear to a model.
+  Write for a reader who has never seen your ERP.
+- **Hiding errors.** Returning an empty list when a customer id does not
+  exist tells the model "this customer owes nothing". Raise a clear
+  error instead.
+- **Returning whole tables.** Filter in the tool. Send the rows that
+  answer the question.
+:::
+
+## Summary
+
+- A tool is a Python function that an agent may call. Its name,
+  description, typed inputs and small output are a promise to the
+  model.
+- In function calling the model never runs code. It writes a JSON
+  request with a tool name and arguments, and our code runs the tool and
+  sends back the result as JSON.
+- The `@tool` decorator builds the JSON Schema from type hints and a
+  Google-style docstring. The first paragraph becomes the description,
+  and the `Args:` lines describe the parameters.
+- `ToolBox.call()` validates arguments, turning `"2026-01-31"` into a
+  date and rejecting `"yesterday"` with a `problems` list.
+- Unknown tools, bad arguments and exceptions come back as
+  `{"error": ...}`, so the model can try again or explain.
+- `to_jsonable()` cuts DataFrames to 50 rows and adds `row_count` and a
+  `note`. Small outputs cost less and confuse the model less.
+- Good tools have one job, clear names, descriptions with examples,
+  separate lookup tools for ids, read-only behavior, ISO dates and few
+  required parameters.
+- Tool chaining uses one tool's result as the next tool's input, like
+  `find_supplier` followed by `supplier_invoices`.
+- Our new `duplicate_candidates` tool found the Westline Parcel bill
+  that was entered and paid twice.
+
+## Try it yourself
+
+1. **A backorder tool.** `erp.o2c.backorders()` returns order lines
+   that wait for stock. Write a tool `backordered_lines()` around it,
+   with a clear docstring and keywords. Add it to `box` and ask "Which
+   orders are waiting for stock?". Does the stand-in pick your tool? If
+   not, look at the scores and improve the words.
+2. **Fail on purpose.** Call `box.call("account_balance", {"account":
+   "9999", "as_of": "2026-01-31"})`. Then ask the agent "What is the
+   balance of account 9999 on 2026-01-31?" and read how the error
+   reaches the answer.
+3. **Improve a description.** Remove the keywords from
+   `duplicate_candidates` (build it again with `@tool` and no keywords)
+   and ask Luis's question again. Which tool wins now? Then try to make
+   it win again by changing only the description.
+4. **Look at the wire format.** Build
+   `OllamaModel("qwen3").request_body(...)` for Luis's question with all
+   14 tools. Count its characters with `len(json.dumps(...))`. How much
+   of the request is tool descriptions?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Tool | A Python function that an agent is allowed to call |
+| Function calling | The model writes a request (tool name and arguments in JSON), and our code runs the function |
+| JSON Schema | A standard way to describe the shape of JSON data: fields, types and which fields are required |
+| Docstring | The text in triple quotes at the top of a function. `@tool` turns it into the tool's description |
+| Validation | Checking and converting the model's arguments before the tool runs |
+| Tool chaining | Using the result of one tool as the input of the next, like a name lookup before an id lookup |
+| Read-only tool | A tool that only reads data and changes nothing (`writes=False`) |
+| Duplicate invoice | The same supplier bill entered into the ERP twice |

@@ -1,0 +1,633 @@
+# Memory and context {#sec-ch12}
+
+**In this chapter**
+
+- Why an agent remembers nothing by itself, and what "memory" really means.
+- The context window, short-term memory and long-term memory, in plain words.
+- How a conversation grows, what it costs in tokens, and what happens when we drop old turns.
+- How to keep a short summary instead of a whole old turn.
+- A small store of facts with a source and an expiry date, and what an agent must never remember.
+
+## "And what about Front Range Climbing?"
+
+It is Monday, 2 February 2026. Priya Raman looks after accounts
+receivable and credit at Pinecrest Outfitters. **Accounts receivable**
+is the money that customers owe the company (book 3). Two wholesale
+shops are late with their December invoices, and Priya wants to call
+them today. Priya opens the finance assistant and types:
+
+> How much does Lake Champlain Outdoor owe us?
+
+Priya reads the answer, then types a second question:
+
+> And what about Front Range Climbing?
+
+Any person on the finance team understands the second question. "What
+about" means "the same question as before, for another customer". But
+the second question makes no sense on its own. It has no verb about
+money and no date. It only makes sense together with the first one.
+
+Here is a fact that surprises many developers. **An agent does not
+remember anything by itself.** A language model keeps nothing between
+calls. Each model call starts from zero, with only the messages that our
+code sends in that call. If we do not send the first question again, the
+model has never seen it.
+
+So **memory** is a choice we make in code. Memory is what we choose to
+send again. This chapter is about that choice: what to send, what to
+leave out, what to save for later, and what never to save at all.
+
+## Four kinds of memory
+
+People use the word "memory" for several different things. Here they
+are side by side.
+
+| Kind | What it is | Where it lives | How long it lasts |
+|---|---|---|---|
+| Context window | Everything the model can read in one call: system prompt, history, tool results, the new question. Measured in tokens. | Inside one model call | One call |
+| Short-term memory | The conversation: earlier questions, tool calls and answers that we send again | A Python list in our program | One session |
+| Long-term memory | Facts saved for later, each with a source and an expiry date | A database table | Days or weeks, until it expires or someone deletes it |
+| Never remember | Personal data the task does not need, and secrets such as passwords, card and bank numbers | Nowhere | Never stored |
+
+The **context window** is the most text a model can read in one call.
+It is measured in **tokens**, small pieces of text of about four
+characters of English (@sec-ch04). A small local model may read a few
+thousand tokens. A large hosted model may read many more. The window is
+always limited, and every token in it costs time, and often money.
+
+**Short-term memory** is the conversation so far. **Long-term memory**
+is a small set of facts that the agent can look up later, for example
+next week. The last row is just as important as the others. Some things
+must not go into any kind of memory.
+
+The diagram shows how our code builds the text for one model call. The
+model never sees anything that is not in this list.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    S[System prompt] --> C[Messages for one model call]
+    F[Recalled facts from long-term memory] --> C
+    R[Recent turns of the conversation] --> C
+    Q[The new question] --> C
+    C --> M[Model]
+    M --> A[Tool call or answer]
+    A --> R
+```
+
+Each new answer goes back into the conversation. That is why the list
+grows with every question, and why we must decide when to cut it.
+
+## A follow-up without history
+
+Let us build Priya's assistant. We use the same 13 read-only tools as in
+Part 1 (@sec-ch06).
+
+```{python}
+from erp_agents import Agent, get_model
+from erp_agents.company import build_pinecrest
+from erp_agents.erp_tools import erp_toolbox
+
+erp = build_pinecrest()          # Pinecrest at the end of January 2026
+box = erp_toolbox(erp)           # 13 read-only tools
+model = get_model(cassette="ch12")
+agent = Agent(model, box)
+print(erp.as_of, "| today is", erp.today)
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its wholesale customers, suppliers and staff are
+not real. `build_pinecrest()` creates one month of business, January
+2026, with the real code of books 1 to 3, and gives the same numbers
+every time. Customer contacts in this chapter use made-up names and
+`example.com` addresses. Real ERP data has the same shape, so
+everything you learn here works on real data too.
+:::
+
+Priya's real question has no date. Our `customer_balance` tool needs an
+`as_of` date, so we write the month end into the question. A real
+assistant would get today's date in its system prompt instead.
+
+```{python}
+q1 = "How much did Lake Champlain Outdoor owe us on January 31, 2026?"
+first = agent.run(q1)
+first.show()
+```
+
+The output comes from the book's stand-in model (@sec-ch02), not from a
+real language model. It found the customer id with `find_customer` and
+then called `customer_balance` with that id. Lake Champlain Outdoor owes
+\$14,492.50, close to its credit limit of \$15,000.00.
+
+Now the follow-up, as a new run with no history.
+
+```{python}
+alone = agent.run("And what about Front Range Climbing?")
+alone.show()
+```
+
+The agent cannot answer. The question shares no useful words with any
+tool. "Front Range Climbing" is a name, but a name of what? Customer or
+supplier? Balance or orders? The words that tell us, "owe" and "January
+31", were in the first question, and the model never saw it.
+
+A real model would also fail here, in its own way. It might ask "What
+would you like to know about Front Range Climbing?". Or it might guess
+and call a tool that does not fit. Neither is the answer Priya wants.
+
+## Short-term memory: a conversation
+
+The fix is to send the earlier turns again. A **turn** is one question
+with everything that followed it: tool calls, tool results and the
+answer. The `Conversation` class in `erp_agents.memory` keeps the turns
+and passes them to `agent.run(question, history=...)`.
+
+```{python}
+from erp_agents.memory import Conversation
+
+conv = Conversation(agent)
+conv.ask(q1)
+follow = conv.ask("And what about Front Range Climbing?")
+follow.show()
+```
+
+This time it works. Front Range Climbing Co. owes \$17,382.76. The
+stand-in has one simple rule for follow-ups: a short question that
+starts with "And", "What about", "How about", "Same for" or "Now" reuses
+the last tool call in the history, with the new name filled in. So it
+looked up the new customer id and called `customer_balance` again, with
+the same `as_of` date as before.
+
+A real model does this differently. It reads the whole history and
+predicts that "what about" refers to the balance question. It does not
+need a list of trigger words. But the need is the same for both: the
+earlier turn must be in the messages, or there is nothing to refer to.
+
+Let us see what the history holds now, one role per message.
+
+```{python}
+[m["role"] for m in conv.history]
+```
+
+Two turns, twelve messages. Each turn has the user question, two
+assistant messages with tool calls, two tool results and the final
+answer. The system prompt is not stored in the history. The agent adds
+it again at the start of every call.
+
+## The conversation grows
+
+Priya keeps working, with questions about cash, then the payments that are
+stuck, then sales. We record how many tokens of history the agent sends
+before each new question.
+
+```{python}
+from erp_agents.memory import message_tokens
+
+more = ["What is our cash balance on 2026-01-31?",
+        "And on 2026-01-15?",
+        "Which supplier invoices failed the three-way match?",
+        "What were our sales in January 2026?",
+        "Which purchase orders are still open?"]
+sent = [0, message_tokens(conv.turns[0])]     # history sent with questions 1 and 2
+for q in more:
+    sent.append(message_tokens(conv.history))
+    conv.ask(q)
+
+table = conv.summary()
+table["history_sent"] = sent
+table[["turn", "tools", "tokens", "history_sent"]]
+```
+
+The `summary()` table has one row per turn: the question, the tools it
+used and its size in tokens. The `tokens` column counts tokens with the
+same rough rule as the rest of the book, four characters per token. The
+match exceptions turn is the biggest, because its tool result lists 11
+invoice lines. We added the `history_sent` column. It shows how much
+old conversation went into each new question.
+
+The history only grows. The cost grows faster, because every question
+sends the whole history again. If the system prompt and the tool
+descriptions take $S$ tokens and turn $j$ takes $t_j$ tokens, then
+question $n$ sends about
+
+$$
+I_n = S + \sum_{j=1}^{n-1} t_j + q_n
+$$
+
+- $I_n$ is the input tokens for question $n$.
+- $S$ is the fixed part: the system prompt and the tool descriptions.
+- $t_j$ is the size of an earlier turn $j$.
+- $q_n$ is the new question.
+
+Over a long conversation the total input is the sum of all the $I_n$,
+and the history part of it grows roughly with the square of the number
+of turns. In Python, using our table for the history part:
+
+```{python}
+history_part = table["tokens"].cumsum().shift(fill_value=0)
+print("history sent with each question:", history_part.tolist())
+print("total history tokens sent over 7 questions:", int(history_part.sum()))
+```
+
+The chart shows both numbers: the size of each turn, and the history
+that the next question must carry.
+
+```{python}
+#| label: fig-ch12-tokens
+#| fig-cap: "Tokens per turn and the history that each new question carries. The history only grows."
+import matplotlib.pyplot as plt
+from erp_agents.charts import use_book_style, INDIGO, AMBER
+
+use_book_style()
+fig, ax = plt.subplots(figsize=(7, 3.6))
+ax.bar(table["turn"], table["tokens"], color=INDIGO, label="tokens in this turn")
+ax.plot(table["turn"], table["tokens"].cumsum(), color=AMBER, marker="o",
+        linewidth=2, label="history after this turn")
+ax.set_xlabel("Turn")
+ax.set_ylabel("Tokens (about 4 characters each)")
+ax.set_title("A conversation grows with every question")
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+ax.legend(loc="upper left")
+plt.show()
+```
+
+Seven short questions already carry more than two thousand tokens of
+history. A working day of questions would carry far more. Long
+histories have three costs:
+
+- **Money.** A hosted model charges for every input token, every time.
+- **Speed.** A model needs more time to read a longer input.
+- **Confusion.** Old turns about cash and sales do not help with a
+  question about a supplier. They can pull the model toward the wrong
+  tool or the wrong date.
+
+## Dropping old turns
+
+The simplest limit is a token budget. `Conversation` takes `max_tokens`
+(the default is 4,000). After each turn it checks the size of the
+history. While the history is above the budget, it drops the oldest
+turn. The most recent turn always stays. `conv.dropped` counts the turns
+that were dropped.
+
+Let us give a new conversation a small budget of 1,200 tokens.
+
+```{python}
+small = Conversation(agent, max_tokens=1200)
+for q in [q1,
+          "What is our cash balance on 2026-01-31?",
+          "And on 2026-01-15?",
+          "Which supplier invoices failed the three-way match?"]:
+    small.ask(q)
+print("dropped:", small.dropped)
+small.summary()[["turn", "question", "tokens"]]
+```
+
+The first two turns are gone, including the question about Lake
+Champlain Outdoor. The turn numbers start at 3, so we can still see that
+turns 1 and 2 existed. Now Priya asks the follow-up.
+
+```{python}
+lost = small.ask("And what about Front Range Climbing?")
+lost.show(width=80)
+```
+
+This is worse than "I do not know". The stand-in reused the last tool
+call it could still see, `match_exceptions`, and returned supplier
+invoice lines. That answers a different question. A real model would
+fail in a similar way. With the balance question gone, it might guess,
+ask Priya to repeat herself, or pick the wrong tool. Dropping turns
+saves tokens, but it also removes the meaning that a follow-up needs.
+
+## Summaries instead of dropping
+
+There is a middle way. Before we drop an old turn, we write one short
+line about it and keep that line in the system prompt. A **summary** is
+a short text that keeps the important facts of a longer text. Here is a
+simple summarizer written in plain Python. It keeps the question, the
+tools with their arguments and the key facts of the last result: ids,
+dates, totals and row counts.
+
+```{python}
+import json
+
+KEEP = ("_id", "as_of", "amount", "total", "balance", "row_count")
+
+def key_facts(result):
+    """The ids, dates and amounts of a tool result, nothing else."""
+    if isinstance(result, list):                     # a list of rows
+        result = {"rows": result, "row_count": len(result)}
+    if isinstance(result, dict) and "rows" in result:
+        first = result["rows"][0] if result["rows"] else {}
+        facts = {"row_count": result.get("row_count", len(result["rows"]))}
+        facts.update({k: v for k, v in first.items() if k.endswith("_id")})
+        return facts
+    if isinstance(result, dict):
+        return {k: v for k, v in result.items() if any(w in k for w in KEEP)}
+    return {}
+
+def summarize_turn(turn):
+    """One line for an old turn: the question, the tools and the key facts."""
+    question = next(m["content"] for m in turn if m["role"] == "user")
+    calls = [c for m in turn if m["role"] == "assistant" for c in m.get("tool_calls", [])]
+    results = [json.loads(m["content"]) for m in turn if m["role"] == "tool"]
+    tools = "; ".join(c["name"] + json.dumps(c["arguments"]) for c in calls) or "no tool"
+    facts = key_facts(results[-1]) if results else {}
+    return f"Q: {question} | tools: {tools} | result: {json.dumps(facts)}"
+
+print(summarize_turn(conv.turns[0]))
+```
+
+One line keeps what matters: the customer id, the date and the open
+amount. Now we use it in a conversation. We make a small subclass of
+`Conversation`. When it drops a turn, it saves the summary line, and it
+writes all summary lines into the agent's system prompt.
+
+```{python}
+from erp_agents.agent import DEFAULT_SYSTEM
+from erp_agents.llm import estimate_tokens
+
+class SummaryConversation(Conversation):
+    """Drops old turns like Conversation, but keeps one line for each."""
+
+    def __init__(self, agent, max_tokens=1200):
+        super().__init__(agent, max_tokens)
+        self.base_system = agent.system
+        self.notes = []
+
+    def trim(self):
+        while len(self.turns) > 1 and message_tokens(self.history) > self.max_tokens:
+            self.notes.append(summarize_turn(self.turns.pop(0)))
+            self.dropped += 1
+        if self.notes:
+            self.agent.system = (self.base_system + "\n\nEarlier in this conversation:\n"
+                                 + "\n".join("- " + n for n in self.notes))
+```
+
+We give it its own agent, because it changes the agent's system prompt.
+Then we ask the same four questions as before.
+
+```{python}
+summ = SummaryConversation(Agent(model, box), max_tokens=1200)
+for q in [q1,
+          "What is our cash balance on 2026-01-31?",
+          "And on 2026-01-15?",
+          "Which supplier invoices failed the three-way match?"]:
+    summ.ask(q)
+print(summ.agent.system[len(DEFAULT_SYSTEM):].strip())
+```
+
+The two dropped turns are still there, as two lines. Let us compare
+their size with the full turns.
+
+```{python}
+print("summary lines:", sum(estimate_tokens(n) for n in summ.notes), "tokens")
+print("the two full turns:", message_tokens(conv.turns[0]) + message_tokens(conv.turns[2]), "tokens")
+```
+
+The summary lines take about a fifth of the space of the full turns,
+and they keep the ids, dates and amounts.
+
+A real model reads this system prompt. When Priya asks "And what about
+Front Range Climbing?", it can see that the earlier question was about
+what a customer owes on 31 January, and it can call the same tools for
+the new name. The stand-in does not read the system prompt for this. Its
+follow-up rule looks only at tool calls in the history, so with the
+stand-in the follow-up would still reuse `match_exceptions`. The
+summaries are written for a real model.
+
+Two notes on summaries:
+
+- **A real model can write the summary itself.** We can ask it: "Summarize
+  this turn in one line. Keep every id, date and amount." This gives
+  better sentences than our template. It also costs one more model call,
+  and the model can make a mistake in the summary.
+- **Summaries lose details.** That is their purpose, and their risk. Our
+  summary of the match exceptions turn would keep the row count and the
+  ids of the first row, `VCH-260002` and `PO-260002`, but not the other
+  ten lines. Always keep ids
+  and amounts in a summary. With an id, the agent can look up the details
+  again with a tool. Without it, the details are gone.
+
+## Long-term memory: facts with a source
+
+A conversation ends when Priya closes the window. Some facts should last
+longer. On Monday morning Sam Whitfield, the buyer, tells the finance
+team about a supplier invoice. Line 3 of Northfork Down Works' voucher
+`VCH-260002` was billed at 36.04, but purchase order `PO-260002` says
+34.00. This is a **price exception**: the invoice price is outside the
+tolerance of the three-way match (book 2). Sam is asking Northfork about
+it. Next week, an agent that helps with the payment run should still
+know this.
+
+`MemoryStore` keeps facts like this in a database table, `agent_memory`.
+Each fact has a topic, the fact itself, a **source** (who or what said
+it), the date it was created and an **expiry** date. An expiry date is
+the day after which the fact is no longer trusted. Here we use an
+in-memory SQLite database, which lives only while the program runs. In
+production it would be a table in the agent database (@sec-ch07).
+
+```{python}
+from datetime import date
+from sqlalchemy import create_engine
+from erp_agents.memory import MemoryStore
+
+memory = MemoryStore(create_engine("sqlite://"))
+fact_id = memory.remember(
+    topic="Northfork price exception",
+    fact=("Sam Whitfield is asking Northfork Down Works why line 3 of VCH-260002 was billed "
+          "at 36.04 when PO-260002 says 34.00. Do not approve that line until Sam confirms."),
+    source="message from Sam Whitfield, buyer",
+    created=date(2026, 2, 2),
+    expires=date(2026, 2, 16))
+memory.remember("Westline invoice numbers",
+                "Westline Parcel sends one invoice a month, numbered WP-MMYYYY.",
+                source="CON-SUP-0007 carrier agreement", created=date(2026, 2, 2))
+memory.frame()[["memory_id", "topic", "source", "created", "expires"]]
+```
+
+`remember()` refuses a fact without a source. A fact that nobody can
+check later is not worth keeping. It also passes every fact through
+`redact()`, which we meet below.
+
+To use a memory, the agent must find it. `recall()` returns the facts
+that share words with the question and have not expired on a given date.
+It is simple word matching, like the stand-in's tool scoring. A real
+system might use the search methods of @sec-ch10.
+
+```{python}
+question = "Is the Northfork price exception on VCH-260002 still open?"
+for f in memory.recall(question, on=erp.today):
+    print(f.memory_id, f.topic, "| source:", f.source, "| expires:", f.expires)
+```
+
+`as_context()` turns the recalled facts into text for the system prompt.
+Each line names its source and date, and the heading tells the model to
+check the facts before it relies on them.
+
+```{python}
+context = memory.as_context(question, on=erp.today)
+print(context)
+```
+
+Now we build an agent with this text added to its system prompt, and
+ask Sam's question.
+
+```{python}
+checker = Agent(model, box, system=DEFAULT_SYSTEM + "\n\n" + context)
+checker.run(question).show(width=80)
+```
+
+The agent looked at the ERP. It called `match_exceptions`, and the first
+row is still `VCH-260002` line 3, so the exception is still open. With
+the stand-in the memory text does not change the tool choice. A real
+model reads both: the remembered note says why the line is waiting, and
+the tool result says that it is still waiting. That is the right order.
+A memory explains. The ERP decides.
+
+### Memories go stale
+
+Facts get old. Prices change, payment terms change, people change jobs,
+and Sam's question to Northfork will be answered. A memory that was true
+on 2 February may be false on 20 February. That is why Sam's fact has an
+expiry date. After it, `recall()` ignores the fact.
+
+```{python}
+print("on 2026-02-10:", len(memory.recall(question, on=date(2026, 2, 10))), "fact")
+print("on 2026-02-20:", len(memory.recall(question, on=date(2026, 2, 20))), "facts")
+```
+
+An expiry date is only a safety net. The real rule is stronger: **an
+agent must check a remembered fact against the ERP before it acts on
+it.** If the memory says "do not approve line 3" but the ERP shows that
+Northfork sent a credit note and the voucher now matches, the ERP wins.
+
+When a fact is wrong or no longer needed, we delete it with `forget()`.
+
+```{python}
+memory.forget(fact_id)
+memory.frame()[["memory_id", "topic", "source"]]
+```
+
+## What must never be remembered
+
+Some text should never reach a memory store, and often should not reach
+a model at all. Customers write emails with phone numbers. A support
+note may contain a card number. `redact()` masks four kinds of data:
+email addresses, phone numbers, card numbers and bank account numbers.
+**Redaction** means hiding or removing private parts of a text before
+we store it or send it on. All the data below is made up.
+
+```{python}
+from erp_agents.memory import redact
+
+note = ("Call Jo Sample at 555-201-3344 or write to jo.sample@example.com. "
+        "Card 4111 1111 1111 1111, bank account number 000123456789.")
+print(redact(note))
+```
+
+The rules are regular expressions, so they are not perfect. They can
+miss a number written in an unusual way, or mask a long reference number
+that only looks like a card. In production, companies often use a
+dedicated tool for this. The idea stays the same: mask first, then store
+or send.
+
+`Conversation` redacts every question by default (`redact_input=True`).
+Suppose Priya pastes a personal email address into a question by mistake.
+
+```{python}
+private = Conversation(Agent(model, box))
+private.ask("My email is priya.raman@example.com. "
+            "How much did Front Range Climbing owe us on January 31, 2026?")
+print(private.history[0]["content"])
+print("any email left in the history?", any("@" in str(m.get("content", "")) for m in private.history))
+```
+
+The question still works, and the stored history has no email address.
+The model never saw it either, because the redaction runs before the
+question reaches the agent.
+
+::: {.callout-important title="What an agent must never store"}
+- **Passwords, API keys and other secrets.** Not in the history, not in
+  long-term memory, not in logs.
+- **Full card numbers and bank account numbers.** If the task needs a
+  bank account, the agent reads it from the supplier master in the ERP
+  at the moment it needs it. It does not keep a copy.
+- **Personal data the task does not need.** A collections agent needs
+  the customer id and the open amount. It does not need a contact's
+  private phone number or health details.
+
+A person must also be able to see and delete what an agent remembers.
+`memory.frame()` shows every fact with its source, and
+`memory.forget(id)` deletes one. In many countries, privacy law gives
+people a right to see and delete data about them, and a memory table is
+data like any other.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Sending the whole history forever.** It costs more with every
+  question, the answers get slower, and old turns confuse the model.
+  Set a token budget, and summarize or drop old turns.
+- **Remembering without a source.** A fact with no source cannot be
+  checked, so nobody knows whether to trust it. Store who said it, or
+  which document it came from.
+- **Remembering secrets.** Redact before you store. Never keep
+  passwords, full card numbers or bank numbers in memory.
+- **Trusting old memories.** Prices, terms and people change. Give facts
+  an expiry date, and check a remembered fact against the ERP before the
+  agent acts on it.
+:::
+
+## Summary
+
+- A language model remembers nothing between calls. Memory is what our
+  code chooses to send again.
+- The context window is what the model can read in one call, measured
+  in tokens. Short-term memory is the conversation. Long-term memory is
+  a store of facts with a source and an expiry date.
+- A follow-up like "And what about Front Range Climbing?" only works
+  when the earlier turn is in the history. `Conversation` keeps the
+  turns and sends them with each question.
+- Every question sends the whole history again, so the cost of a long
+  conversation grows quickly. `Conversation(max_tokens=...)` drops the
+  oldest turns, and a follow-up to a dropped turn can get a wrong answer.
+- A one-line summary of an old turn keeps its question, tools, ids and
+  amounts for a few dozen tokens. Summaries lose details, so keep the
+  ids that let the agent look them up again.
+- `MemoryStore` keeps facts in a database table. Every fact needs a
+  source, old facts expire, and an agent checks a memory against the ERP
+  before it acts.
+- `redact()` masks emails, phone numbers, card numbers and bank account
+  numbers. A person must be able to see and delete what an agent
+  remembers.
+
+## Try it yourself
+
+1. **Find the budget.** Run the seven questions of this chapter with
+   `Conversation(agent, max_tokens=...)` for 500, 1,000, 2,000 and
+   4,000 tokens. Print `conv.dropped` for each. Which budget keeps the
+   Lake Champlain Outdoor turn until the last question?
+2. **A better summary.** Change `summarize_turn` so that for a result
+   with rows it keeps the ids of the first three rows, not one. How many
+   tokens does the match exceptions line cost now?
+3. **A second fact.** Remember a fact from Priya: "Lake Champlain
+   Outdoor promised to pay its December invoices by 2026-02-06", with a
+   source and an expiry of 2026-02-09. Recall it for the question "Did
+   Lake Champlain Outdoor pay?" on 2026-02-05 and on 2026-02-10. Then
+   ask the agent for the customer's balance. Which one should Priya
+   trust, the memory or the tool?
+4. **Test the redaction.** Write two made-up messages that `redact()`
+   gets wrong: one with private data that it misses, and one with a
+   harmless number that it masks by mistake. What would you change in
+   the rules?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Context window | Everything a model can read in one call, measured in tokens |
+| Token | A small piece of text, about four characters of English. Models count size, speed and price in tokens |
+| Short-term memory | The conversation so far: earlier turns that we send again with each new question |
+| Long-term memory | Facts saved for later in a database, each with a source, a date and often an expiry |
+| Summary | A short text that keeps the important facts (ids, dates, amounts) of a longer text, such as an old turn |
+| Expiry | The date after which a remembered fact is no longer trusted or recalled |
+| Redaction | Hiding private data, such as emails, phone numbers, card and bank numbers, before text is stored or sent |

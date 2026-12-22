@@ -1,0 +1,69 @@
+project:
+  type: book
+  output-dir: _book
+
+book:
+  title: "AI Agents from Scratch"
+  subtitle: "ERP from Scratch, with Python"
+  author: "Amit Shukla"
+  date: last-modified
+  site-url: https://amitxshukla.github.io/erpagents/
+  repo-url: https://github.com/AmitXShukla/erpagents
+  chapters:
+    - index.qmd
+    - part: "Part 1: The story and the basics"
+      chapters:
+        - part1/ch01-invoice-nobody-read.qmd
+        - part1/ch02-first-agent.qmd
+        - part1/ch03-what-is-an-agent.qmd
+        - part1/ch04-setting-up.qmd
+        - part1/ch05-data-model.qmd
+        - part1/ch06-tools-function-calling.qmd
+    - part: "Part 2: Reading the ERP safely"
+      chapters:
+        - part2/ch07-read-only-access.qmd
+        - part2/ch08-text-to-sql.qmd
+        - part2/ch09-asking-the-ledger.qmd
+        - part2/ch10-searching-documents.qmd
+        - part2/ch11-knowledge-graph.qmd
+        - part2/ch12-memory-context.qmd
+    - part: "Part 3: Agents that act, with a person approving"
+      chapters:
+        - part3/ch13-proposals-not-postings.qmd
+        - part3/ch14-invoice-agent.qmd
+        - part3/ch15-duplicate-fraud-agent.qmd
+        - part3/ch16-collections-agent.qmd
+        - part3/ch17-replenishment-agent.qmd
+        - part3/ch18-month-end-close.qmd
+    - part: "Part 4: Many agents and production"
+      chapters:
+        - part4/ch19-planning.qmd
+        - part4/ch20-agent-teams.qmd
+        - part4/ch21-guardrails.qmd
+        - part4/ch22-audit-trail.qmd
+        - part4/ch23-mcp-server.qmd
+        - part4/ch24-framework.qmd
+    - part: "Part 5: Measuring and running agents"
+      chapters:
+        - part5/ch25-question-sets.qmd
+        - part5/ch26-testing-sql-search.qmd
+        - part5/ch27-cost-speed-caching.qmd
+        - part5/ch28-local-hosted.qmd
+        - part5/ch29-monitoring.qmd
+        - part5/ch30-agent-api.qmd
+
+format:
+  html:
+    theme: [cosmo, custom.scss]
+    toc: true
+    number-sections: true
+    code-fold: false
+    code-copy: true
+    fig-width: 7
+    fig-height: 4
+
+execute:
+  freeze: auto
+  warning: false
+
+jupyter: python3

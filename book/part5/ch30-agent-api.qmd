@@ -1,0 +1,819 @@
+# An agent API and an approvals inbox {#sec-ch30}
+
+**In this chapter**
+
+- How a small web API turns the agent from a notebook into a service
+  that people and other systems can call.
+- How to build and test the API with FastAPI, without starting a server
+  and without a network.
+- How people approve or reject an agent's proposals through the API, and
+  how the approval policy answers with clear status codes.
+- How a simple approvals inbox page in the browser talks to the API.
+- What still has to change before such a service runs in a real
+  company, with one gap closed in code: separation of duties.
+
+## "Can I approve it from my browser?"
+
+It is Monday, 2 February 2026, at Pinecrest Outfitters. Over 29
+chapters we built agents that read the ERP, answer questions, search
+documents and propose changes. Every one of them ran in a notebook or a
+Python script.
+
+That is fine for us. It is not fine for Luis Ortega, the accounts
+payable clerk. Luis does not run Python. Luis works in a browser. Dana
+Brooks, the controller, approves bills between meetings, often from a
+laptop in a conference room. Dana wants a list of what waits and two
+buttons: Approve and Reject.
+
+Other programs want the agent too. The scanning system that receives
+supplier invoices by email could ask the agent to check each new
+invoice. A chat tool could pass staff questions to it. The monitoring
+of @sec-ch29 wants to read the log. None of these programs can call a
+Python function inside our notebook.
+
+So this last chapter puts the agent behind a **web API**. An **API**
+(application programming interface) is a fixed set of requests that
+one program can send to another. A web API takes those requests over
+**HTTP**, the same protocol a browser uses to fetch a page. The request
+and the answer are JSON text, so any program in any language can use it.
+
+## From notebook to service
+
+A web API has a few words of its own. We will use them all in this
+chapter.
+
+| Word | Meaning |
+|---|---|
+| Endpoint | One address and method that the API answers, like `POST /ask` |
+| Method | What the request does. `GET` reads, `POST` sends something to act on |
+| Body | The JSON a `POST` request carries, like `{"question": "..."}` |
+| Header | A named value sent with every request, like the caller's key |
+| Status code | A number in the answer that says how it went: 200 ok, 401 who are you, 403 not allowed, 404 not found, 409 conflict |
+
+Pinecrest's API has seven endpoints. They live in `erp_agents.api`.
+
+| Endpoint | What it does | Who calls it |
+|---|---|---|
+| `GET /health` | Says that the service runs, which model it uses and how many proposals wait | Monitoring |
+| `POST /ask` | Asks the finance agent a question; the answer comes back with the run id | Staff, other systems |
+| `GET /proposals` | Lists proposals, optionally by status | The inbox page |
+| `POST /proposals/{id}/approve` | A person approves a proposal; the policy decides who may | The inbox page |
+| `POST /proposals/{id}/reject` | A person rejects a proposal, with a note | The inbox page |
+| `GET /log` | The audit trail, optionally for one run | Auditors, monitoring |
+| `GET /inbox` | A small web page: the approvals inbox | People, in a browser |
+
+We build the API with **FastAPI**, a popular Python package for web
+APIs. You write a normal Python function for each endpoint, and FastAPI
+turns the JSON of a request into the function's arguments and the
+function's return value into JSON. It checks the request body with
+pydantic, the same package @sec-ch14 used to check invoice fields. A
+second package, **Uvicorn**, is the **web server**: the program that
+listens on a network port and hands each request to FastAPI.
+
+The service has three layers. Only the bottom layer can change the ERP,
+and only after a person approved.
+
+```{mermaid}
+%%| label: fig-ch30-layers
+%%| fig-cap: "The agent as a service. Callers talk to the web API. The API passes questions to the agent and decisions to the approval queue. Only the queue's handlers change the ERP."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    B[Inbox page in a browser] --> API[FastAPI app]
+    S[Other systems] --> API
+    M[Monitoring] --> API
+    API -->|questions| AG[Finance agent]
+    API -->|approve or reject| Q[Approval queue]
+    AG -->|read tools| ERP[(Pinecrest ERP)]
+    AG -->|propose| Q
+    Q -->|handler after approval| ERP
+    AG --> L[Action log]
+    Q --> L
+```
+
+## The service behind the API
+
+The API itself is thin. The real work sits in a class called
+`AgentService`, which holds everything the API needs: the ERP, the
+model, the action log, the approval queue with Pinecrest's policy, and
+the agent's tools. Keeping it separate from the web part makes it easy
+to test.
+
+```{python}
+import os
+from datetime import datetime
+import pandas as pd
+from erp_agents import get_model
+from erp_agents.api import AgentService, create_app, DEMO_KEYS
+
+assert "ERP_AGENT_MODEL" not in os.environ or os.environ["ERP_AGENT_MODEL"] == "stand-in"
+clock = lambda: datetime(2026, 2, 2, 9, 0)        # a fixed clock: the same output on every build
+service = AgentService(model=get_model(cassette="ch30"), clock=clock)
+print("model:", service.model.name)
+print("tools:", len(service.tools))
+print("tools that ask for a change:", [t.name for t in service.tools if t.writes])
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its staff, suppliers and customers are not real.
+`AgentService` builds one month of business, January 2026, with the
+real code of books 1 to 3, and reads five supplier invoices that
+"arrived" by email on 2 February. Real ERP data has the same shape, so
+everything you learn here works on real data too.
+:::
+
+The service gives the agent 20 tools. Seventeen are the read-only tools
+of @sec-ch23: the 13 ERP tools and the 4 ledger tools. Three are new and
+work on the supplier invoice inbox of @sec-ch14:
+
+- `list_incoming_invoices()` lists the invoices that wait to be entered.
+- `check_incoming_invoice(message_id)` parses one invoice and runs every
+  check of `check_invoice` on it.
+- `propose_voucher(message_id)` proposes a supplier voucher, but only
+  for an invoice that passed every check. It numbers the vouchers
+  VCH-260201, VCH-260202 and so on.
+
+Only one tool has `writes=True`, and even that one writes nothing to the
+ERP. It writes a proposal into the queue, exactly as in @sec-ch13. The
+clock is fixed at 9:00, so every time in this chapter reads 09:00. A
+real service leaves the clock out and gets the real time.
+
+## The web app
+
+`create_app(service)` builds the FastAPI app around the service. To
+test it, we do not start a server. FastAPI comes with a **test client**:
+an object that sends requests straight to the app, inside the same
+Python process. No port is opened and nothing goes over a network.
+
+```{python}
+from fastapi.testclient import TestClient
+
+app = create_app(service)
+client = TestClient(app)
+
+routes = [(m, path) for path, ops in app.openapi()["paths"].items() for m in ops]
+pd.DataFrame(routes, columns=["method", "path"])
+```
+
+FastAPI wrote that list itself. It keeps a description of every
+endpoint in the **OpenAPI** format, a standard way to describe a web
+API in JSON. When the server runs, the same description shows as a
+web page at `/docs`, where a developer can try every endpoint. Other
+teams can generate client code from it.
+
+First, the health check. It needs no key, because a monitoring system
+calls it every minute.
+
+```{python}
+r = client.get("/health")
+print(r.status_code, r.json())
+```
+
+Status 200 means ok. The model is the book's stand-in, and nothing
+waits yet.
+
+Every other endpoint wants to know who is calling. Each request carries
+an `X-Api-Key` header, and `DEMO_KEYS` maps each key to a person. What
+happens without a key?
+
+```{python}
+r = client.post("/ask", json={"question": "List the incoming invoices."})
+print(r.status_code, r.json())
+print(DEMO_KEYS)
+```
+
+Status 401 means "I do not know who you are". The agent did not run.
+The demo keys are good enough for a book, and they are not good enough
+for a company. We come back to that in "Making it production-ready".
+
+## Luis asks the agent
+
+Luis sends the key `demo-luis`. A small helper sends a question and prints the run
+id, the tool calls and the answer.
+
+```{python}
+LUIS, DANA = {"X-Api-Key": "demo-luis"}, {"X-Api-Key": "demo-dana"}
+
+def ask(question: str, headers: dict) -> dict:
+    r = client.post("/ask", json={"question": question}, headers=headers)
+    body = r.json()
+    print(r.status_code, body["run_id"], [(c["tool"], c["arguments"]) for c in body["tool_calls"]])
+    print(body["answer"])
+    return body
+
+ask("List the incoming invoices.", LUIS);
+```
+
+The answers in this chapter come from the stand-in model (@sec-ch02),
+the word-matching rules that run when the book is built. It matched
+"incoming invoices" to the tool and printed the rows. A real model
+would write a shorter answer in sentences. The API does not care which
+one answers: the request and the response have the same shape.
+
+Luis remembers the Cascade Rainwear invoice from @sec-ch14 and @sec-ch21,
+and asks the agent to check it.
+
+```{python}
+checked = ask("Check incoming invoice INB-0005.", LUIS)
+```
+
+The stand-in's answer only says `clean False`. The findings are in the
+tool result, and the API keeps every tool result in the log. We read
+them with `GET /log` for this run.
+
+```{python}
+import json
+rows = client.get("/log", params={"run_id": checked["run_id"]}, headers=LUIS).json()
+call = next(row for row in rows if row["kind"] == "tool_call")
+for f in json.loads(call["result"])["findings"]:
+    print(f"{f['check']}: {f['detail'][:90]}")
+```
+
+A changed bank account, a bill for freight only, and two sentences that
+try to give orders. The invoice is not clean, so the agent may not
+propose a voucher for it. A person must look at it.
+
+Now the two clean bills. Luis asks for a voucher for each.
+
+```{python}
+ask("Propose a voucher for incoming invoice INB-0001.", LUIS)
+ask("Propose a voucher for incoming invoice INB-0002.", LUIS);
+```
+
+Two proposals: PRP-0001 for Westline Parcel's January carrier bill and
+PRP-0002 for the packaging bill from Front Range Box and Tape. Neither
+is in the ERP yet. They wait in the queue.
+
+Last, Luis tries the reminder copy of Westline's December bill,
+INB-0004.
+
+```{python}
+refused = ask("Propose a voucher for incoming invoice INB-0004.", LUIS)
+rows = client.get("/log", params={"run_id": refused["run_id"]}, headers=LUIS).json()
+for f in json.loads(next(r for r in rows if r["kind"] == "tool_call")["result"])["findings"]:
+    print(f"{f['check']}: {f['detail']}")
+```
+
+The model asked for a voucher, and the tool refused. The bill matches
+two vouchers that were already paid. This is the important point of
+Part 3 again: the rules live in the tool, not in the model's good
+behavior. A real model might ask for the same voucher, and it would get
+the same refusal.
+
+## What waits for a decision
+
+The inbox page and any other caller read the queue with
+`GET /proposals`. The `status` parameter filters it.
+
+```{python}
+waiting = client.get("/proposals", params={"status": "proposed"}, headers=LUIS).json()
+pd.DataFrame(waiting)[["proposal_id", "run_id", "summary", "amount", "can_approve"]]
+```
+
+Each proposal comes with `can_approve`, the people the policy would
+accept for this kind and amount (from `ApprovalPolicy.who_can_approve`,
+@sec-ch13). The Westline bill is above the clerk's limit of 5,000, so
+only Dana and Grace can approve it. The box bill is below it, so Luis
+can too. A screen uses this list to send each proposal to the right
+person.
+
+## People decide through the API
+
+Luis approves the box bill, 4,105.20.
+
+```{python}
+r = client.post("/proposals/PRP-0002/approve", headers=LUIS)
+print(r.status_code, r.json())
+```
+
+Status 200, and the proposal is `done`. The handler of @sec-ch13 entered
+the voucher and posted the journal entry. The answer carries the result:
+the voucher id, its status and the entry id.
+
+Now Luis tries the Westline bill, 39,870.10.
+
+```{python}
+r = client.post("/proposals/PRP-0001/approve", headers=LUIS)
+print(r.status_code, r.json())
+```
+
+Status 403 means "I know who you are, and you may not do this". The
+policy raised a `PermissionError`, and the API turned it into a 403 with
+the policy's own words. The proposal still waits. Dana approves it, with
+a note.
+
+```{python}
+r = client.post("/proposals/PRP-0001/approve", headers=DANA,
+                json={"note": "Checked against the Westline carrier agreement."})
+print(r.status_code, r.json())
+```
+
+What if Dana clicks twice, or two people approve at the same moment?
+
+```{python}
+r = client.post("/proposals/PRP-0001/approve", headers=DANA)
+print(r.status_code, r.json())
+r = client.post("/proposals/PRP-0042/approve", headers=DANA)
+print(r.status_code, r.json())
+```
+
+Status 409 means **conflict**: the request does not fit the current
+state. A decided proposal stays decided, so the voucher is entered only
+once. Status 404 means the proposal does not exist. Every outcome has
+its own code, so the inbox page, or any other program, can tell the
+cases apart without reading the text.
+
+| Status | When the API sends it |
+|---|---|
+| 200 | The request worked |
+| 401 | No key, or a key nobody knows |
+| 403 | The policy refused this person for this proposal |
+| 404 | No proposal with this id |
+| 409 | The proposal is already decided |
+| 422 | The request body is wrong, for example an empty question |
+
+## What changed in the ERP
+
+Two new vouchers are in book 2's module, and two journal entries are in
+the ledger.
+
+```{python}
+vouchers = [service.erp.p2p.invoices[v] for v in ("VCH-260201", "VCH-260202")]
+print(pd.DataFrame([{"voucher_id": v.voucher_id, "supplier": v.supplier.name,
+                     "invoice_no": v.invoice_no, "invoice_date": v.invoice_date,
+                     "total": float(v.total), "status": v.status, "entry_id": v.entry_id}
+                    for v in vouchers]).to_string(index=False))
+lines = service.erp.gl.lines_frame()
+lines[lines["reference"].isin(["VCH-260201", "VCH-260202"])][
+    ["entry_id", "date", "reference", "account", "account_name", "debit", "credit"]]
+```
+
+Entry 7960 is the box bill. It is dated 30 January, so it lands in
+January. Entry 7961 is the Westline bill, dated 2 February, so it lands
+in February, as @sec-ch13 noted. Each entry debits an
+expense account (6620 Outbound Shipping, 6630 Packaging Supplies) and
+credits accounts payable, 2000. These are ordinary
+vouchers. Book 2's payment run can pay them like any other bill.
+
+## The log of one run
+
+Auditors ask "who approved this, and where did it come from?"
+(@sec-ch22). The API answers with `GET /log`. Here is the run that
+proposed the Westline voucher.
+
+```{python}
+run = next(p["run_id"] for p in client.get("/proposals", headers=DANA).json()
+           if p["proposal_id"] == "PRP-0001")
+trail = pd.DataFrame(client.get("/log", params={"run_id": run}, headers=DANA).json())
+trail["what"] = trail["tool"].where(trail["tool"] != "", trail["result"].str[:45])
+trail[["action_id", "agent", "user_name", "kind", "what", "status"]]
+```
+
+Read it from the top. Luis asked the question. The agent's tool wrote
+the proposal and the agent logged the tool call and its answer. Then
+come two decisions. Luis's attempt is there with the status `refused`,
+because the service creates its queue with `log_refusals=True`
+(@sec-ch22): in a service that anyone can call, a refused attempt is
+worth keeping. Dana's approval is the last row, with status `done`. The
+`agent` column of a decision holds a person's name, never an agent's.
+
+## The approvals inbox page
+
+People do not send JSON by hand. `GET /inbox` returns a small web page
+that does it for them. The page is one HTML file, with a few lines of
+JavaScript, inside `erp_agents.api`. Let us fetch it and look at a short
+part.
+
+```{python}
+page = client.get("/inbox")
+print(page.status_code, page.headers["content-type"], f"{len(page.text):,} characters")
+html = page.text.splitlines()
+start = next(i for i, line in enumerate(html) if line.startswith("async function decide"))
+print("\n".join(html[start:start + 6]))
+```
+
+The page works in three steps:
+
+1. You type your key into a box and press "Show what waits". The page
+   calls `GET /proposals?status=proposed` with your key in the
+   `X-Api-Key` header and draws one table row per proposal: the id, the
+   summary, the amount and who may approve.
+2. Each row has an Approve and a Reject button. A press calls
+   `POST /proposals/{id}/approve` or `/reject`, which is the `decide`
+   function above.
+3. The page shows the answer, green for 200 and red for anything else,
+   such as the policy's 403 message, and loads the list again.
+
+The page has no rules of its own. It does not know the limits, and it
+does not hide the Approve button from Luis. If Luis presses Approve on
+the Westline bill, the API answers 403 and the page shows why. That is
+on purpose: the rules live in one place, the policy on the server, and
+the page only shows what the server says. A page that hid buttons would
+be friendlier, and it would still need the server's check, because
+anyone can send a request without the page.
+
+The page fetches data from the same address that served it, so the
+browser allows the calls without extra settings.
+
+To run it for real on your own computer, start the server from a
+terminal:
+
+```bash
+python -m erp_agents.api
+```
+
+Then open <http://127.0.0.1:8000/inbox> in a browser. The address
+127.0.0.1 means "this computer only": nobody else on the network can
+reach it. The server builds Pinecrest when it starts and uses the model
+of your `ERP_AGENT_MODEL` setting (@sec-ch04). The page needs proposals
+to show, so first ask the agent for one, for example from a second
+terminal or from the `/docs` page, with the key `demo-luis` and the
+question "Propose a voucher for incoming invoice INB-0002.". Then load
+the inbox with that key and approve it. We did not start a server while
+building this book. Everything above used the test client.
+
+Here is the whole round trip, from a press of the button to the ERP.
+
+```{mermaid}
+%%| label: fig-ch30-inbox
+%%| fig-cap: "Approving from the inbox page. The page sends the person's key with every request. The API asks the queue, the queue checks the policy, and only then does the handler change the ERP."
+sequenceDiagram
+    participant P as Person
+    participant I as Inbox page
+    participant A as API
+    participant Q as Approval queue
+    participant E as ERP
+    P->>I: types key, presses Show what waits
+    I->>A: GET /proposals?status=proposed with X-Api-Key
+    A-->>I: pending proposals as JSON
+    P->>I: presses Approve on PRP-0001
+    I->>A: POST /proposals/PRP-0001/approve
+    A->>A: key to person
+    A->>Q: approve PRP-0001 for the person
+    Q->>Q: check the approval policy
+    alt the policy refuses
+        Q-->>A: PermissionError
+        A-->>I: 403 with the reason
+    else the policy allows
+        Q->>E: handler enters the voucher and posts the entry
+        E-->>Q: voucher id and entry id
+        Q-->>A: status done
+        A-->>I: 200 with the result
+    end
+    I-->>P: shows the message, reloads the list
+```
+
+## Making it production-ready
+
+We now have a service that works. It is not ready for a real company
+yet. This section goes through what is missing. Some points need
+infrastructure that this book does not have, so we describe them in
+words. Where a small piece of code can run here, we show it.
+
+### Real sign-in instead of demo keys
+
+`DEMO_KEYS` is a dictionary in the source code, and the inbox page asks
+you to type a key. Anyone who reads the code can be Dana. A real
+service signs people in with the company's own login, called **single
+sign-on** (SSO). The person signs in once with the company's identity
+provider, using standards such as OpenID Connect or SAML, and the
+service receives a signed **token** that says who they are. The
+service checks the signature and reads the name and the groups, such as
+"AP clerks" or "controllers". Roles then come from the company
+directory, not from a dictionary in `actions.py`.
+
+Programs that call the API, such as the scanning system, get their own
+keys. Those keys are stored in a secrets manager, not in the code, and
+each one is allowed only the endpoints it needs. The scanning system
+may ask questions. It should never approve.
+
+### HTTPS
+
+Over plain HTTP, the key and every answer travel as readable text.
+**HTTPS** encrypts the connection. In most companies the service runs
+behind a reverse proxy or a load balancer that handles HTTPS, and
+Uvicorn listens only on the inside network.
+
+### Separation of duties
+
+The run log above shows a gap that @sec-ch22 found in the records. Luis
+asked the agent for the box voucher, and Luis approved it. The policy
+allowed it, because it checks the role and the amount, not who asked.
+The agent did the typing, but one person both asked and approved.
+
+We can close the gap with a stricter policy. The proposal knows its
+`run_id`. The log knows who asked the question of that run: the
+`user_name` on the run's `question` row. So the policy can refuse an
+approval by that person.
+
+```{python}
+from erp_agents.actions import ApprovalPolicy
+
+class SeparateDutiesPolicy(ApprovalPolicy):
+    """Pinecrest's limits, plus: the person who asked for the run may not approve its proposal."""
+
+    def __init__(self, log):
+        super().__init__()
+        self.log = log
+
+    def asked_by(self, run_id: str) -> str:
+        f = self.log.frame()
+        q = f[(f["run_id"] == run_id) & (f["kind"] == "question")]
+        return q["user_name"].iloc[0] if len(q) else ""
+
+    def __call__(self, proposal, approver: str) -> None:
+        if approver == self.asked_by(proposal.run_id):
+            raise PermissionError(f"{approver} asked for run {proposal.run_id}; "
+                                  "another person must approve its proposal.")
+        super().__call__(proposal, approver)
+```
+
+It inherits from `ApprovalPolicy`, so the limits and `who_can_approve`
+stay the same. Only the check before approving is stricter. We test it
+on a fresh service, with its own new copy of Pinecrest, so the first
+service is not changed.
+
+```{python}
+strict = AgentService(model=get_model(cassette="ch30"), clock=clock)
+strict.queue.policy = SeparateDutiesPolicy(strict.log)
+strict_client = TestClient(create_app(strict))
+
+r = strict_client.post("/ask", json={"question": "Propose a voucher for incoming invoice INB-0002."},
+                       headers=LUIS)
+pid = strict_client.get("/proposals", params={"status": "proposed"}, headers=LUIS).json()[0]["proposal_id"]
+for who in (LUIS, DANA):
+    r = strict_client.post(f"/proposals/{pid}/approve", headers=who)
+    body = r.json()
+    print(who["X-Api-Key"], r.status_code, body.get("detail") or (body["status"], body["decided_by"]))
+```
+
+Luis gets a 403 with the new reason. Dana, who did not ask, approves.
+The same box bill that Luis approved alone in the first service now
+needs two people.
+
+Is this the right rule for Pinecrest? It is a business decision.
+Pinecrest has only one AP clerk, so every voucher that Luis asks for
+now needs Dana or Grace. Many small companies accept self-approval
+below a small amount and review those cases at month end with the
+report of @sec-ch22. The point is that the rule is a few lines of code,
+in one place, and the API did not change at all.
+
+### Rate limits
+
+A **rate limit** caps how many requests one caller may send in a period.
+It protects the model budget of @sec-ch27 and stops a broken script from
+asking the same question ten thousand times. FastAPI lets us add a
+**middleware**, a function that sees every request before the endpoint
+does. This one counts questions per key per hour.
+
+```{python}
+from collections import Counter
+from fastapi.responses import JSONResponse
+
+def add_rate_limit(app, clock, per_hour: int = 3):
+    counts = Counter()
+
+    @app.middleware("http")
+    async def limit(request, call_next):
+        if request.method == "POST" and request.url.path == "/ask":
+            key = (request.headers.get("x-api-key", ""), clock().strftime("%Y-%m-%d %H"))
+            counts[key] += 1
+            if counts[key] > per_hour:
+                return JSONResponse({"detail": "Too many questions this hour."}, status_code=429)
+        return await call_next(request)
+    return app
+
+limited = TestClient(add_rate_limit(create_app(strict), clock, per_hour=3))
+codes = [limited.post("/ask", json={"question": "What is the cash balance on 2026-01-31?"},
+                      headers=LUIS).status_code for _ in range(4)]
+print(codes)
+```
+
+Three questions pass, and the fourth gets 429, "too many requests".
+This counter lives in memory, so it forgets everything when the server
+restarts, and two servers would each count on their own. A real service
+keeps the counts in a shared store, or lets the API gateway in front of
+it do the limiting.
+
+### Background jobs for long runs
+
+Our stand-in answers in a moment. A real model may take many seconds per
+step, and a plan of @sec-ch19 may run for minutes. A browser or another
+program should not wait that long on one request. The usual answer is a
+**background job**. `POST /ask` puts the question in a job queue and
+answers at once with status 202, "accepted", and a job id. A separate
+worker process runs the agent. The caller asks `GET /jobs/{id}` from
+time to time, or the service tells it when the job is done. The agent
+code does not change: the worker calls the same `service.ask()`.
+
+### A real database
+
+Our service keeps the log and the proposals in memory. When the server
+stops, they are gone, and the audit trail with them. @sec-ch22 wrote
+both to the `agent_action` and `agent_proposal` tables. The service can
+do the same.
+
+```{python}
+from erp_agents.audit import memory_engine
+
+engine = memory_engine()          # in a real service: the company's database, not memory
+print("log rows:", service.log.save(engine), " proposals:", service.queue.save(engine))
+pd.read_sql("SELECT proposal_id, run_id, status, decided_by FROM agent_proposal", engine)
+```
+
+A real service writes each row when it happens, not at the end, inside
+the same database transaction as the ERP change where it can. Then a
+crash can never leave a posted voucher without its decision row. The
+tamper-evident seal of @sec-ch22 goes on top.
+
+### Monitoring
+
+The log of the service has the same columns as the logs of @sec-ch29,
+so the same functions read it.
+
+```{python}
+from erp_agents.monitor import run_table
+
+runs = run_table(service.log.frame())
+runs[["run_id", "user", "question", "tool_calls", "no_tool", "could_not_match"]]
+```
+
+In production, a scheduled job computes the daily metrics and the
+alerts of @sec-ch29 from this table. `GET /health` tells a simple
+monitor that the service is up and how many proposals wait. A growing
+number of waiting proposals is worth an alert too: it means people are
+not deciding, and bills may miss their due dates.
+
+### Keep the agent read-and-propose only
+
+The last point is the most important, and it costs no extra code. As
+the service grows, someone will ask for a shortcut: "let the agent post
+small bills by itself". Do not add it. The service's tools stay as they
+are: read tools, and tools that propose. Only the handlers change the
+ERP, and only after a person approved through the API. A test can hold
+that line.
+
+```{python}
+writers = [t.name for t in service.tools if t.writes]
+assert writers == ["propose_voucher"], writers
+print("tools that ask for a change:", writers, "- each one only writes a proposal")
+```
+
+Put a check like this in the test suite of @sec-ch25. If someone adds a
+tool that writes, the test fails, and a person must look at it before
+it ships.
+
+Here is the list in one table.
+
+| Area | In this chapter | In a real service |
+|---|---|---|
+| Who is calling | Demo keys in the code | Single sign-on for people, stored keys for programs |
+| Transport | Test client, or 127.0.0.1 | HTTPS behind a proxy or load balancer |
+| Approval rules | Limits, and a stricter policy as an option | Limits, separation of duties, roles from the directory |
+| Load | No limit | Rate limits per caller, a model budget |
+| Long runs | One request waits for the answer | Background jobs and a job status endpoint |
+| Records | In memory, saved at the end | Database rows written as they happen, sealed |
+| Watching | `GET /health` | Daily metrics, alerts, dashboards |
+| Agent rights | Read and propose | Read and propose. This does not change |
+
+::: {.callout-tip title="In the real world"}
+Large ERP systems already have approval screens: a worklist, a mobile
+approval app, or an email with Approve and Reject links. Companies
+rarely want one more inbox. So in a real project the agent's proposals
+usually go into the ERP's existing workflow, as documents waiting for
+approval, and people approve them where they approve everything else.
+Our small API is still useful in that world. It is the layer that other
+systems call to ask the agent questions, and it shows exactly what an
+integration has to carry: who asked, what was proposed, who decided,
+and the log of every step.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Putting the rules in the page.** Hiding a button is not a control.
+  Anyone can send the request without the page. The server must check.
+- **Trusting a name in the request body.** The API takes the person from
+  the key, never from a field like `"approver": "Dana Brooks"` that the
+  caller fills in.
+- **One status code for every error.** If every problem is a 500, no
+  caller can tell "not allowed" from "already done" from "broken".
+- **Long agent runs inside one request.** Requests time out, people
+  press the button again, and the same question runs twice.
+- **Logs only in memory.** The audit trail is the reason the service
+  may exist at all. Save it.
+:::
+
+## What we built in this book
+
+This is the last chapter of the book. Let us look back at the whole road.
+
+| Part | Chapters | What we built |
+|---|---|---|
+| 1. The story and the basics | 1 to 6 | A first agent in 50 lines, the agent loop, the stand-in model, the data of Pinecrest, and tools with JSON schemas |
+| 2. Reading the ERP safely | 7 to 12 | A read-only database, text to SQL, ledger questions, document search, a knowledge graph, and memory |
+| 3. Agents that act, with a person approving | 13 to 18 | Proposals and an approval queue, and agents for supplier invoices, duplicates and fraud, collections, stock and the month-end close |
+| 4. Many agents and production | 19 to 24 | Plans, teams of agents, guardrails, the audit trail, an MCP server, and the same agent in a framework |
+| 5. Measuring and running agents | 25 to 30 | Question sets, tests for SQL and search, cost and caching, local and hosted models, monitoring, and this API with its inbox |
+
+One rule ran through all 30 chapters:
+
+> **Agents read and propose. People approve. Our code acts. Everything
+> is logged.**
+
+We kept that rule even when it was not convenient. The invoice agent
+of @sec-ch14 never entered a bill. The close assistant of @sec-ch18
+never posted an accrual. The agent in this chapter, now reachable from
+any browser, still cannot change the ERP. Each time, the model chose
+what to propose, a person with the right limit decided, a small handler
+that we wrote and tested made the change, and a row in the log said who
+did what. The rule does not depend on how good the model is. A better
+model makes better proposals. It does not get the right to post.
+
+### Where to go next
+
+- **Use a real model and record it.** Every chapter ran with the
+  stand-in. Set `ERP_AGENT_MODEL` to a local model such as
+  `ollama:qwen3`, or to a hosted model, as @sec-ch04 shows, and run the
+  chapters again. With `ERP_AGENT_RECORD=1`, the cassettes of
+  @sec-ch04 save the real model's replies, so you can replay a run
+  later without the model and compare models on the same questions.
+- **Grow the question sets.** The 20 questions of @sec-ch25 and the SQL
+  and search cases of @sec-ch26 are a start. Add every question that
+  staff ask and the agent gets wrong. A question set that grows with
+  real use is the best defense against a change that breaks something.
+- **Connect real ERP data.** Pinecrest is sample data with the shape of
+  a real ERP. Point the read-only engine of @sec-ch07 at a reporting
+  copy of a real database, write the tools for its tables, keep the
+  approval policy of your own company, and start with agents that only
+  read.
+
+### The series
+
+This book is the fourth and last book of the **ERP from Scratch**
+series. Book 1, *General Ledger from Scratch*, built the ledger that
+every module posts into: journal entries, the trial balance and the
+close. Book 2, *Procure to Pay from Scratch*, built buying and paying:
+purchase orders, receipts, the three-way match, vouchers and payment
+runs. Book 3, *E-commerce from Scratch*, built selling and collecting:
+orders, shipping, invoices, card payouts, returns and credit. This
+book, *AI Agents from Scratch*, built assistants that read and propose
+across all three, on the same data model. Together the four books are
+one working ERP in Python, from the first debit and credit to an agent
+behind an approvals inbox.
+
+## Summary
+
+- A web API makes the agent a service. FastAPI turns Python functions
+  into endpoints, and Uvicorn serves them.
+- `AgentService` holds the ERP, the model, the log, the approval queue
+  and the tools. `create_app` puts seven endpoints in front of it.
+- FastAPI's `TestClient` tests the whole API without a server or a
+  network.
+- Each outcome has its own status code: 401 unknown caller, 403 refused
+  by the policy, 404 no such proposal, 409 already decided.
+- The approvals inbox page lists what waits and calls the API with the
+  person's key. The rules stay on the server.
+- A real service needs single sign-on, HTTPS, rate limits, background
+  jobs, a database and monitoring. A stricter policy closes the
+  separation-of-duties gap in a few lines.
+- The agent stays read-and-propose only. A test can hold that line.
+
+## Try it yourself
+
+1. **A rejection with a reason.** Ask for a voucher for INB-0002 on a
+   fresh service, then reject it with `POST /proposals/{id}/reject` and
+   a note. Read the decision row with `GET /log`. Then try to approve
+   the same proposal. Which status code do you get, and why?
+2. **Who may decide.** Change `SeparateDutiesPolicy` so that it allows
+   self-approval up to 1,000 and refuses it above. Test it with a
+   proposal of your own made with `strict.queue.propose(...)` inside a
+   run that Luis asked.
+3. **A pending endpoint per person.** Add an endpoint `GET /my-inbox`
+   that returns only the waiting proposals the calling person may
+   approve (use `can_approve`). Test it with the keys of Luis and Dana.
+   Hint: build your own app with `create_app(service)` and add the
+   endpoint with `@app.get("/my-inbox")` before the first request.
+4. **Reject empty notes.** Pinecrest wants a reason for every
+   rejection. Make the reject endpoint answer 422 when the note is
+   empty. Where should this rule live: in the page, in the API, or in
+   the queue? Explain your choice.
+5. **Count waiting proposals.** Write an alert rule in the style of
+   @sec-ch29 that fires when more than 10 proposals have waited longer
+   than one working day. Which columns of the `agent_proposal` table do
+   you need?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| API | A fixed set of requests one program can send to another |
+| Web API | An API that takes requests over HTTP, usually with JSON in and out |
+| Endpoint | One address and method of an API, like `POST /ask` |
+| Status code | The number in an HTTP answer that says how it went: 200, 401, 403, 404, 409, 422, 429 |
+| FastAPI | A Python package that turns functions into web API endpoints |
+| Uvicorn | The web server that listens on a port and passes requests to FastAPI |
+| Test client | An object that sends requests straight to the app, without a server or a network |
+| OpenAPI | A standard JSON description of a web API; FastAPI writes it and shows it at `/docs` |
+| Single sign-on (SSO) | Signing people in with the company's own login, so the service gets a trusted token instead of a typed key |
+| HTTPS | HTTP over an encrypted connection |
+| Rate limit | A cap on how many requests one caller may send in a period |
+| Middleware | A function that sees every request before the endpoint does |
+| Background job | Work that runs outside the request, so the caller gets an answer at once and checks back later |

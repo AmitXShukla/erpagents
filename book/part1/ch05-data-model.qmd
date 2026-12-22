@@ -1,0 +1,861 @@
+# The data the agents see {#sec-ch05}
+
+**In this chapter**
+
+- Why an agent can only be as good as the data it reads.
+- How Pinecrest runs one company with three modules and one ledger, and how we build its January 2026.
+- How buying, stock and selling connect, and which accounts each step posts to.
+- How to check that the modules and the ledger tell the same story: the trial balance and three reconciliations.
+- The two tables this book adds, `agent_action` and `agent_proposal`, and what an agent should not read.
+
+## "Did we pay for boxes that never arrived?"
+
+It is Monday, 2 February 2026, at Pinecrest Outfitters. Dana Brooks,
+the controller, is closing January. Dana types a question for the
+finance assistant:
+
+> "Did we pay for boxes that never arrived?"
+
+The question sounds simple. To answer it, the agent must cross three
+parts of the business:
+
+1. **Buying.** Who sold us boxes? Was there a purchase order?
+2. **Stock.** Did the boxes come in? Is there a receipt?
+3. **The ledger.** Was the supplier's invoice entered and paid? With
+   which journal entries?
+
+An agent does not know any of this by itself. A language model predicts
+text. It has never seen Pinecrest's books. Everything it says about
+Pinecrest comes from the data that its tools read. If the data is
+wrong, split across systems that disagree, or missing a link between
+two steps, the agent's answer is wrong too. It will often sound just as
+sure as a right answer.
+
+So before we build more agents, we look at the data they see. Dana's
+question works only because Pinecrest runs **one company, three
+modules and one ledger**. A receipt in the buying module, the stock in
+the selling module and the journal entries in the ledger all share ids.
+The agent can walk from one to the next.
+
+## One company, three modules, one ledger
+
+An **ERP** (enterprise resource planning) system is one set of programs
+and tables that runs the business of a company. It is split into
+**modules**, one for each part of the business. Pinecrest uses three,
+one from each earlier book of the series:
+
+| Module | Package | Book | What it does at Pinecrest |
+|---|---|---|---|
+| General ledger | `erp_gl` | book 1 | Keeps every journal entry, the chart of accounts and the trial balance |
+| Procure to pay | `erp_p2p` | book 2 | Buys stock from suppliers: purchase orders, receipts, supplier invoices, payments |
+| Order to cash | `erp_o2c` | book 3 | Sells to web shoppers and wholesale shops: orders, stock, shipments, invoices, card payments |
+
+The **general ledger** (GL) is the book of all money movements. A
+**journal entry** records one movement as debits and credits that add
+up to the same amount. Both other modules send their journal entries to
+the same ledger. Neither keeps a second set of books.
+
+The function `build_pinecrest()` in `erp_agents.company` builds the
+company. It does not load a file of finished numbers. It replays the
+month through the real module code, one business event at a time, in
+this order:
+
+1. **Opening balances.** The ledger opens on 1 December 2025 with cash,
+   the stock on the shelves, warehouse equipment and the owners'
+   capital.
+2. **December.** Three wholesale shops order in December 2025. Each
+   order ships and is billed. Then December is closed, so nothing can be
+   posted to it any more. The three invoices are still open on 1 January.
+3. **Purchase orders.** After the holidays, Sam Whitfield, the buyer,
+   orders new stock: one purchase order for each of the five
+   merchandise suppliers, dated 5 to 8 January. Each order is split
+   60/40 between the two fulfillment centers, DEN (Commerce City,
+   Colorado) and RNO (Sparks, Nevada).
+4. **January, day by day.** Each day, stock that arrives is received.
+   Waiting orders (backorders) are filled from the new stock. Then the
+   day's web and wholesale orders are placed, shipped, billed and paid.
+   Every Monday the card processor pays out the card money of the week
+   before.
+5. **Wholesale payments.** Most wholesale shops pay their invoices on
+   time. Two do not.
+6. **Supplier invoices and payments.** Each purchase order gets a
+   supplier invoice. Rent, packaging and the carrier's bill come in
+   without a purchase order. Two payment runs, on 16 and 30 January,
+   pay what is due.
+7. **Payroll and costs.** Two payrolls, online ads and software
+   subscriptions are booked straight to the ledger.
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers, suppliers and staff are not real.
+`build_pinecrest()` generates January 2026 with fixed random seeds, so
+every reader gets exactly the same company. The data mimics a real
+month at an online store: a quiet start after the holidays, restocking
+orders to suppliers, a few items that run out, weekly card payouts,
+rent and payroll. Web shoppers have made-up names and `example.com`
+email addresses. Like a real month, it also has a few loose ends that
+were left on purpose: a supplier invoice with the wrong price, an
+invoice for goods that have not arrived, a bill entered twice and
+customers who pay late. The agents of later chapters find them. Real
+ERP data has the same shape, so everything you learn here works on real
+data too.
+:::
+
+Let us build it. It takes about two seconds.
+
+```{python}
+from datetime import date, datetime, timedelta
+import pandas as pd
+import erp_o2c
+import erp_p2p
+from erp_agents.company import build_pinecrest
+
+pd.set_option("display.width", 120)
+pd.set_option("display.max_columns", 12)
+
+erp = build_pinecrest()
+print(erp.company, "| month closed through", erp.as_of, "| today is", erp.today)
+erp.summary()
+```
+
+`erp` is a `PinecrestERP` object. It holds the three modules as
+`erp.gl`, `erp.p2p` and `erp.o2c`. The summary counts the main
+documents. Almost all sales orders come from the web. The few
+purchase orders and supplier invoices matter just as much, because each
+one is worth tens of thousands of dollars.
+
+## How the modules connect
+
+Books 2 and 3 were written as separate systems. Book 2's hospital
+bought supplies. Book 3's store sold gear, and its stock simply
+appeared on the shelves. In this book the two meet: what Pinecrest buys
+is what it sells. The meeting point is the **receipt**, the record that
+says goods arrived at the dock.
+
+One small function joins the modules. Here it is, from `company.py`:
+
+```python
+def receive_merchandise(erp, receipt):
+    erp.p2p.receive(receipt)
+    for rl in receipt.lines:
+        pl = receipt.po.line(rl.po_line)
+        erp.o2c.receive_stock(pl.item_id, pl.location, int(rl.qty), unit_cost=pl.unit_price,
+                              on=receipt.receipt_date, post=False)
+    return receipt
+```
+
+It does two things:
+
+1. Procure to pay receives the goods. This posts **one** journal entry:
+   debit 1300 Inventory, credit 2010 GR/IR clearing.
+2. For each receipt line, order to cash adds the units to its stock at
+   the location of the purchase order line, DEN or RNO. The argument
+   `post=False` tells it not to post a second journal entry.
+
+That one flag matters. If both modules posted, the ledger would count
+the same boxes twice. Inventory would be too high, and every agent that
+reads account 1300 would report the wrong number. The rule is simple:
+each event posts once, in the module that owns it.
+
+**GR/IR** means "goods received, invoice received". It is a clearing
+account, a place where an amount waits for a short time. When goods
+arrive, we owe the supplier, but we have no invoice yet. So we credit
+GR/IR. When the invoice comes in and matches, we move the amount from
+GR/IR to accounts payable. Book 2, chapter 3 explains GR/IR in full.
+
+Here is the whole flow. Solid arrows are the business steps. Dotted
+arrows go to the ledger and show the accounts each step posts to.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+  subgraph P2P["Procure to pay, book 2"]
+    SUP["Supplier"] --> PO["Purchase order"]
+    PO --> RCV["Receipt"]
+    RCV --> VCH["Voucher, the supplier invoice"]
+    VCH --> PAY["Supplier payment"]
+  end
+  subgraph O2C["Order to cash, book 3"]
+    STK["Stock in DEN and RNO"] --> SO["Sales order"]
+    SO --> SHP["Shipment"]
+    SHP --> INV["Customer invoice"]
+    INV --> CPM["Customer payment"]
+    CPM --> PYO["Card payout"]
+  end
+  RCV -- "units, no second entry" --> STK
+  GL[("General ledger, book 1")]
+  RCV -.->|"Dr 1300 Cr 2010"| GL
+  VCH -.->|"Dr 2010 Cr 2000"| GL
+  PAY -.->|"Dr 2000 Cr 1000"| GL
+  SHP -.->|"Dr 5000 Cr 1300"| GL
+  INV -.->|"Dr 1100 Cr 4000 or 4010"| GL
+  CPM -.->|"Dr 1050 or 1000 Cr 1100"| GL
+  PYO -.->|"Dr 1000 and 6510 Cr 1050"| GL
+```
+
+The sales order is the only step with no arrow to the ledger. An order
+is a promise. No money has moved yet, so it posts nothing.
+
+The same postings as a table, with every account the code uses:
+
+| Step | Module | Debit | Credit |
+|---|---|---|---|
+| Receipt | procure to pay | 1300 Inventory | 2010 GR/IR clearing |
+| Voucher on a purchase order | procure to pay | 2010 GR/IR clearing, 6730 Freight in | 2000 Accounts payable |
+| Voucher with no purchase order | procure to pay | the expense, like 6100 Rent or 6620 Outbound shipping | 2000 Accounts payable |
+| Supplier payment | procure to pay | 2000 Accounts payable | 1000 Cash |
+| Shipment | order to cash | 5000 Cost of goods sold | 1300 Inventory |
+| Customer invoice | order to cash | 1100 Accounts receivable | 4000 Web sales or 4010 Wholesale sales, 4100 Shipping income, 2200 Sales tax |
+| Card payment | order to cash | 1050 Card payments clearing | 1100 Accounts receivable |
+| Wholesale payment (ACH) | order to cash | 1000 Cash | 1100 Accounts receivable |
+| Card payout | order to cash | 1000 Cash, 6510 Card fees | 1050 Card payments clearing |
+
+Read the table as a story of stock. Account 1300 goes up when a
+receipt comes in from procure to pay. It goes down when a shipment
+leaves in order to cash. Two modules move one account, and the ledger
+keeps one balance.
+
+## The tables an agent can read
+
+The diagram above shows the process. An agent reads tables. Here are
+the main ones, with their keys. `PK` marks a **primary key**, the
+column that names one row. `FK` marks a **foreign key**, a column that
+holds the key of another table and links the two. The line ends say how
+many rows sit on each side: `||` exactly one, `o|` zero or one, `|{`
+one or more, `o{` zero or more. Each box shows only the main columns.
+
+```{mermaid}
+erDiagram
+  supplier {
+    string supplier_id PK
+    string name
+    int payment_terms_days
+    string remit_to
+    string status
+  }
+  purchase_order {
+    string po_id PK
+    date po_date
+    string supplier_id FK
+    string buyer
+    string status
+  }
+  po_line {
+    string po_id PK, FK
+    int line_no PK
+    string item_id
+    decimal qty
+    decimal unit_price
+    string location
+    decimal qty_received
+  }
+  receipt {
+    string receipt_id PK
+    date receipt_date
+    string po_id FK
+    int entry_id FK
+  }
+  voucher {
+    string voucher_id PK
+    string invoice_no
+    string supplier_id FK
+    string po_id FK
+    decimal total
+    string status
+    int entry_id FK
+  }
+  payment {
+    string payment_id PK
+    string voucher_id FK
+    decimal amount
+    int entry_id FK
+  }
+  customer {
+    string customer_id PK
+    string name
+    string channel
+    decimal credit_limit
+    string status
+  }
+  sales_order {
+    string order_id PK
+    date order_date
+    string customer_id FK
+    string location
+    string status
+  }
+  order_line {
+    string order_id PK, FK
+    int line_no PK
+    string sku
+    int qty
+    int qty_backordered
+  }
+  shipment {
+    string shipment_id PK
+    string order_id FK
+    string location
+    int entry_id FK
+  }
+  sales_invoice {
+    string invoice_id PK
+    string shipment_id FK
+    string customer_id FK
+    decimal total
+    string status
+    int entry_id FK
+  }
+  customer_payment {
+    string payment_id PK
+    string invoice_id FK
+    string payout_id FK
+    decimal amount
+    int entry_id FK
+  }
+  payout {
+    string payout_id PK
+    date payout_date
+    decimal net
+    int entry_id FK
+  }
+  journal_header {
+    int entry_id PK
+    date entry_date
+    string source
+    string reference
+  }
+  journal_line {
+    int entry_id PK, FK
+    int line_no PK
+    string account FK
+    decimal debit
+    decimal credit
+  }
+  account {
+    string account PK
+    string name
+    string type
+  }
+  agent_action {
+    int action_id PK
+    string run_id
+    datetime ts
+    string agent
+    string kind
+    string tool
+    string status
+  }
+  agent_proposal {
+    string proposal_id PK
+    string run_id
+    string agent
+    string kind
+    string payload
+    string status
+    string decided_by
+  }
+
+  supplier ||--o{ purchase_order : "receives"
+  purchase_order ||--|{ po_line : "has"
+  purchase_order ||--o{ receipt : "received by"
+  purchase_order |o--o{ voucher : "billed by"
+  supplier ||--o{ voucher : "sends"
+  voucher ||--o{ payment : "paid by"
+  customer ||--o{ sales_order : "places"
+  sales_order ||--|{ order_line : "has"
+  sales_order ||--o{ shipment : "shipped by"
+  shipment ||--o| sales_invoice : "billed by"
+  sales_invoice ||--o{ customer_payment : "paid by"
+  payout |o--o{ customer_payment : "deposits"
+  journal_header ||--|{ journal_line : "has"
+  account ||--o{ journal_line : "posted to"
+  receipt |o--|| journal_header : "posts"
+  voucher |o--o| journal_header : "posts"
+  payment |o--|| journal_header : "posts"
+  shipment |o--|| journal_header : "posts"
+  sales_invoice |o--|| journal_header : "posts"
+  customer_payment |o--|| journal_header : "posts"
+  payout |o--|| journal_header : "posts"
+  agent_proposal }o--o{ agent_action : "same run_id"
+  agent_proposal |o--o| journal_header : "result, once approved"
+```
+
+Three groups of tables sit in the picture. Procure to pay is at the
+top left, order to cash at the top right and the ledger in the middle.
+Every step that moves money stores an `entry_id`, the number of its
+journal entry. That one column lets an agent jump from a document to
+the ledger and back. A voucher that failed its match has no `entry_id`
+yet, because it has not posted.
+
+The last two boxes are new in this book. `agent_action` keeps one row
+for every step an agent takes. `agent_proposal` keeps the changes an
+agent wants to make, waiting for a person to say yes. We look at both
+at the end of this chapter.
+
+The diagram uses business names. In the code the same tables have the
+header and line names of books 2 and 3: `po_header`, `voucher_header`,
+`order_header`, `invoice_header` and so on. Let us list them with
+`to_frames()`, which turns each module into pandas tables.
+
+```{python}
+o2c_frames = erp_o2c.to_frames(erp.o2c)
+p2p_frames = erp_p2p.to_frames(erp.p2p)
+journal_line = erp.gl.lines_frame()
+rows = [("order to cash", name, len(df)) for name, df in o2c_frames.items() if len(df)]
+rows += [("procure to pay", name, len(df)) for name, df in p2p_frames.items() if len(df)]
+rows += [("general ledger", "journal_line", len(journal_line))]
+tables = pd.DataFrame(rows, columns=["module", "table", "rows"])
+print(tables.to_string(index=False))
+skipped = [n for n, df in {**o2c_frames, **p2p_frames}.items() if df.empty]
+print("\nEmpty this month:", ", ".join(skipped))
+```
+
+Some tables are empty in January: no returns, no gift cards, no
+requisitions. They exist in the modules, and a later month may fill
+them. An agent that reads an empty table should say "none", not guess.
+
+The `journal_line` table is by far the largest. It has one row for
+each debit or credit of each journal entry, and it carries the columns
+of its header too: `entry_id`, `date`, `period`, `source`, `reference`
+and `description`.
+
+## Journal entries by module
+
+Every journal entry carries a **source code**, a short label that says
+which module or process created it. Source codes let an accountant, or
+an agent, ask "show me only what accounts payable posted". Let us count
+the entries by source code.
+
+```{python}
+by_source = (journal_line.groupby("source")
+             .agg(entries=("entry_id", "nunique"), lines=("line_no", "size"),
+                  debits=("debit", "sum"))
+             .sort_values("entries", ascending=False))
+print(by_source.to_string(float_format="{:,.2f}".format))
+print(f"\nTotal: {by_source.entries.sum():,} journal entries")
+```
+
+Here is what each source code means at Pinecrest. We read them from
+the code that posts each entry, and from the `reference` column, which
+holds the document number.
+
+| Source | Posted by | Documents behind it (reference) |
+|---|---|---|
+| `AR` | order to cash, accounts receivable | customer invoices (`INV-`), card payments (`PMT-`), wholesale payments (`RCPT-`), card payouts (`PYO-`) |
+| `OM` | order to cash, order management | shipments (`SHP-`): the cost of goods leaves inventory |
+| `AP` | procure to pay, accounts payable | posted supplier invoices and supplier payments (`VCH-`) |
+| `PO` | procure to pay, purchasing | receipts (`RCV-`) |
+| `PY` | payroll | the two January payrolls (`PAY-`) |
+| `GL` | the ledger itself, typed in by a person | the opening balances, online ads and software |
+| `CLOSE` | the ledger's period close | the December 2025 close |
+
+We can check the table against the data. The next cell counts the
+entries by source and by the letters at the start of the reference.
+
+```{python}
+prefix = journal_line.reference.str.extract(r"^([A-Z]+)", expand=False).fillna("(none)")
+journal_line.assign(prefix=prefix).groupby(["source", "prefix"]).entry_id.nunique()
+```
+
+`AR` and `OM` hold almost everything, because each web order creates a
+shipment, an invoice and a card payment. The `AP` count is small: the
+posted supplier invoices and the supplier payments. Two supplier
+invoices are missing from it. They failed their match and wait as
+exceptions, so they have not posted. The `CLOSE` entry has no
+reference. It moved December's revenue and cost into retained earnings
+when the period was closed.
+
+## Does it all add up?
+
+An agent that reads a ledger which does not balance will give wrong
+answers with full confidence. So the first check is the
+**trial balance**, the list of every account with its total debits and
+credits. Total debits must equal total credits.
+
+```{python}
+tb = erp.gl.trial_balance(erp.as_of)
+print(tb.to_string(index=False, float_format="{:,.2f}".format))
+debits, credits = round(tb.debit.sum(), 2), round(tb.credit.sum(), 2)
+print(f"\nDebits {debits:,.2f}   Credits {credits:,.2f}   Balanced: {debits == credits}")
+```
+
+The trial balance balances. We round the totals to cents first,
+because the table holds floating point numbers, and adding thousands
+of them can leave a tiny difference far behind the decimal point. Find
+the accounts from the flow diagram:
+1300 Inventory, 2010 GR/IR clearing, 2000 Accounts payable, 1100
+Accounts receivable and 1050 Card payments clearing.
+
+A balanced trial balance is necessary, but it is not enough. It shows
+that every entry had equal debits and credits. It does not show that
+the ledger agrees with the documents in the modules. For that we
+**reconcile**.
+
+### Three reconciliations
+
+Some ledger accounts are **control accounts**. A control account holds
+one total, and the detail behind it lives in a module. Account 1100
+Accounts receivable holds one number. The detail is the list of open
+customer invoices. That list is a **sub-ledger**: the detail that must
+add up to the control account.
+
+A **reconciliation** compares the two. Pinecrest has three to check:
+
+| Control account | Sub-ledger | Module |
+|---|---|---|
+| 1100 Accounts receivable | open customer invoices | order to cash |
+| 2000 Accounts payable | posted, unpaid supplier invoices | procure to pay |
+| 2010 GR/IR clearing | goods received that are not yet invoiced and posted | procure to pay |
+
+```{python}
+ar = erp.o2c.reconcile(erp.as_of)
+print("Accounts receivable 1100:", {k: f"{v:,.2f}" for k, v in ar.items()})
+print()
+print(erp.p2p.reconcile(erp.as_of).to_string(index=False))
+```
+
+All three differences are zero. This is the most important result of
+the chapter for agents. It means the sub-ledger and the ledger tell the
+same story. An agent can answer "how much do customers owe us?" from
+account 1100 or from the open invoices, and get the same number. If
+the two disagreed, the agent's answer would depend on which tool it
+happened to call. Two honest tools would give two different answers,
+and nobody could trust either.
+
+Look at GR/IR. Its balance is goods that arrived but whose invoices
+have not posted. At Pinecrest those are the receipts behind the two
+supplier invoices that wait as match exceptions. The balance is not an
+error. It is a to-do list, and an agent in chapter 14 works through it.
+
+::: {.callout-tip title="In the real world"}
+In a large ERP, accountants run these reconciliations at every month
+end. Differences do happen: an entry typed straight into a control
+account, a module that posted to the wrong period, an interface that
+failed halfway. Many companies block direct entries to control
+accounts for this reason. Before you point an agent at a real ledger,
+run the reconciliations first. If they do not tie out, fix the data
+before you trust any agent's answer.
+:::
+
+## Following one purchase order
+
+Now we walk one document through the tables, the way an agent's tools
+do. We take `PO-260001`, the order to Summit Shelter Co. for tents and
+packs.
+
+```{python}
+po_id = "PO-260001"
+f = p2p_frames
+print(f["po_header"].query("po_id == @po_id").to_string(index=False))
+lines = f["po_line"].query("po_id == @po_id")
+print()
+print(lines.groupby("location").agg(lines=("line_no", "size"), units=("qty", "sum"),
+                                    amount=("amount", "sum"), received=("qty_received", "sum")))
+```
+
+The order has lines for Denver and for Reno, with the 60/40 split.
+Every unit has been received. Next, the receipt and the voucher that
+point back to this order:
+
+```{python}
+rcv = f["receipt_header"].query("po_id == @po_id")
+vch = f["voucher_header"].query("po_id == @po_id")
+print(rcv.to_string(index=False))
+print()
+print(vch[["voucher_id", "invoice_no", "invoice_date", "merchandise", "freight",
+           "total", "due_date", "status", "entry_id"]].to_string(index=False))
+paid = f["payment"].query("voucher_id in @vch.voucher_id")
+print("\nPayments for this voucher:", len(paid))
+```
+
+The receipt and the voucher each carry an `entry_id`. The voucher is
+`posted` and has no payment yet. It is not due until February, so it
+waits for a later payment run. Last, we follow the two `entry_id`
+values into the ledger.
+
+```{python}
+ids = [int(rcv.entry_id.iloc[0]), int(vch.entry_id.iloc[0])]
+cols = ["entry_id", "date", "source", "reference", "account", "account_name"]
+(journal_line[journal_line.entry_id.isin(ids)]
+ .groupby(cols, as_index=False)[["debit", "credit"]].sum())
+```
+
+This is the full story of one purchase order in the books:
+
+- The **receipt** (source `PO`) put the tents and packs into inventory
+  and owed the supplier through GR/IR.
+- The **voucher** (source `AP`) cleared GR/IR, added the freight
+  charge as Freight in, and owed the supplier through accounts payable.
+
+GR/IR went up by the value of the goods and came back down by the same
+amount. That is how a matched purchase order should look. The voucher
+is still open, so it is part of the accounts payable sub-ledger we
+reconciled above.
+
+### Back to the boxes
+
+Now we can answer Dana's question honestly. Boxes come from Front
+Range Box and Tape, the packaging supplier. Which supplier invoices
+have no purchase order?
+
+```{python}
+v = f["voucher_header"]
+no_po = v[v.po_id.isna()][["voucher_id", "invoice_no", "invoice_date", "supplier_id",
+                            "total", "status"]]
+print(no_po.to_string(index=False))
+```
+
+The packaging invoice has no purchase order. So there is no receipt to
+check it against, and the data alone cannot say whether the boxes
+arrived. A good agent says exactly that: "This invoice was paid. It had
+no purchase order and no receipt, so I cannot confirm delivery." A
+poor agent invents an answer. The data model tells us which answers
+are possible before any model is involved. The same list holds the
+rent and two carrier bills with the same amount, which chapter 15
+looks at closely.
+
+## The two tables this book adds
+
+Books 1 to 3 recorded what the business did. This book adds a record
+of what the agents did. It has two tables, both defined in
+`erp_agents.audit`:
+
+- `agent_action`: one row for each step of each agent run. A question,
+  a tool call, an answer, a proposal or a decision.
+- `agent_proposal`: one row for each change an agent wants to make.
+  It waits until a person approves or rejects it.
+
+### agent_action
+
+An `ActionLog` collects the rows. We give the agent a log and the
+name of the person it works for. To get the same times on every run of
+this book, we also give the log a clock that starts on the morning of
+2 February and moves one second per row. Without it, the log uses the
+real time.
+
+```{python}
+from erp_agents import Agent, ActionLog, ApprovalQueue, get_model
+from erp_agents.erp_tools import erp_toolbox
+
+def book_clock(start=datetime(2026, 2, 2, 9, 0)):
+    ticks = iter(range(10_000))
+    return lambda: start + timedelta(seconds=next(ticks))
+
+log = ActionLog(clock=book_clock())
+model = get_model(cassette="ch05")
+agent = Agent(model, erp_toolbox(erp), name="finance_assistant", log=log, user="Dana Brooks")
+result = agent.run("Which supplier invoices from Cascade Rainwear do we have?")
+result.show()
+```
+
+When the book is built, this run uses the book's stand-in model, a
+small rule-based program, not a real language model. @sec-ch04 shows
+how to run the same cell with a real model. The stand-in matched the words
+"supplier" and "Cascade Rainwear", looked up the supplier id first and
+then asked for that supplier's invoices. Its answer is a mechanical
+list. A real model would write a shorter, more natural answer. It might
+also mention that the invoice is a match exception, or it might pick a
+different tool. Whatever the model, the log records what it really did.
+
+```{python}
+actions = log.frame()
+actions.assign(arguments=actions.arguments.str[:28], result=actions.result.str[:36])
+```
+
+Each column has one job:
+
+| Column | What it holds |
+|---|---|
+| `action_id` | A running number, one per row |
+| `run_id` | The run this step belongs to, like `RUN-0001`. One question is one run |
+| `ts` | When the step happened (the timestamp) |
+| `agent` | The agent's name |
+| `user_name` | The person the agent works for. It is set on the question row |
+| `kind` | `question`, `tool_call`, `answer`, `proposal` or `decision` |
+| `tool` | The tool called, or the kind of proposal |
+| `arguments` | The tool's arguments, as JSON text |
+| `result` | What came back, as JSON text, cut to 2,000 characters |
+| `status` | `ok` for a normal step, or another word such as `max_steps` |
+
+With this table you can answer questions about the agent itself. Which
+tools does it call most? Which questions ended at the step limit? What
+did it read before it gave Dana that number? Chapter 22 builds the full
+audit trail on top of it.
+
+The log lives in memory. `save()` writes it to a database table. Here
+we use an in-memory SQLite database, so nothing is written to disk.
+
+```{python}
+from sqlalchemy import create_engine, inspect
+
+engine = create_engine("sqlite://")
+print("Rows saved:", log.save(engine))
+print("Tables:", inspect(engine).get_table_names())
+pd.read_sql("SELECT action_id, run_id, ts, kind, tool, status FROM agent_action", engine)
+```
+
+`save()` creates both tables if they are missing. On a real system you
+would point `engine` at the company's database, and the agent's steps
+would sit next to the business data, where auditors can read them with
+plain SQL.
+
+### agent_proposal
+
+The series rule is that an agent never posts to the ledger or sends
+anything by itself. It reads, and it proposes. A person approves. Then
+our own code acts. The `ApprovalQueue` holds the proposals.
+
+A queue needs a **handler** for each kind of proposal: a function that
+carries out an approved proposal. Real handlers come in chapter 13.
+Here we register a harmless kind, `note`, whose handler only returns a
+line of text.
+
+```{python}
+queue = ApprovalQueue(log, clock=book_clock(datetime(2026, 2, 2, 9, 30)))
+queue.register("note", lambda payload: f"Note for {payload['to']}: {payload['text']}")
+p = queue.propose("finance_assistant", "note",
+                  summary="Remind AP that VCH-260003 waits for the Reno receipt",
+                  payload={"to": "Luis Ortega", "text": "VCH-260003 billed units not yet received."},
+                  run_id=result.run_id)
+try:
+    queue.approve(p.proposal_id, approver="finance_assistant")
+except PermissionError as e:
+    print("Refused:", e)
+queue.approve(p.proposal_id, approver="Dana Brooks", note="Fine, send it.")
+queue.frame().T
+```
+
+The agent tried to approve its own proposal, and the queue refused.
+Dana approved it, the handler ran, and the status became `done`. The
+columns are:
+
+| Column | What it holds |
+|---|---|
+| `proposal_id` | `PRP-0001`, `PRP-0002`, ... |
+| `run_id` | The agent run that made the proposal, to join with `agent_action` |
+| `agent` | Who proposed it |
+| `kind` | What kind of change: in later chapters `journal_entry`, `purchase_order`, `email` |
+| `summary` | One line a person reads before deciding |
+| `payload` | Everything the handler needs to carry it out, as JSON |
+| `amount` | The money involved, if any, so a person can sort by size |
+| `status` | `proposed`, then `approved`, `rejected`, `done` or `failed` |
+| `created_at` | When it was proposed |
+| `decided_by`, `decided_at`, `note` | Who decided, when and why |
+| `result` | What the handler returned, for example a journal entry id |
+
+The proposal and the decision also went into the action log, so one
+`run_id` ties the question, the tool calls, the proposal and the
+person's decision together.
+
+```{python}
+log.frame().query("kind in ['proposal', 'decision']")[["action_id", "run_id", "agent", "kind",
+                                                       "tool", "status"]]
+```
+
+## What agents should and should not read
+
+The data model shows what an agent *can* read. It does not say what it
+*should* read. Pinecrest's data holds two kinds of information that need
+care.
+
+**Personal data.** Web shoppers are people. Their names and email
+addresses are personal data, and laws in many countries limit who may
+see them and why. A finance question almost never needs them.
+
+**Bank details.** Each supplier has a `remit_to`, the bank account we
+pay into. A wrong or changed bank account is one of the oldest frauds
+in accounts payable. At Pinecrest the field is already masked.
+
+```{python}
+import dataclasses
+suppliers = pd.DataFrame([dataclasses.asdict(s) for s in erp.p2p.suppliers.values()])
+print(suppliers[["supplier_id", "name", "payment_terms_days", "remit_to"]].to_string(index=False))
+
+customer_fields = [fl.name for fl in dataclasses.fields(erp_o2c.Customer)]
+print("\nCustomer record:", ", ".join(customer_fields))
+print("customer table: ", ", ".join(o2c_frames["customer"].columns))
+```
+
+Two details are worth noticing. The `remit_to` value shows only the
+last four digits, like `ACH ****3108`. And the customer record has an
+`email` field, but the `customer` table from `to_frames()` leaves it
+out. The ready-made tools in `erp_agents.erp_tools` go one step further: `find_supplier`
+returns no `remit_to`, and `find_customer` searches only wholesale
+shops, never web shoppers.
+
+This is the **principle of least access**: give each agent only the
+data and the tools it needs for its job, and nothing more. A
+collections agent needs customer balances, not supplier bank details.
+An invoice agent needs vouchers and purchase orders, not shoppers'
+emails. Least access limits the damage when something goes wrong: a
+model that makes a mistake, a question written to trick the agent, or
+a log that is shared too widely. Everything an agent reads may end up
+in its answer and in `agent_action.result`.
+
+Chapter 7 builds read-only access to the ERP database, with a separate
+database user and views that hide personal columns. Chapter 21 adds
+guardrails that check what goes into a model and what comes out.
+
+::: {.callout-warning title="Common mistakes"}
+- **Two modules posting the same event.** If buying and selling both
+  post a receipt, inventory doubles. Decide which module owns each
+  event, and pass the others only the units (`post=False`).
+- **Trusting a ledger you have not reconciled.** A balanced trial
+  balance can still disagree with its sub-ledgers. Run the
+  reconciliations before you let an agent answer from either.
+- **Giving the agent every table.** More data does not make a better
+  agent. It makes a riskier one. Start with the fewest tables that
+  answer the questions you expect.
+- **Logging secrets.** The action log stores tool results. A tool that
+  returns a full bank account puts that account into the log too.
+:::
+
+## Summary
+
+- An agent is only as good as the data it reads. A language model knows
+  nothing about Pinecrest except what its tools return.
+- Pinecrest is one company with three modules and one ledger. Procure to
+  pay buys, order to cash sells, and both post to the general ledger.
+- `build_pinecrest()` replays January 2026 through the real module
+  code, from the opening balances on 1 December 2025 to payroll on 30
+  January. A few loose ends were left on purpose.
+- `receive_merchandise()` joins the modules. The receipt posts one entry
+  (Dr 1300, Cr 2010), and order to cash adds the units without a second
+  entry.
+- Every money step stores an `entry_id`. Every journal entry has a
+  **source code** that says which module posted it.
+- The trial balance balances, and accounts receivable, accounts payable
+  and GR/IR reconcile to their sub-ledgers with zero difference. So the
+  ledger and the modules tell the same story.
+- This book adds `agent_action` (every step of every run) and
+  `agent_proposal` (changes waiting for a person's yes).
+- Give each agent the least access it needs. Personal data and bank
+  details stay out of reach unless the job needs them.
+
+## Try it yourself
+
+1. Follow `PO-260003` from Cascade Rainwear the same way we followed
+   `PO-260001`. Which lines were received? Why does its voucher have
+   no `entry_id`?
+2. Use `journal_line` to find the total debits posted to account 1300
+   by each source code. Which source puts stock in, and which takes it
+   out?
+3. Ask the agent two more questions with the same `ActionLog`, for
+   example about open payables and about cash on 31 January 2026. Save
+   the log to SQLite and write a SQL query that counts tool calls by
+   tool.
+4. Register a second proposal kind in the queue, propose one, and
+   reject it with a note. Look at the new rows in `queue.frame()` and
+   `log.frame()`.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Sub-ledger | The detailed list behind one ledger account, like the open customer invoices behind accounts receivable |
+| Control account | A ledger account that holds only the total of a sub-ledger, like 1100 or 2000 |
+| Reconciliation | A check that a control account and its sub-ledger show the same amount |
+| Source code | A short label on a journal entry that says which module or process posted it, like `AP` or `OM` |
+| GR/IR | Goods received, invoice received: a clearing account for goods that arrived before their invoice posted |
+| agent_action | The table with one row for every question, tool call, answer, proposal and decision of every agent run |
+| agent_proposal | The table of changes an agent wants to make, each waiting for a person to approve or reject it |
+| Least access | Give each agent only the data and tools its job needs, and nothing more |

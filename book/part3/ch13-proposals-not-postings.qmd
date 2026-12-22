@@ -1,0 +1,758 @@
+# Proposals, not postings {#sec-ch13}
+
+**In this chapter**
+
+- The pattern every agent in Part 3 follows: propose, approve, act, log.
+- Why a person must say yes: separation of duties, approval limits and
+  the audit question "who approved this?".
+- How to write an agent tool that proposes a change instead of making it.
+- What a handler is, and why the agent never calls the ERP directly.
+- What happens when an approved change fails, and how the log shows who
+  did what.
+
+## "Can the agent just enter the bills?"
+
+It is Monday, 2 February 2026, at Pinecrest Outfitters. Five supplier
+invoices arrived over the weekend. Luis Ortega, the accounts payable
+clerk, has them in the AP inbox. Dana Brooks, the controller, wants the
+January close done by Thursday.
+
+In Parts 1 and 2 we built agents that read. They answered questions
+about cash, budgets, invoices and suppliers. They searched policies and
+followed links in a graph. None of them changed anything. That was on
+purpose.
+
+Now Dana wants help that does something:
+
+- enter a supplier bill,
+- accrue a cost that has no bill yet,
+- send a reminder to a customer.
+
+Each of these is a change in the ERP. In a company, every change has an
+**owner** and a **limit**. Luis may enter a packaging bill of a few
+thousand dollars. A carrier bill of almost forty thousand dollars needs
+Dana. Only Priya Raman may release a customer's credit hold. Only Grace
+Kim, the chief financial officer, may close a period.
+
+So the question of this chapter is simple to ask and important to get
+right:
+
+> How does an agent help with changes without being trusted with them?
+
+The answer is one pattern. We will use it in every chapter of Part 3.
+
+## Propose, approve, act, log
+
+The agent does not make the change. It writes a **proposal**: a
+description of the change, with every detail needed to carry it out.
+The proposal waits in an **approval queue**, a list of changes waiting
+for a person. A person reads it and approves or rejects it. Only then
+does our own code, a **handler**, make the change in the ERP. Every
+step goes into the log.
+
+Here is the life of one proposal. @sec-ch03 showed a first version of
+this picture. Now it has one more state, **failed**, because an approved
+change can still go wrong.
+
+```{mermaid}
+%%| label: fig-ch13-states
+%%| fig-cap: "The states of a proposal. Only an approved proposal runs its handler, and the handler either finishes (done) or fails."
+stateDiagram-v2
+    [*] --> proposed: agent tool writes a proposal
+    proposed --> approved: a person with the right limit says yes
+    proposed --> rejected: a person says no, with a reason
+    approved --> done: the handler changed the ERP
+    approved --> failed: the handler raised an error
+    done --> [*]
+    failed --> [*]
+    rejected --> [*]
+```
+
+The next picture shows who talks to whom. Look at the agent's line: it
+never reaches the ERP. The only thing it can write is a proposal.
+
+```{mermaid}
+%%| label: fig-ch13-sequence
+%%| fig-cap: "Who talks to whom. The agent's tool writes a proposal. A person approves it. The handler, our own code, changes the ERP. Every step is logged."
+sequenceDiagram
+    participant A as Agent tool
+    participant Q as Approval queue
+    participant P as Person
+    participant H as Handler
+    participant E as ERP
+    participant L as Action log
+    A->>Q: propose(kind, summary, payload, amount)
+    Q->>L: proposal, status proposed
+    P->>Q: approve(proposal_id, name)
+    Q->>Q: check the approval policy
+    Q->>H: payload plus approved_by
+    H->>E: enter voucher, post entry, ...
+    E-->>H: voucher id, entry id
+    H-->>Q: result, status done or failed
+    Q->>L: decision, with the person's name
+```
+
+Four words carry this chapter:
+
+| Step | Who does it | What it produces |
+|---|---|---|
+| Propose | The agent, through a tool | A proposal with a payload, waiting in the queue |
+| Approve | A person with the right role and limit | A decision: approved or rejected, with a name and a time |
+| Act | The handler, our own code | The change in the ERP, such as a voucher and a journal entry |
+| Log | The queue and the action log | One row for each step, so anyone can check it later |
+
+## Why a person must say yes
+
+Why not let the agent post? A good model would get most bills right.
+There are three reasons, and none of them is about how clever the
+model is.
+
+**Separation of duties.** In accounting, one person should not do every
+step of a money transaction alone. The person who prepares a payment is
+not the person who approves it. The clerk who sets up a new supplier is
+not the clerk who pays it. This rule makes fraud and mistakes harder,
+because two people must miss the same problem. An agent is just one
+more preparer. It prepares quickly and never gets tired, but it still
+prepares. Someone else must approve.
+
+A related rule has its own name: the **four-eyes principle**. Two
+people, so four eyes, must look at an important change before it
+happens. In our pattern the agent prepares and a person approves. The
+agent does not count as a second pair of eyes, because nobody can hold
+it responsible.
+
+**Approval limits.** An **approval limit** is the highest amount a
+person may approve for one kind of change. Pinecrest's accounts payable
+policy, POL-AP-01 (we searched it in @sec-ch10), says it in point 6:
+"up to 5,000 dollars the AP clerk; up to 50,000 dollars the controller;
+above 50,000 dollars the chief financial officer". The credit policy,
+POL-CR-01, says that only the credit manager can release a credit hold.
+These limits apply to the agent's proposals exactly as they apply to a
+clerk's work.
+
+**The audit question.** Once a year, auditors pick some entries and ask
+"who approved this?". The answer must name a person. "The agent did it"
+is not an answer, because an agent cannot be responsible. With our
+pattern, every voucher and every entry an agent prepared has a person's
+name in the decision record.
+
+The package writes Pinecrest's policies as two Python dictionaries in
+`erp_agents.actions`: `ROLES` gives each person a role, and `LIMITS`
+gives each role its limit per kind of proposal. Let us turn them into a
+table.
+
+```{python}
+import pandas as pd
+from erp_agents.actions import ROLES, LIMITS
+
+def limit_text(limits: dict, role: str) -> str:
+    if role not in limits:
+        return "-"
+    return "any amount" if limits[role] == float("inf") else f"{limits[role]:,.0f}"
+
+roles = list(dict.fromkeys(ROLES.values()))          # ap_clerk, controller, cfo, ...
+limits_table = pd.DataFrame(
+    {role: [limit_text(LIMITS[kind], role) for kind in LIMITS] for role in roles},
+    index=list(LIMITS))
+print(pd.Series(ROLES, name="role").to_string())
+limits_table
+```
+
+Read a row from left to right. A `supplier_voucher` (a supplier bill
+entered without a purchase order) may be approved by the AP clerk up to
+5,000, by the controller up to 50,000 and by the CFO at any amount. A
+dash means "this role may not approve this kind at all". Emails show
+"any amount" because they have no amount: the role decides alone.
+Notice that no role may approve everything, and the agent has no row at
+all.
+
+## Setting up the queue
+
+We build the sample company as in every chapter.
+
+```{python}
+from datetime import datetime, timedelta
+from erp_agents.company import build_pinecrest
+
+erp = build_pinecrest()
+print(f"Pinecrest on {erp.today}: {len(erp.gl.entries):,} journal entries, "
+      f"{len(erp.p2p.invoices)} supplier vouchers")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its staff, suppliers and customers are not real.
+We generate one month of business, January 2026, with the real code of
+books 1 to 3, and five supplier invoices that "arrived" on 2 February.
+Real ERP data has the same shape, so everything you learn here works on
+real data too.
+:::
+
+Next we need a clock, a log and a queue. As in @sec-ch05, the clock
+starts at 9:00 on 2 February and moves forward a little at every call,
+so the times in this book are the same on every build. Here it moves
+one minute per call, so the times are easy to read. In a real system
+you leave the clock out and get the real time.
+
+```{python}
+from erp_agents import ActionLog
+from erp_agents.actions import pinecrest_queue, ApprovalPolicy
+
+def book_clock(start=datetime(2026, 2, 2, 9, 0)):
+    ticks = iter(range(10_000))
+    return lambda: start + timedelta(minutes=next(ticks))
+
+clock = book_clock()
+log = ActionLog(clock=clock)
+queue, outbox = pinecrest_queue(erp, log, clock=clock)
+print("policy:", type(queue.policy).__name__)
+print("handlers:", ", ".join(sorted(queue.handlers)))
+```
+
+`pinecrest_queue()` returns two things. The `queue` is an
+`ApprovalQueue` with Pinecrest's `ApprovalPolicy` and one handler for
+each kind of proposal. The `outbox` is where approved emails wait. We
+come back to it later.
+
+## A tool that proposes
+
+Now the agent's tool. It does what Luis does with a bill in the inbox:
+read it, check it against the ERP, and prepare a voucher. The tool uses
+two functions from `erp_agents.inbox`:
+
+- `parse_invoice(text)` reads the invoice text with fixed rules and
+  returns its fields: invoice number, supplier name, date, lines, total,
+  terms and remit-to account.
+- `check_invoice(erp, fields)` compares the fields with the ERP. It
+  looks for an unknown supplier, a changed bank account, different
+  terms, a possible duplicate, totals that do not add up and suspicious
+  text. When it finds nothing, the invoice is `clean`.
+
+The tool proposes only when the check is clean. Otherwise it returns
+the findings, so a person can look at the bill.
+
+Two small helpers come first. The voucher needs an expense account. A
+bill without a purchase order has no PO line to say which account, so
+we copy the coding of the supplier's last bill without a PO. The voucher
+also needs a number.
+
+```{python}
+from erp_agents.inbox import supplier_inbox, parse_invoice, check_invoice
+
+inbox = {d.doc_id: d for d in supplier_inbox()}
+
+def last_coding(supplier_id: str) -> tuple[str, str] | None:
+    """Account and department of the supplier's last bill without a purchase order."""
+    bills = [v for v in erp.p2p.invoices.values()
+             if v.supplier.supplier_id == supplier_id and v.po is None]
+    return (bills[-1].lines[0].account, bills[-1].lines[0].department) if bills else None
+
+def next_voucher_id() -> str:
+    """The next free non-PO voucher number, counting proposals that still wait."""
+    used = set(erp.p2p.invoices) | {p.payload.get("voucher_id") for p in queue.proposals.values()}
+    n = max(int(v[4:]) for v in used if v and v.startswith("VCH-2601"))
+    return f"VCH-{n + 1}"
+
+print(list(inbox), last_coding("SUP-0007"), next_voucher_id())
+```
+
+`next_voucher_id()` looks at the ERP and at the proposals in the queue.
+That matters. Two proposals can wait at the same time, and they must not
+get the same voucher number. We return to this in "Common mistakes".
+
+Now the tool itself.
+
+```{python}
+from erp_agents import tool
+
+@tool(writes=True, keywords=("bill", "invoice", "enter"))
+def propose_supplier_voucher(doc_id: str) -> dict:
+    """Read a supplier invoice from the inbox and propose a voucher for a person to approve.
+
+    Args:
+        doc_id: The inbox document id, like INB-0001.
+    """
+    fields = parse_invoice(inbox[doc_id].text)
+    check = check_invoice(erp, fields)
+    coding = last_coding(check["supplier_id"]) if check["clean"] else None
+    if coding is None:
+        return {"doc_id": doc_id, "proposed": False, "findings": check["findings"]}
+    payload = {"voucher_id": next_voucher_id(), "supplier_id": check["supplier_id"],
+               "invoice_no": fields.invoice_no, "invoice_date": fields.invoice_date,
+               "lines": [{"amount": fields.total, "account": coding[0], "department": coding[1]}]}
+    summary = (f"Enter {fields.supplier_name} invoice {fields.invoice_no} "
+               f"for {fields.total:,.2f} to account {coding[0]}")
+    run_id = log.rows[-1]["run_id"]          # the agent logged the question a moment ago
+    p = queue.propose("invoice-agent", "supplier_voucher", summary, payload,
+                      amount=fields.total, run_id=run_id)
+    return {"doc_id": doc_id, "proposed": True, "proposal_id": p.proposal_id, "summary": summary}
+
+print(propose_supplier_voucher.writes, propose_supplier_voucher.schema()["name"])
+```
+
+A few things to notice:
+
+- `writes=True` marks the tool as one that asks for a change. The model
+  sees the same kind of description as for a read-only tool. The flag is
+  for us: a list of the agent's tools now shows which ones can lead to a
+  change, and a guardrail can treat those tools with extra care.
+- The tool calls `queue.propose()`, never `erp.p2p.enter_invoice()`. It
+  has no way to post, even if a model asked it to.
+- `amount` goes with the proposal, so the policy can check the limit.
+- `run_id` ties the proposal to the agent run that made it. The agent
+  writes the question to the log before it calls any tool, so the newest
+  log row carries the current run id.
+- The tool returns the proposal id and the summary. The model reads that
+  and tells the person what is waiting.
+
+## The agent proposes two bills
+
+We give the tool to an agent. Luis is the person the agent works for.
+
+```{python}
+from erp_agents import Agent, get_model
+
+model = get_model(cassette="ch13")
+agent = Agent(model, [propose_supplier_voucher], name="invoice-agent", log=log, user="Luis Ortega")
+result = agent.run("Propose a supplier voucher for INB-0001.")
+result.show(width=120)
+```
+
+The runs in this chapter come from the book's stand-in model
+(@sec-ch02), a set of word-matching rules, not a real language model.
+It matched the words "supplier voucher" to the tool and copied the id
+INB-0001 into `doc_id`. Its answer just repeats the tool result. A real
+model would write a shorter answer in plain words, and it might add that
+the bill is above 5,000, so Dana must approve it. Whatever the model
+writes, the proposal in the queue is the same, because the tool built
+it.
+
+INB-0001 is Westline Parcel's January carrier bill, 39,870.10. The check
+was clean, so the tool proposed. Now the second bill, from Front Range
+Box and Tape.
+
+```{python}
+agent.run("Propose a supplier voucher for INB-0002.").show(width=120)
+```
+
+What about a bill that is not clean? INB-0004 is a "reminder copy" of
+Westline's December bill, the bill that was already entered twice and
+paid twice in January.
+
+```{python}
+r = agent.run("Propose a supplier voucher for INB-0004.")
+for f in r.steps[0].result["findings"]:
+    print(f"{f['check']}: {f['detail']}")
+```
+
+The tool did not propose. It returned two `possible_duplicate` findings,
+one for each voucher already in the ERP. A person must look at this
+bill. Chapter 15 builds an agent for exactly this case.
+
+Now Luis is in a hurry and asks the agent about the box bill once more,
+before anyone has approved the first proposal.
+
+```{python}
+r = agent.run("Please propose a supplier voucher for INB-0002.")
+print(r.steps[0].result["summary"], "->", r.steps[0].result["proposal_id"])
+```
+
+The check looks at the ERP, and the first box bill is not in the ERP
+yet. It only waits in the queue. So the tool proposed the same bill a
+second time. Keep this in mind: we will see how a person catches it.
+
+## The queue
+
+`queue.pending()` lists every proposal that waits for a decision.
+
+```{python}
+pending = pd.DataFrame([vars(p) for p in queue.pending()])
+pending[["proposal_id", "run_id", "agent", "kind", "summary", "amount", "status"]]
+```
+
+Three proposals wait. Each one has an id, the agent that made it, the
+kind, a one-line summary for the person and the amount for the policy.
+
+## What a proposal carries
+
+The summary is for people. The **payload** is for the handler. It holds
+everything needed to carry out the change, and nothing else.
+
+```{python}
+import json
+print(json.dumps(queue.proposals["PRP-0001"].payload, indent=2))
+```
+
+Each field in plain words:
+
+| Field | Meaning |
+|---|---|
+| `voucher_id` | The number the new voucher will get. Non-PO vouchers at Pinecrest use VCH-2601nn |
+| `supplier_id` | The supplier in the supplier master, here SUP-0007 Westline Parcel |
+| `invoice_no` | The supplier's own invoice number, exactly as printed on the bill |
+| `invoice_date` | The date on the bill. The journal entry will carry this date |
+| `lines` | One line per amount: the amount, the expense account (6620 Outbound Shipping) and the department (D300) |
+
+The payload is plain JSON: text, numbers and lists. It can be saved in
+the `agent_proposal` table (@sec-ch05), shown on a screen and checked by
+a person. Nothing in it is hidden.
+
+When a person approves, the queue adds one more field, `approved_by`,
+with the person's name. The agent cannot set it.
+
+## The handler
+
+A handler is a small function, written and tested by us, that turns an
+approved payload into an ERP change. The queue has one handler per kind.
+Here is the real source of the `supplier_voucher` handler in
+`erp_agents.actions`.
+
+```{python}
+import inspect
+print(inspect.getsource(queue.handlers["supplier_voucher"]))
+```
+
+It looks up the supplier, builds a book 2 `SupplierInvoice` with one
+line per payload line, and calls `enter_invoice()`. That function runs
+book 2's duplicate check and posts the journal entry: debit the expense
+account, credit accounts payable (2000). The handler returns the voucher
+id, the status and the entry id.
+
+Why does the agent not call the ERP itself? Compare the two sides:
+
+| The agent's tool | The handler |
+|---|---|
+| Called whenever the model asks, with arguments the model chose | Called only after a person approved, with the payload the person saw |
+| Its behaviour depends on a model that can make mistakes | Plain Python code, the same every time |
+| Can write one thing: a proposal | Can change the ERP, but only in one narrow way per kind |
+| Tested by running questions (Part 5) | Tested like any other code, with unit tests |
+
+So the risky part, the change in the ERP, lives in small code that we
+control. The model only chooses what to propose. A real model could be
+tricked by text in an invoice, as chapter 21 shows. Even then, the worst
+it can do is write a proposal that a person will read.
+
+## People decide
+
+Luis opens the queue. The box bill, PRP-0002, is 4,105.20, below the clerk's
+limit of 5,000. Luis approves it.
+
+```{python}
+p = queue.approve("PRP-0002", "Luis Ortega")
+print(p.proposal_id, p.status, p.decided_by, p.result)
+```
+
+The status is `done`. The handler entered voucher VCH-260106 and posted
+journal entry 7960. Now Luis tries the Westline bill.
+
+```{python}
+def try_approve(proposal_id: str, person: str) -> None:
+    try:
+        p = queue.approve(proposal_id, person)
+        print(f"{proposal_id}: {p.status} by {person}, result {p.result}")
+    except PermissionError as e:
+        print(f"{proposal_id}: refused for {person}: {e}")
+
+try_approve("PRP-0001", "Luis Ortega")
+```
+
+The policy refused. 39,870.10 is above the clerk's limit, so the
+proposal still waits. It is still `proposed`, not rejected. Dana, the
+controller, may approve up to 50,000.
+
+```{python}
+try_approve("PRP-0001", "Dana Brooks")
+```
+
+Who may approve what? `ApprovalPolicy().who_can_approve(kind, amount)`
+answers from the same `ROLES` and `LIMITS` tables.
+
+```{python}
+policy = ApprovalPolicy()
+cases = [("supplier_voucher", 4_105.20), ("supplier_voucher", 39_870.10),
+         ("supplier_voucher", 62_000.00), ("journal_entry", 1_200.00),
+         ("release_credit_hold", None), ("close_period", None)]
+pd.DataFrame([{"kind": k, "amount": a, "who can approve": ", ".join(policy.who_can_approve(k, a))}
+              for k, a in cases])
+```
+
+A screen for approvers would use this to send each proposal to the right
+people. A bill above 50,000 goes to Grace Kim. A credit hold release
+goes to Priya Raman, whatever the amount.
+
+Now the third proposal, the second copy of the box bill. Could the
+agent approve it? It made it, and it has a name.
+
+```{python}
+try_approve("PRP-0003", "invoice-agent")
+try_approve("PRP-0003", "close-assistant")
+```
+
+Two different guards answer. The queue itself refuses an approval by
+the agent that made the proposal. The policy refuses any name that is
+not a known approver, so a second agent cannot approve for the first
+one. Only people are in `ROLES`.
+
+Luis sees that PRP-0003 is the same bill as PRP-0002 and rejects it
+and writes why.
+
+```{python}
+p = queue.reject("PRP-0003", "Luis Ortega",
+                 note="Same bill as PRP-0002, already entered as VCH-260106.")
+print(p.proposal_id, p.status, "-", p.note)
+print("still waiting:", [p.proposal_id for p in queue.pending()])
+```
+
+A rejection is a decision too. It is logged with the person's name and
+the reason, and nothing changes in the ERP. The queue is empty now.
+
+## What changed in the ERP
+
+Two new vouchers are in book 2's module.
+
+```{python}
+new = [v for v in erp.p2p.invoices.values() if v.voucher_id in ("VCH-260105", "VCH-260106")]
+pd.DataFrame([{"voucher_id": v.voucher_id, "supplier": v.supplier.name, "invoice_no": v.invoice_no,
+               "invoice_date": v.invoice_date, "total": float(v.total), "status": v.status,
+               "entry_id": v.entry_id} for v in new])
+```
+
+And the journal entries behind them:
+
+```{python}
+lines = erp.gl.lines_frame()
+lines[lines["reference"].isin(["VCH-260105", "VCH-260106"])][
+    ["entry_id", "date", "source", "reference", "account", "account_name", "debit", "credit"]]
+```
+
+Each entry debits an expense account and credits accounts payable. The
+box bill is dated 30 January, so it lands in January. The Westline bill
+is dated 2 February, so it lands in February, although the deliveries
+happened in January. The month-end close in @sec-ch18 has to think about
+costs like this one.
+
+## An approved email waits in the outbox
+
+Not every change is a posting. Some are messages. Front Range Climbing
+(CUS-W003) wrote that they cannot find invoice INV-250002 and asked for
+a copy. A collections agent could prepare the answer. Chapter 16 builds
+that agent. Here we call `queue.propose()` directly, which is all such a
+tool does inside.
+
+```{python}
+p = queue.propose("collections-agent", "customer_email", "Send a copy of INV-250002 to Front Range Climbing",
+                  {"to": "ap@frontrangeclimbing.example.com", "subject": "Copy of invoice INV-250002",
+                   "body": "Hello, please find a copy of invoice INV-250002 attached. Thank you.",
+                   "related": "INV-250002"})
+print(policy.who_can_approve("customer_email", None))
+queue.approve(p.proposal_id, "Priya Raman")
+outbox.frame()
+```
+
+The handler did not send anything. It put the message in the
+**outbox**, a list of approved messages, with the status "approved, not
+sent". In a real system, a separate step hands the outbox to the mail
+server. In this book nothing is ever sent.
+
+## When a handler fails
+
+An approved proposal can still fail. The data may be wrong, or the ERP
+may refuse the change. Here are two examples.
+
+First, an accrual. An **accrual** records a cost that belongs to this
+month but has no bill yet. Here a close assistant proposes to accrue
+January electricity, 2,318.45. The payload has a typing mistake: the
+credit says 2,381.45, with two digits swapped.
+
+```{python}
+entries_before, vouchers_before = len(erp.gl.entries), len(erp.p2p.invoices)
+p = queue.propose("close-assistant", "accrual", "Accrue January electricity, Commerce City",
+                  {"date": "2026-01-31", "description": "Accrue January electricity",
+                   "reference": "INB-0003", "source": "AG",
+                   "lines": [{"account": "6200", "debit": 2318.45, "credit": 0, "department": "D300"},
+                             {"account": "2110", "debit": 0, "credit": 2381.45}]},
+                  amount=2318.45)
+p = queue.approve(p.proposal_id, "Dana Brooks")
+print(p.proposal_id, p.status, "-", p.result)
+```
+
+Dana approved, but the ledger refused the entry, because debits and
+credits must be equal (book 1 explains why). The proposal ends as
+`failed`, with the error as its result.
+
+Second, a voucher for a supplier that does not exist. The electricity
+company, Front Range Power and Light, is not in the supplier master
+yet. Suppose a proposal guessed the next id, SUP-0009.
+
+```{python}
+p = queue.propose("invoice-agent", "supplier_voucher", "Enter Front Range Power and Light FRPL-2026-0117",
+                  {"voucher_id": next_voucher_id(), "supplier_id": "SUP-0009",
+                   "invoice_no": "FRPL-2026-0117", "invoice_date": "2026-01-31",
+                   "lines": [{"amount": 2318.45, "account": "6200", "department": "D300"}]},
+                  amount=2318.45)
+p = queue.approve(p.proposal_id, "Luis Ortega")
+print(p.proposal_id, p.status, "-", p.result)
+```
+
+The handler looked up the supplier, and the lookup failed. Did either
+failure leave half a change behind? Let us count and check the trial
+balance.
+
+```{python}
+from datetime import date
+tb = erp.gl.trial_balance(date(2026, 2, 28))
+print("new journal entries:", len(erp.gl.entries) - entries_before)
+print("new vouchers:       ", len(erp.p2p.invoices) - vouchers_before)
+print(f"trial balance: debits {tb['debit'].sum():,.2f}, credits {tb['credit'].sum():,.2f}")
+```
+
+Nothing was posted, and the trial balance still balances. A failed
+proposal cannot be approved again: its status is final. The fix is a
+new proposal with correct data. For the electricity bill, that means a
+person first sets up the supplier, because separation of duties says the
+person who sets up a supplier is not the one who pays it. The invoice
+agent of @sec-ch14 meets this bill again, and the close in @sec-ch18
+accrues the cost.
+
+## Who did what
+
+Two records now tell the whole story. The action log has one row for
+every step of every run, and for every decision.
+
+```{python}
+actions = log.frame()
+actions["what"] = actions["tool"].where(actions["tool"] != "", actions["result"].str.strip('"').str[:40])
+actions[["action_id", "ts", "run_id", "agent", "user_name", "kind", "what", "status"]]
+```
+
+Read it from the top. Each run starts with a `question` row, asked for
+Luis. The `proposal` and `tool_call` rows come from the agent. The
+proposal row comes first, because the tool writes it while it runs, and
+the agent logs the tool call when the tool returns. The `decision` rows
+come from people: the `agent` column shows Luis Ortega, Dana Brooks or
+Priya Raman, never an agent. The last proposals have the run id "-",
+because we called `queue.propose()` from our own code, outside an agent
+run. The refused approvals do not appear, because nothing was decided.
+Many teams log those attempts too, because repeated refused attempts
+can be a warning sign.
+
+The queue's table has one row per proposal, with the final state.
+
+```{python}
+queue.frame()[["proposal_id", "agent", "kind", "amount", "status", "decided_by", "decided_at", "note", "result"]]
+```
+
+Now the audit question has an answer for every change. Who approved
+voucher VCH-260105? Dana Brooks, on 2 February at the time in
+`decided_at`. The proposal was PRP-0001, prepared by the invoice agent
+in run RUN-0001, for Luis. Who
+rejected the second box bill? Luis, with a written reason. Why did the
+electricity accrual not post? It was out of balance, and the error is
+stored with it. `log.save(engine)` writes the log to the `agent_action`
+table, and chapter 22 builds the full audit trail on these records.
+
+Note one detail in the handler code. The book 2 voucher has an
+`approved_by` field, but the `supplier_voucher` handler does not fill it.
+Today the person's name lives in the queue record (`decided_by`). Other
+handlers do pass the name into the ERP: approving a match exception,
+putting a supplier on hold, releasing a credit hold, the buyer of a
+purchase order and the outbox. Try it yourself, exercise 2, closes this
+gap.
+
+::: {.callout-tip title="In the real world"}
+Large ERP systems have **workflow** or approval engines for exactly this.
+A voucher, a journal entry or a purchase order is routed along an
+**approval chain**: first the department manager, then the controller
+above one amount, then the CFO above another. Rules decide the route
+from the amount, the account, the department or the supplier. People
+can set up **delegation**, so a deputy approves while the manager is on
+holiday, with the same limits. The system enforces the four-eyes
+principle: the person who entered a document cannot approve it.
+
+Agents fit into these engines as one more preparer. The agent creates
+the voucher or journal entry in a "proposed" or "pending approval"
+state, through the same interface a clerk uses, and the existing
+approval route takes over. Give the agent its own user id with the
+rights of a junior clerk, never an approver role. Then the ERP's own
+reports show which documents an agent prepared and who approved each
+one.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Giving the agent a tool that posts.** "Just for small amounts" is
+  how it starts. Give agents tools that propose. Keep the posting in
+  handlers.
+- **Numbering at the wrong moment.** Our `next_voucher_id()` counts
+  waiting proposals too. If it looked only at the ERP, PRP-0001 and
+  PRP-0002 would both get VCH-260105. Book 2's `enter_invoice()` stores
+  vouchers by id, so the second approval would replace the first
+  voucher in `erp.p2p.invoices`, while both journal entries stayed in
+  the ledger. Accounts payable would no longer tie to its sub-ledger.
+- **Checking only the ERP.** The second box bill passed the check
+  because the first one was still in the queue. A good proposing tool
+  also looks at pending proposals (exercise 1).
+- **Approving under the agent's name.** The decision must name a
+  person. A shared "system" user that approves everything breaks the
+  audit trail.
+- **Hiding details in the summary.** The person approves what the
+  summary says, but the handler runs the payload. Show both on the
+  approval screen.
+:::
+
+## Summary
+
+- Agents in Part 3 change things, but never by themselves. The pattern
+  is propose, approve, act, log.
+- A **proposal** has a kind, a summary for people, a **payload** with
+  everything the change needs, and an amount. It waits in the
+  **approval queue** as `proposed`, then becomes `rejected`, `done` or
+  `failed`.
+- Separation of duties says that the preparer is not the approver. An
+  agent is one more preparer. Approval limits from POL-AP-01 and
+  POL-CR-01 live in `ROLES` and `LIMITS`, and `ApprovalPolicy` refuses
+  an approver above their limit or outside their role.
+- An agent cannot approve its own proposal, and no agent is a known
+  approver. The audit question "who approved this?" always names a
+  person.
+- A proposing tool uses `@tool(writes=True)`, reads and checks the ERP,
+  and calls `queue.propose()`. Our `propose_supplier_voucher` proposed
+  the two clean bills and returned findings for the duplicate.
+- A **handler** is our own small, tested code. It gets the payload plus
+  `approved_by` and makes one narrow change. Approved emails go to the
+  outbox and are never sent by this book.
+- A failing handler ends as `failed` with the error. Nothing is posted,
+  and the trial balance still balances.
+- `log.frame()` and `queue.frame()` show who asked, which agent
+  proposed, who decided and what happened.
+
+## Try it yourself
+
+1. **Check the queue too.** Change `propose_supplier_voucher` so it also
+   looks at pending `supplier_voucher` proposals and returns a finding
+   "already proposed as PRP-..." when the same supplier and invoice
+   number wait in the queue. Run INB-0002 twice and check that only one
+   proposal is made.
+2. **Record the approver on the voucher.** Write your own handler for
+   `supplier_voucher` that does the same as the package's handler and
+   also sets `approved_by` on the voucher from the payload. Register it
+   with `queue.register("supplier_voucher", my_handler)` and approve a
+   new proposal. Print the voucher's `approved_by`.
+3. **A bigger bill.** Propose a voucher of 62,000.00 for Westline
+   Parcel by calling `queue.propose()` directly. Try to approve it as
+   Dana, then as Grace. What does `who_can_approve` say? Then reject it
+   as Grace with a reason, and find the decision row in `log.frame()`.
+4. **Delegation.** Grace is on holiday next week, and Dana approves in
+   Grace's place. Write a small policy function that wraps `ApprovalPolicy` and
+   lets Dana approve as Grace only for a list of dates. Make sure the
+   decision still shows Dana's name, not Grace's.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Proposal | A change that an agent has prepared but not made, with a summary for people and a payload for the handler |
+| Approval queue | The list of proposals waiting for a person to approve or reject them |
+| Handler | Our own small, tested function that carries out an approved proposal of one kind in the ERP |
+| Separation of duties | The rule that one person does not do every step of a money transaction alone: the preparer is not the approver |
+| Approval limit | The highest amount a person may approve for one kind of change, set by company policy |
+| Four-eyes principle | Two people must look at an important change before it happens |
+| Outbox | Where approved messages wait before a separate step sends them. In this book nothing is sent |

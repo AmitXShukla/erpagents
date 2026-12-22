@@ -1,0 +1,692 @@
+# The audit trail {#sec-ch22}
+
+**In this chapter**
+
+- The six questions an auditor asks about any change in the books, and
+  where each answer lives in our records.
+- How a refused approval now leaves a row, so the trail shows who tried
+  as well as who approved.
+- How to save the action log and the approval queue to a database and
+  answer audit questions with plain SQL.
+- How to follow one journal entry back to the question that started it,
+  and how to check separation of duties from the records.
+- How a hash chain makes changes to old log rows visible, and what to log
+  and what to keep out of the log.
+
+## "Show me where this entry came from"
+
+It is March 2026. Pinecrest Outfitters' auditors are at the office for
+the year-end review. They pick a few journal entries from January and
+February and ask the same thing about each one: where did this come
+from?
+
+For an entry that an agent prepared, they want the usual answers (who
+entered it, on what document, who approved it) and two more. Which
+agent prepared it? What did the agent read first?
+
+Nobody remembers what an agent did on a Monday six weeks ago, and agents
+have no memory between runs at all (@sec-ch12). So the answers must come
+from records written at the time. That set of records is the **audit
+trail**: the history of a change, from the first request to the final
+posting, kept so that someone else can check it later.
+
+We have written this trail since @sec-ch05: the action log, and the
+approval queue of @sec-ch13. In this chapter we put the pieces together,
+close a gap that chapters 13 and 16 pointed out, and make the trail hard
+to change without anyone noticing.
+
+## Six questions about every change
+
+Here are the six questions an auditor asks about a change in the books,
+and the place where our records answer each one.
+
+| Question | Where the answer lives |
+|---|---|
+| Who asked? | The `question` row of the run, column `user_name` |
+| Which agent proposed it? | The `proposal` row, and `agent` in the `agent_proposal` table |
+| What did it read? | The `tool_call` rows of the same run, with their arguments and results |
+| Who approved it, and who tried? | The `decision` rows, and `decided_by` in `agent_proposal` |
+| When? | `ts` on every log row, `created_at` and `decided_at` on the proposal |
+| What changed? | The proposal's `result` (an entry id or voucher id) and the entry in the ledger |
+
+One idea from book 1 holds the whole trail together: the ledger never
+edits. A posted journal entry is never changed or deleted. A mistake is
+fixed with a new entry, a **reversal**, that undoes the old one. Book
+1's ledger says so in its code: "We never delete." The audit trail
+follows the same rule. We only add rows. A wrong decision is followed by
+a new one, never by an edited old one.
+
+The picture shows the chain we want to follow, and the record each link
+leaves behind.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    Q["Question from a person: question row with user_name"] --> T["Tool calls: tool_call rows, what the agent read"]
+    T --> P["Proposal: proposal row and agent_proposal row"]
+    P --> D{"Decision by a person: decision row"}
+    D -- refused --> R["Refused row, proposal still waits"]
+    R --> D
+    D -- rejected --> X["No change, reason in the note"]
+    D -- approved --> H["Handler, our own code"]
+    H --> E["Ledger entry or voucher: entry id in the proposal result"]
+```
+
+Two ids carry the links. The **run id** (RUN-0001, RUN-0002 and so on)
+ties a question to its tool calls, its proposal and every decision on
+that proposal. The **proposal id** (PRP-0001 and so on) ties a decision
+to the proposal, and the proposal's result ties it to the ledger.
+
+## A small working day
+
+We need some history to audit. We build the company, one log, one queue
+and a fixed clock, as in Part 3. The fixed clock gives every row the same
+time, 9:00 on Monday 2 February, so the book prints the same output on
+every build. In a real system you leave the clock out and every row gets
+the real time.
+
+```{python}
+from datetime import datetime
+import pandas as pd
+from erp_agents import ActionLog, Agent, get_model, tool
+from erp_agents.actions import pinecrest_queue
+from erp_agents.company import build_pinecrest
+from erp_agents.inbox import supplier_inbox, parse_invoice, check_invoice
+
+erp = build_pinecrest()
+clock = lambda: datetime(2026, 2, 2, 9, 0)
+log = ActionLog(clock=clock)
+queue, outbox = pinecrest_queue(erp, log=log, clock=clock)
+queue.log_refusals = True          # a refused approval now leaves a row
+inbox = {d.doc_id: d for d in supplier_inbox()}
+
+def current_run() -> str:
+    """The run id of the agent run in progress (its question row was logged first)."""
+    return log.rows[-1]["run_id"] if log.rows else ""
+
+print(f"{len(erp.gl.entries):,} journal entries, {len(inbox)} invoices in the inbox")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its staff, suppliers and auditors are not real. We
+generate January 2026 with the real code of books 1 to 3 and five
+supplier invoices that arrived on 2 February. Real ERP data has the same
+shape, so everything you learn here works on real data too.
+:::
+
+One line is new: `queue.log_refusals = True`. In @sec-ch13 and
+@sec-ch16, a refused approval left no row, because the policy raised its
+error before the queue wrote anything. @sec-ch18 had to add the row by
+hand. With `log_refusals` switched on, the queue writes a `decision` row
+with the status `refused` first, and then raises the error. The default
+is still off, so the earlier chapters print what they printed before.
+For an audit trail it should be on. Repeated refused attempts can be an
+early sign of a mistake, or of someone testing the limits.
+
+### The agents and their tools
+
+Two agents work today. The invoice agent of @sec-ch14 reads supplier
+bills and proposes vouchers. We write a short version of its two tools.
+`read_invoice` reads and checks one bill. `propose_voucher` proposes a
+voucher for a clean bill without a purchase order. The coding table comes
+from the expense coding guide, as in @sec-ch14.
+
+```{python}
+CODING = {"SUP-0007": ("6620", "D300"), "SUP-0006": ("6630", "D300")}   # POL-EX-01
+
+@tool(keywords=("read", "check", "findings", "clean"))
+def read_invoice(doc_id: str) -> dict:
+    """Read one supplier invoice from the inbox and check it against the ERP.
+
+    Args:
+        doc_id: The inbox document id, like INB-0001.
+    """
+    f = parse_invoice(inbox[doc_id].text)
+    c = check_invoice(erp, f)
+    return {"doc_id": doc_id, "supplier_id": c["supplier_id"], "invoice_no": f.invoice_no,
+            "total": f.total, "clean": c["clean"], "findings": [x["check"] for x in c["findings"]]}
+```
+
+`propose_voucher` calls the same two checks and proposes only when the
+bill is clean and the supplier is in the coding table.
+
+```{python}
+@tool(writes=True, keywords=("propose", "voucher", "enter", "bill"))
+def propose_voucher(doc_id: str) -> dict:
+    """Propose a voucher for a clean invoice without a purchase order. A person must approve it.
+
+    Args:
+        doc_id: The inbox document id, like INB-0001.
+    """
+    f = parse_invoice(inbox[doc_id].text)
+    c = check_invoice(erp, f)
+    if not c["clean"] or c["supplier_id"] not in CODING:
+        return {"doc_id": doc_id, "proposed": False, "findings": [x["check"] for x in c["findings"]]}
+    account, dept = CODING[c["supplier_id"]]
+    waiting = sum(p.kind == "supplier_voucher" for p in queue.proposals.values())
+    voucher_id = f"VCH-{260105 + waiting}"         # next number after VCH-260104
+    payload = {"voucher_id": voucher_id, "supplier_id": c["supplier_id"], "invoice_no": f.invoice_no,
+               "invoice_date": f.invoice_date, "source_doc": doc_id,
+               "lines": [{"amount": f.total, "account": account, "department": dept}]}
+    summary = f"Voucher {voucher_id}: {f.supplier_name} {f.invoice_no}, {f.total:,.2f} to {account}"
+    p = queue.propose("invoice_agent", "supplier_voucher", summary, payload,
+                      amount=f.total, run_id=current_run())
+    return {"proposed": True, "proposal_id": p.proposal_id, "summary": summary}
+```
+
+The payload carries one field the handler does not need: `source_doc`,
+the inbox document behind the voucher. The handler ignores it, but the
+proposal keeps it, so an auditor can open the original bill.
+
+The second agent is the close assistant of @sec-ch18. Its tool proposes
+the accrual of the January electricity bill: debit 6200 Utilities,
+credit 2110 Accrued Expenses. An **accrual** records a cost in the month
+it was used, before the bill is booked.
+
+```{python}
+@tool(writes=True, keywords=("accrual", "accrue", "unbilled", "electricity"))
+def propose_accrual(doc_id: str) -> dict:
+    """Propose a month-end accrual for a bill that has no voucher yet (Dr 6200 Utilities, Cr 2110 Accrued Expenses). A person approves it.
+
+    Args:
+        doc_id: The inbox document id, like INB-0003.
+    """
+    f = parse_invoice(inbox[doc_id].text)
+    amount = round(f.total, 2)
+    payload = {"date": "2026-01-31", "reference": doc_id, "source": "GL",
+               "description": f"Accrue {f.supplier_name} {f.invoice_no}, January 2026",
+               "lines": [{"account": "6200", "debit": amount, "department": "D300"},
+                         {"account": "2110", "credit": amount}]}
+    p = queue.propose("close_assistant", "accrual", f"Accrue {f.supplier_name} {f.invoice_no}, {amount:,.2f}",
+                      payload, amount=amount, run_id=current_run())
+    return {"proposed": True, "proposal_id": p.proposal_id, "amount": amount}
+```
+
+The entry's `reference` is the inbox document id. That reference ends up
+in the ledger, so the ledger itself points back to the bill.
+
+### The agents run
+
+Luis Ortega, the accounts payable clerk, asks the invoice agent about
+the first two bills. The runs below come from the book's stand-in model
+(@sec-ch02), a set of word-matching rules, not a real language model.
+
+```{python}
+model = get_model(cassette="ch22")
+invoice_agent = Agent(model, [read_invoice, propose_voucher], name="invoice_agent",
+                      log=log, user="Luis Ortega")
+invoice_agent.run("Read invoice INB-0001, check it and propose a voucher.").show(width=110)
+```
+
+The stand-in split the question at "and" and called both tools. A real
+model would choose the order itself and write a shorter answer. For the
+audit trail the wording does not matter. What matters is that both tool
+calls, with their arguments and results, are in the log.
+
+The second bill, and then Dana Brooks, the controller, asks the close
+assistant about the electricity bill.
+
+```{python}
+r = invoice_agent.run("Read invoice INB-0002, check it and propose a voucher.")
+print(r.steps[-2].result["summary"])
+
+close_assistant = Agent(model, [read_invoice, propose_accrual], name="close_assistant",
+                        log=log, user="Dana Brooks")
+close_assistant.run("Read invoice INB-0003, check it and propose an accrual.").show(width=110)
+```
+
+The read shows `clean False`: Front Range Power and Light is not a
+supplier yet, so the bill cannot become a voucher, and the close
+assistant proposes an accrual instead (@sec-ch18). The finding sits in
+the log next to the proposal it led to.
+
+### People decide
+
+Three proposals wait. Luis opens the queue first and tries to approve
+the Westline bill.
+
+```{python}
+def try_approve(proposal_id: str, person: str) -> None:
+    try:
+        p = queue.approve(proposal_id, person)
+        print(f"{proposal_id}: {p.status} by {person} -> {p.result}")
+    except PermissionError as e:
+        print(f"{proposal_id}: refused for {person}: {e}")
+
+try_approve("PRP-0001", "Luis Ortega")
+try_approve("PRP-0001", "Dana Brooks")
+try_approve("PRP-0002", "Dana Brooks")
+try_approve("PRP-0003", "Dana Brooks")
+```
+
+The policy refused Luis, because 39,870.10 is above the clerk's limit of
+5,000 for a supplier voucher. Dana may approve up to 50,000 and approved
+all three. Each handler made its change: two vouchers and three journal
+entries.
+
+## The two tables
+
+Here is the whole day in the action log. We leave out the long
+`arguments` and `result` columns for now.
+
+```{python}
+trail = log.frame()
+trail[["action_id", "run_id", "agent", "user_name", "kind", "tool", "status"]]
+```
+
+Read it from the top. Each run starts with a `question` row that names
+the person the agent worked for. Then come the agent's `tool_call` rows
+and the `proposal` row that the proposing tool wrote while it ran. At
+the bottom are the `decision` rows. In a decision row the `agent` column
+holds a person, never an agent. Action 16 is new: Luis's refused
+attempt, with the status `refused`. It carries the proposal's run id, so
+it stays connected to the question behind it.
+
+The second table is the approval queue: one row per proposal, with its
+final state.
+
+```{python}
+queue.frame()[["proposal_id", "run_id", "agent", "kind", "amount", "status", "decided_by", "result"]]
+```
+
+The log tells the story step by step. The queue tells the outcome of
+each proposal. An auditor needs both.
+
+## Asking the trail with SQL
+
+Auditors read tables, often with SQL, not Python objects. `log.save(engine)` writes the log to the `agent_action`
+table, and `queue.save(engine)` writes the queue to the `agent_proposal`
+table. Both tables were described in @sec-ch05. Here we use an in-memory
+SQLite database from `memory_engine()`, so nothing is written to disk.
+
+```{python}
+from erp_agents.audit import memory_engine
+
+engine = memory_engine()
+print("agent_action rows:  ", log.save(engine))
+print("agent_proposal rows:", queue.save(engine))
+
+def sql(query: str) -> pd.DataFrame:
+    return pd.read_sql(query, engine)
+```
+
+The SQL below uses only standard parts (SELECT, JOIN, GROUP BY and
+REPLACE), so the same queries work on other databases too.
+
+**Who approved what?** The first question is the simplest.
+
+```{python}
+sql("""SELECT proposal_id, agent, kind, amount, status, decided_by
+       FROM agent_proposal ORDER BY proposal_id""")
+```
+
+**Which approvals were refused?** The refused row is in the action log,
+not in the proposal table, because a refusal does not change the
+proposal. It still waits.
+
+```{python}
+sql("""SELECT action_id, run_id, agent AS person, tool AS kind, arguments, result
+       FROM agent_action WHERE kind = 'decision' AND status = 'refused'""")
+```
+
+**How many proposals per agent, and decisions per person?** An agent
+that suddenly proposes ten times more than usual, or one person who
+approves almost everything, deserves a closer look.
+
+```{python}
+print(sql("""SELECT agent, kind, COUNT(*) AS proposals
+             FROM agent_proposal GROUP BY agent, kind ORDER BY agent""").to_string(index=False))
+print()
+print(sql("""SELECT agent AS person, status, COUNT(*) AS decisions
+             FROM agent_action WHERE kind = 'decision'
+             GROUP BY agent, status ORDER BY agent, status""").to_string(index=False))
+```
+
+**From the proposal back to the question.** This query joins the two
+tables by run id. For each proposal it finds the question row of the
+run that made it. The question is stored as JSON text, with quotes
+around it, so `REPLACE` removes the quotes for reading.
+
+```{python}
+sql("""SELECT p.proposal_id, q.user_name AS asked_by,
+              REPLACE(q.result, '"', '') AS question, p.agent, p.decided_by
+       FROM agent_proposal p
+       JOIN agent_action q ON q.run_id = p.run_id AND q.kind = 'question'
+       ORDER BY p.proposal_id""")
+```
+
+One query answers who asked, which agent proposed and who approved. The
+join works because every proposing tool passed `run_id=current_run()`.
+A proposal without a run id cannot be joined to its question.
+
+## Following one entry back
+
+The auditors do not start from a proposal. They start from the ledger.
+They point at a journal entry and ask where it came from. The function
+`trace(log, queue, value)` from `erp_agents.audit` answers that. It finds
+the proposal whose result contains the value, such as a journal entry id
+or a voucher id. Then it returns the log rows of the run that made the
+proposal, plus every decision on it, in time order.
+
+We start with the accrual. Its entry id is in the proposal's result.
+
+```{python}
+from erp_agents.audit import trace
+
+accrual_entry = queue.proposals["PRP-0003"].result["entry_id"]
+story = trace(log, queue, accrual_entry)
+story["what"] = story["tool"].where(story["tool"] != "", story["result"].str[:60])
+story[["action_id", "run_id", "agent", "user_name", "kind", "what", "status"]]
+```
+
+Six rows answer every question for this entry. Dana asked the close
+assistant. The assistant read INB-0003 and saw that the supplier is
+unknown. It proposed the accrual. Dana approved it, and the handler
+posted the entry.
+
+Now the ledger side of the same entry. Book 1's journal entry is a small
+record.
+
+```{python}
+entry = next(e for e in erp.gl.entries if e.entry_id == accrual_entry)
+print(entry.entry_id, entry.entry_date, entry.source, entry.reference, "|", entry.description)
+for line in entry.lines:
+    print(f"  {line.account}  debit {line.debit:>10}  credit {line.credit:>10}")
+print("fields:", list(vars(entry)))
+```
+
+The entry has a date, a description, a source, a reference and its
+lines. The reference INB-0003 points to the bill. But look at the list
+of fields: there is no field for the person who approved it. The queue
+passes `approved_by` to every handler, as @sec-ch13 showed, but book 1's
+journal entry has nowhere to store it, so the journal handler cannot
+record it. The same is true for vouchers, for another reason.
+
+```{python}
+voucher = erp.p2p.invoices["VCH-260105"]
+print(voucher.voucher_id, voucher.status, "entry", voucher.entry_id,
+      "| approved_by on the voucher:", repr(voucher.approved_by))
+print("decided_by in the queue:   ", queue.proposals["PRP-0001"].decided_by)
+```
+
+Book 2's voucher has an `approved_by` field, but the `supplier_voucher`
+handler does not fill it, as @sec-ch13 pointed out. So for both records
+the person's name lives in the queue and the decision row, not in the
+ERP. Our trail is complete, because `trace` follows the entry id into
+the queue. But someone who looks only at the ERP sees no approver. A
+large ERP stores "approved by" on the journal header itself. Exercise 1
+closes this gap.
+
+Now a voucher, traced by its id.
+
+```{python}
+story = trace(log, queue, "VCH-260105")
+story[["action_id", "run_id", "agent", "user_name", "kind", "tool", "status"]]
+```
+
+This trail has seven rows, and one of them is Luis's refused attempt.
+The auditors can see that the policy worked: the clerk tried, the limit
+stopped it, and the controller approved. Without `log_refusals`, that
+row would not exist and the story would look simpler than it was.
+
+## Separation of duties, checked from the records
+
+**Separation of duties** means that one person should not do every step
+of a money transaction alone (@sec-ch13). With agents, a quiet way to
+break it is this: a person asks an agent to prepare a change, and then
+the same person approves it. The agent did the typing, but one person
+did both the asking and the approving. Nobody else looked at it.
+
+The records can show this. We compare the person on the question row
+with the person who decided.
+
+```{python}
+sod = sql("""SELECT p.proposal_id, p.kind, p.amount, q.user_name AS asked_by, p.decided_by
+             FROM agent_proposal p
+             JOIN agent_action q ON q.run_id = p.run_id AND q.kind = 'question'
+             WHERE q.user_name = p.decided_by AND p.status IN ('approved', 'done')""")
+sod
+```
+
+The report finds one case. Dana asked the close assistant for the
+accrual and then approved it. The policy allowed it, because it checks
+the role and the amount, not who asked. Is this a problem? That is for
+Pinecrest's policy to say. Many small companies accept it for small
+entries and have the CFO review such cases at month end. Others require
+a second person every time. The point is that one query can answer the
+question. Exercise 3 turns the check into a policy that refuses such an
+approval.
+
+A report like this is a **detective control**: it finds a problem after
+the fact. The approval policy is a **preventive control**: it stops a
+problem before it happens. A good trail supports both.
+
+## Tamper evidence
+
+The log is only useful if people trust it. What if someone deletes
+Luis's refused attempt, or changes an amount in a proposal row? In a
+plain table nobody would notice.
+
+A **hash** is a short fingerprint of a piece of text. SHA-256 is a
+common hash function. It turns any text into 64 hex characters, and a
+change of a single character gives a completely different fingerprint.
+A **hash chain** goes one step further: the hash of each row is computed
+from the row and from the hash of the row before it.
+
+$$
+h_i = \operatorname{SHA256}\left(h_{i-1} \,\|\, r_i\right), \qquad h_0 = \texttt{000}\ldots\texttt{0}
+$$
+
+- $h_i$ is the hash of row $i$.
+- $r_i$ is row $i$ written as JSON text (its ten log columns).
+- $\|$ means the two texts are joined end to end.
+- $h_0$ is a start value of 64 zeros, used for the first row.
+
+So the last hash depends on every row in the log. In Python the formula
+is `row_hash(row, prev_hash)`. `seal(frame)` adds the columns
+`prev_hash` and `hash` to a copy of the log, and `verify_seal(frame)`
+returns the action ids of the rows whose hash does not match.
+
+```{python}
+from erp_agents.audit import seal, verify_seal, row_hash
+
+sealed = seal(log.frame())
+head = sealed["hash"].iloc[-1]            # the last hash: write it down somewhere else
+row2 = sealed.iloc[1].to_dict()
+print("row 2 recomputed:", row_hash(row2, row2["prev_hash"]) == row2["hash"])
+print("broken rows:", verify_seal(sealed))
+print("head hash:", head[:16], "...")
+```
+
+The seal is intact. Now someone changes the accrual's amount in the
+proposal row (action 13) from 2,318.45 to 3,318.45.
+
+```{python}
+edited = sealed.copy()
+edited.loc[edited.action_id == 13, "arguments"] = (
+    edited.loc[edited.action_id == 13, "arguments"].str.replace("2318.45", "3318.45"))
+print("broken rows after an edit:", verify_seal(edited))
+```
+
+The changed row no longer matches its hash. Next, someone deletes
+Luis's refused attempt (action 16).
+
+```{python}
+deleted = sealed[sealed.action_id != 16]
+print("broken rows after a delete:", verify_seal(deleted))
+```
+
+This time action 17 breaks. Its `prev_hash` still holds the hash of the
+deleted row, so the gap shows up in the row after it.
+
+There is one weakness. Someone who can change the log can also compute
+all the hashes again. Then every row matches, and `verify_seal` finds
+nothing.
+
+```{python}
+forged = seal(deleted.drop(columns=["prev_hash", "hash"]))
+print("broken rows after a full re-seal:", verify_seal(forged))
+print("head hash still the same?", forged["hash"].iloc[-1] == head)
+```
+
+The forged log passes its own check, but its last hash is different.
+That is why the last hash, the **head**, is written down where the
+person who can change the log cannot reach it: in the daily close
+report, or in a second system run by another team.
+
+So a seal shows tampering. It does not prevent it. In production the log
+also goes to **append-only storage**, where new rows can be added but
+old rows cannot be changed or deleted: for example a table where the
+application's login may insert but not update or delete, or file storage
+with a write-once lock. Another team owns its access rules. Note that
+our `log.save(engine)` replaces the whole table each time, which is
+handy for examples. A production log only inserts.
+
+## What to log, and what not to log
+
+The log should hold enough to answer the six questions, and nothing that
+makes the log itself a risk.
+
+**Results are cut.** The package cuts the JSON text of every `arguments`
+and `result` value at 2,000 characters and adds "...(cut)". A trial
+balance with 46 accounts is longer than that.
+
+```{python}
+scratch = ActionLog(clock=clock)          # a separate log, so the day's log stays clean
+row = scratch.record("RUN-9999", "demo", "tool_call", tool="trial_balance",
+                     result=erp.gl.trial_balance(erp.as_of))
+print(len(row["result"]), "characters, ends with:", row["result"][-24:])
+```
+
+The log still shows which tool ran with which arguments. If an auditor
+needs the full result, the tool can be run again. For a closed period
+the answer will be the same, because nothing can be posted into it.
+
+**Secrets stay out.** Never log passwords, API keys or full bank account
+and card numbers. Tool results can contain them by accident: a supplier
+record with bank details, an email with a card number. The `redact()`
+function of @sec-ch12 can clean every row before it is stored.
+
+```{python}
+from erp_agents.memory import redact
+
+class RedactingLog(ActionLog):
+    """An action log that masks emails, phones, card and bank numbers before it keeps a row."""
+    def record(self, *args, **kwargs) -> dict:
+        row = super().record(*args, **kwargs)
+        row["arguments"], row["result"] = redact(row["arguments"]), redact(row["result"])
+        return row
+
+safe = RedactingLog(clock=clock)
+row = safe.record("RUN-9998", "demo", "tool_call", tool="supplier_bank_details",
+                  result={"remit_to": "ACH account 4410229938", "contact": "ap@cascade.example.com"})
+print(row["result"])
+```
+
+Redaction happens before the row is stored, and before it is sealed. A
+secret that reaches the log once stays in every copy and every backup.
+
+**Keep it as long as the records it explains.** How long should the log
+be kept? Follow the company's record rules. An audit trail explains
+journal entries, vouchers and payments, so it is usually kept at least
+as long as those records. The exact period depends on the law in each
+country and on the company's own policy. Ask the finance and legal teams
+for the number, and write it into the storage settings.
+
+::: {.callout-tip title="In the real world"}
+Large ERP systems keep their own audit trail. Many have **audit tables**
+that record the old value, the new value, the user and the time for
+every change to an important field, such as a supplier's bank account.
+Their journal headers store who entered and who approved each entry.
+Give each agent its own user id in such a system. Then the ERP's reports
+show which documents an agent prepared, and the agent log adds what the
+ERP cannot see: the question, the tool calls and the answer. Many
+companies also send application logs to a central log system run by the
+security team. Keep the agent log joinable to the ERP by document id,
+entry id and time.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Proposals without a run id.** A proposing tool that does not pass
+  `run_id` breaks the link to the question. The proposal exists, but
+  nobody can say who asked for it or what the agent read.
+- **Logging only the outcome.** A table of approved proposals answers
+  "who approved". It does not answer "what did the agent read" or "who
+  tried and was refused". Log every step.
+- **Editing the log to fix a mistake.** A wrong decision is followed by
+  a new row, exactly like a reversal in the ledger. An edited row breaks
+  the seal, and it should.
+- **Keeping the head hash next to the log.** Whoever can change the log
+  can then change the head too.
+:::
+
+## Summary
+
+- An audit trail answers six questions about every change: who asked,
+  which agent proposed it, what it read, who approved it, when, and what
+  changed. The `agent_action` and `agent_proposal` tables hold every
+  answer, tied together by the run id and the proposal id.
+- With `queue.log_refusals = True`, a refused approval leaves a
+  `decision` row with the status `refused`, like Luis's attempt on the
+  Westline voucher.
+- Saved to a database, the two tables answer audit questions with plain
+  SQL, including a join from each proposal to its question.
+- `trace()` follows a journal entry or voucher back to its run. The
+  person's name lives in the queue, because neither handler stores it in
+  the ERP record.
+- A separation of duties report compares who asked with who approved.
+  It found Dana's accrual.
+- `seal()` and `verify_seal()` show edited and deleted rows. Keep the
+  head hash elsewhere, and keep the log in append-only storage.
+- Results are cut at 2,000 characters, secrets are redacted before a row
+  is stored, and the log is kept as long as the company's record rules
+  say.
+
+## Try it yourself
+
+1. **Store the approver in the ERP.** Write your own handler for
+   `supplier_voucher` that also sets `approved_by` on the voucher from
+   the payload, and register it with `queue.register()`. Propose and
+   approve INB-0002 on a fresh `build_pinecrest()` and print the
+   voucher's `approved_by`. Book 1's journal entry has no such field.
+   Write a journal handler that adds "approved by" and the name to the
+   entry's description. Why is a real field better than text in a
+   description?
+2. **A rejection in the trail.** Ask the invoice agent about INB-0001
+   twice, so two proposals for the same bill wait. Reject the second one
+   with a note. Write the SQL query that lists rejected proposals with
+   their notes and the person who rejected them.
+3. **A preventive check.** Write a policy function
+   `no_self_approval(proposal, approver)` that looks up the question row
+   of `proposal.run_id` in the log and raises `PermissionError` when its
+   `user_name` equals the approver. Combine it with `ApprovalPolicy()`
+   and set it as `queue.policy`. Try Dana's accrual again. Is the
+   refused row in the log?
+4. **What did the agent read?** Write a function `inputs_of(entry_id)`
+   that uses `trace()` and returns only the `tool_call` rows, with each
+   tool's name and arguments. Run it for the accrual and for VCH-260106.
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Audit trail | The records that show the history of a change, from the request to the posting, kept so someone else can check it |
+| Run id | The id of one agent run; it ties the question, tool calls, proposal and decisions together |
+| Refused row | A decision row with the status `refused`: a person tried to approve and the policy said no |
+| Separation of duties | One person should not do every step of a money transaction alone |
+| Detective control | A check that finds a problem after it happened, such as a report |
+| Preventive control | A check that stops a problem before it happens, such as an approval policy |
+| Hash | A short fingerprint of a text; a change of one character gives a different hash |
+| Hash chain | Hashes where each row's hash includes the hash of the row before it |
+| Head hash | The last hash of a chain; it depends on every row, so it is kept somewhere else |
+| Append-only storage | Storage where new rows can be added but old rows cannot be changed or deleted |
+
+## What is next
+
+Our agents call tools that live in the same Python process. In a
+company, many different agents and applications want the same tools:
+the ERP's read-only lookups, a reporting tool, an assistant in a chat
+window. In @sec-ch23 we put Pinecrest's tools behind a standard
+protocol, the Model Context Protocol, so that any agent that speaks it
+can use them. The audit rules of this chapter go with the tools: every
+call through the server is a call we can log.

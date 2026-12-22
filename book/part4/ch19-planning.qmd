@@ -1,0 +1,631 @@
+# Planning multi-step tasks {#sec-ch19}
+
+**In this chapter**
+
+- Why a task like "get ready to pay a supplier" needs several steps in
+  the right order.
+- Two ways to work through such a task: one step at a time, or plan
+  first and then act.
+- How a planner asks a model for a plan through a single tool, and why a
+  person reads the plan before anything runs.
+- How a plan runs step by step, and what happens when a step fails.
+- What planning costs in model calls, and when a plan should be made
+  again.
+
+## Monday, 2 February: "get ready to pay Northfork"
+
+It is Monday 2 February 2026 at Pinecrest Outfitters. Part 3 ended with
+the January close. The invoice agent, the duplicate agent and the close
+assistant each did one job with their own tools.
+
+Now Dana Brooks, the controller, has a request that is not one
+question. She writes to the agents:
+
+> Get ready to pay Northfork Down Works this week.
+
+Northfork supplies sleeping bags and down jackets. To "get ready to pay"
+means several look-ups, and their order matters:
+
+1. Which Northfork invoices are in the books, and what is their status?
+2. Does any invoice have a problem, such as a price that does not match
+   the purchase order?
+3. What does the supply agreement say about prices and payment terms?
+4. Is anything still on order from Northfork?
+
+Only after these answers can a person decide what to pay, when, and
+whether to ask Northfork for a correction first. Book 2 tells the full
+story of paying suppliers: vouchers, the three-way match and payment
+runs.
+
+### Two ways to work through a task
+
+The agent loop from @sec-ch02 and @sec-ch03 already handles more than
+one step. The model picks a tool, reads the result, then picks the next
+tool or answers. It decides **one step at a time**. This style is often
+called **ReAct**, short for "reason and act": the model writes a short
+reason, takes an action (a tool call), reads the result, and repeats.
+
+The second way is **plan-and-execute**. First a model writes the whole
+plan, a numbered list of steps. Then a worker agent carries out the
+steps one by one. The plan exists before any tool runs, so a person can
+read it, change it or refuse it.
+
+| | One step at a time (ReAct) | Plan first, then act |
+|---|---|---|
+| When the steps are decided | During the run, after each result | Before the run, all at once |
+| Can a person read the steps first? | No, they appear as the agent works | Yes, the plan is a list to review |
+| Reacts to a surprise in a result | Well, the next step can change | Only if we plan again |
+| Model calls | Fewer for short tasks | One extra call for the plan |
+| Good for | Short questions, open search | Longer tasks, repeated jobs, anything a person must approve |
+
+A quick question like "What is cash on 31 January?" needs no plan. A
+task with several look-ups, where Dana wants to see the work before it
+starts, fits plan-and-execute. Many systems mix both: a plan for the big
+steps, and a small ReAct loop inside each step.
+
+Here is the flow we build in this chapter.
+
+```{mermaid}
+%%| label: fig-ch19-flow
+%%| fig-cap: "Plan, review, execute, report. A person reads the plan before it runs and reads the report after. A failed step can lead to a new plan, which a person reads again."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    G[Goal from Dana] --> P[Planner: model calls submit_plan]
+    P --> R{Dana reads the plan}
+    R -- change or refuse --> P
+    R -- accept --> E[Worker agent runs step 1, 2, 3 ...]
+    E --> F{Did a step fail?}
+    F -- no --> T[Report: one line per step]
+    F -- yes --> S[Skip the steps that need it]
+    S --> T
+    T --> D{Dana reads the report}
+    D -- plan again --> P
+    D -- done --> A[Proposals for a person to approve]
+```
+
+The planner never touches the ERP. It only writes a list. The worker
+agent has read-only tools. Anything that changes data is a proposal for
+a person, as in @sec-ch13.
+
+## The workers' tools
+
+We build Pinecrest, a document index for contracts and policies
+(@sec-ch10), and one toolbox with every read-only tool from Part 2: the
+13 ERP tools, the 4 ledger tools and the 2 document tools. The planner
+needs to know these tools, because each step of a plan must be
+something one of them can do.
+
+```{python}
+import json
+from datetime import date, datetime, timedelta
+import pandas as pd
+from erp_agents import ActionLog, Agent, ToolBox, get_model
+from erp_agents.company import build_pinecrest
+from erp_agents.documents import DocumentIndex, document_tools, pinecrest_documents
+from erp_agents.erp_tools import erp_toolbox
+from erp_agents.ledger_tools import ledger_toolbox
+from erp_agents.planning import (Plan, Planner, parse_steps, plan_report,
+                                 plan_summary, run_plan, step_failed)
+
+erp = build_pinecrest()                                  # Pinecrest at the end of January 2026
+index = DocumentIndex(pinecrest_documents(erp))          # policies, contracts, invoice texts
+tools = ToolBox(list(erp_toolbox(erp).tools.values())
+                + list(ledger_toolbox(erp).tools.values())
+                + document_tools(index))
+model = get_model(cassette="ch19")
+clock = lambda: datetime(2026, 2, 2, 9, 0)               # fixed time for the log
+log = ActionLog(clock=clock)
+print(len(tools.names), "tools | model:", model.name)
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its suppliers, invoices and contracts are not
+real. We generate January 2026 with the real code of books 1 to 3, and
+leave a few problems in the data on purpose, such as Northfork's price
+difference. Real ERP data has the same shape, so everything you learn
+here works on real data too.
+:::
+
+## The planner
+
+The `Planner` class in `erp_agents.planning` asks a model for a plan.
+Its system prompt has three parts: the job and the rules, the list of
+tools the workers can use, and a few example plans. Here are the job,
+the first tool lines and the first example.
+
+```{python}
+planner = Planner(model, tools)
+prompt = planner.system_prompt()
+lines = prompt.splitlines()
+print("\n".join(lines[:9]))
+print(f"... ({sum(l.startswith('- ') for l in lines)} tool lines in all)\n")
+examples = prompt[prompt.index("Examples:"):]
+print(examples.split("\n\n")[0])
+```
+
+The rules are short. Each step must be one question that one tool can
+answer, or one proposal for a person. The planner must never post, pay
+or send anything. The examples are **few-shot examples**, the same idea
+as the example queries of @sec-ch08: a few sample tasks with good
+plans, so the model sees the length, the wording and the level of
+detail we want. There are three examples: paying Northfork, explaining
+why outbound shipping is over budget, and checking more credit for a
+customer.
+
+### One tool, one clean list
+
+The model could write its plan as a numbered list in text, and we
+could read the numbers out of it. That breaks easily: the model may add
+a sentence before the list, use bullets, or put two steps on one line.
+
+So the planner gives the model exactly one tool, `submit_plan`, with
+one parameter, `steps`, a list of strings. The model "answers" by
+calling the tool. Function calling (@sec-ch06) then delivers the steps
+as a JSON list, one string per step. No text parsing is needed. This is
+a common trick: a tool used only to get **structured output**, data in
+a fixed shape, out of a model.
+
+To see the tool the planner sends, we wrap the model in a small class
+that counts calls and keeps the last tool list. We use the same class
+again at the end of the chapter to count the cost.
+
+```{python}
+class CountingModel:
+    """Wraps a model: counts calls and tokens, keeps the last tool list."""
+    def __init__(self, inner):
+        self.inner, self.name = inner, inner.name
+        self.calls = self.input_tokens = self.output_tokens = 0
+        self.last_tools = []
+
+    def chat(self, messages, tools=None):
+        reply = self.inner.chat(messages, tools)
+        self.calls += 1
+        self.input_tokens += reply.usage.get("input_tokens", 0)
+        self.output_tokens += reply.usage.get("output_tokens", 0)
+        self.last_tools = tools or []
+        return reply
+
+spy = CountingModel(model)
+plan = Planner(spy, tools).plan("Get ready to pay Northfork Down Works this week.")
+print(json.dumps(spy.last_tools, indent=2))
+plan.show()
+```
+
+The model received one tool and called it once. The planner turned the
+list into a `Plan` with four `PlanStep` objects.
+
+### What the stand-in does here
+
+The plan above comes from the book's stand-in model (@sec-ch02), not
+from a real language model. The stand-in cannot plan. For a parameter
+named `steps`, it finds the example whose task shares the most words
+with the goal, copies that example's plan, and swaps in ids and dates
+from the goal. It is exactly the trick it uses for SQL in @sec-ch08.
+
+Dana's goal is almost the same as the first example, so the copy fits.
+Here is a goal for another supplier, with its id:
+
+```{python}
+Planner(model, tools).plan("Get ready to pay Cascade Rainwear (SUP-0003) this week.").show()
+```
+
+The stand-in swapped `SUP-0002` for `SUP-0003` in every step. That is
+all it did. A real model reads the goal, the tool list and the examples
+and writes a new plan. A new plan can be better than any example. It can
+also be wrong in new ways: a step for a tool that does not exist, a
+missing step, the wrong order.
+
+The stand-in's mistakes are easy to provoke, and they show why the next
+section matters:
+
+```{python}
+for goal in ["Get ready to pay Westline Parcel this week.",
+             "Explain why packaging is over budget in 2026-01.",
+             "Plan the office party."]:
+    p = Planner(model, tools).plan(goal)
+    p.show()
+    print("   steps:", len(p.steps), "\n")
+```
+
+The first plan is for Westline Parcel, but every step names `SUP-0002`,
+Northfork's id. The goal had no id to swap in, so the copied id stayed.
+The second plan is about packaging, but it looks at account 6620
+Outbound Shipping and at the Westline carrier agreement. The words
+"explain", "why", "budget" and "2026-01" matched the shipping example,
+and the stand-in cannot tell packaging from shipping. The third goal
+shares no words with the task of any example, so the planner returns an
+empty plan.
+
+A real model would make other mistakes, less often and harder to see.
+For both, a plan is a draft, and a person reads it.
+
+## Dana reads the plan
+
+Reading a plan takes a minute, and it is the cheapest check in this
+chapter. A good reader asks five questions:
+
+1. Does every step serve the goal?
+2. Are the ids, names and dates right?
+3. Is the order right, and does any step need an earlier one?
+4. Is a step missing?
+5. Does any step change data? If so, is it a proposal?
+
+Dana reads the Northfork plan. The ids are right and nothing changes
+data. Step 2 does not name the supplier, so it will list the match
+exceptions of every supplier. She accepts that. But one thing is
+missing for a payment: the list of supplier invoices that are open for
+payment now. She adds a fifth step.
+
+```{python}
+goal = "Get ready to pay Northfork Down Works this week."
+tasks = [s.task for s in plan.steps] + ["Show the payables open on 2026-02-02."]
+plan = Plan(goal, parse_steps(tasks), model=plan.model)
+plan.show()
+```
+
+`parse_steps` turns a list of step texts into `PlanStep` objects. It
+removes any leading numbers and reads a note like "(needs step 2)",
+which we use later. A person edits a plan the same way the model writes
+one: as a list of short sentences.
+
+## Running the plan
+
+`run_plan` gives each step to a worker agent, one at a time. Each step
+is a fresh `agent.run(step.task)`, with no memory of the steps before
+it. The agent is the usual one from @sec-ch02, here with all 19
+read-only tools and our log.
+
+```{python}
+worker = Agent(model, tools, name="plan_worker", log=log, user="Dana Brooks")
+run_plan(plan, worker)
+plan.frame()
+```
+
+Every step is done, each with one tool. The `run_id` column links each
+step to its rows in the action log, so a reviewer can find every tool
+call behind every step. `plan_report` prints a short report, one entry
+per step:
+
+```{python}
+print(plan_report(plan, width=230))
+```
+
+The answers come from the stand-in, so they are mechanical. A real
+model would write a short sentence per step. What each step found:
+
+- **Step 1.** Northfork has one invoice in the books, voucher
+  `VCH-260002`, invoice 24434, dated 19 January.
+- **Step 2.** The match exceptions list has 11 rows. The first is
+  Northfork's line 3. The others belong to Cascade Rainwear, because the
+  step did not name a supplier. Each step starts fresh, so the worker
+  could not know that "the supplier invoices" meant Northfork's.
+- **Step 3.** The document search found Northfork's supply agreement,
+  `CON-SUP-0002`, as the best match.
+- **Step 4.** No open purchase orders for Northfork. Everything ordered
+  has arrived.
+- **Step 5.** Three invoices are open for payment, and none is
+  Northfork's.
+
+The last point is the most important finding. Dana opens the details
+behind steps 1 to 3 with the same tools:
+
+```{python}
+voucher = tools.call("supplier_invoices", {"supplier_id": "SUP-0002"})["rows"][0]
+problem = [r for r in tools.call("match_exceptions", {})["rows"] if r["voucher_id"] == "VCH-260002"]
+contract = tools.call("get_document", {"doc_id": "CON-SUP-0002"})["text"]
+print(voucher["voucher_id"], voucher["total"], voucher["status"])
+print(problem[0]["inv_line"], problem[0]["check"], problem[0]["detail"])
+print([l for l in contract.splitlines() if l.startswith(("Payment terms", "Price changes"))])
+inv_date = date.fromisoformat(voucher["invoice_date"])
+print("discount until:", inv_date + timedelta(days=10), "| due:", inv_date + timedelta(days=30))
+```
+
+Now the picture is clear. Voucher `VCH-260002` for \$77,548.16 has the
+status "exception". Line 3 was billed at 36.04, but the purchase order
+price is 34.00. The contract says prices are fixed for 2026. A voucher
+in exception is not open for payment, which is why step 5 did not show
+it. The 2 percent discount window closed on 29 January. The invoice is
+due on 18 February.
+
+So "get ready to pay" ends with a decision, not a payment. Either
+Northfork sends a credit for the price difference, or a person approves
+the exception (book 2 explains both). @sec-ch14 showed how the invoice
+agent proposes an email to Northfork about it. The plan did its job: it
+collected the facts Dana needs in one short report.
+
+Here are the log rows behind step 5. The plan step and the log share the
+run id.
+
+```{python}
+run = plan.steps[4].run_id
+rows = log.frame().query("run_id == @run")
+print(rows[["action_id", "run_id", "kind", "tool", "arguments", "status"]].to_string(index=False))
+```
+
+## When a step fails
+
+Not every step can be done. A step may ask for something no tool can
+do, or a tool may return an error. `run_plan` counts a step as
+**failed** in three cases: the agent reached its step limit, the agent
+called no tool at all, or a tool returned an error. The function
+`step_failed` holds these rules.
+
+A failed step should not take later steps down with it, unless they
+need its result. So a step can say what it needs, with a note like
+"(needs step 2)". Here is a plan written by hand, the kind a careless
+planner could produce. Step 2 asks for an email, and step 3 needs
+Northfork's answer to that email.
+
+```{python}
+hand_steps = [
+    "List the supplier invoices for SUP-0002.",
+    "Email Northfork Down Works about it.",
+    "Wait for the answer, then pay VCH-260002. (needs step 2)",
+    "Show the open purchase orders for SUP-0002.",
+]
+hand_plan = Plan("Settle the Northfork price difference.", parse_steps(hand_steps),
+                 model="written by hand")
+for s in hand_plan.steps:
+    print(s.n, s.task, "| needs:", s.depends_on)
+```
+
+`parse_steps` removed the note from the text and stored it in
+`depends_on`. Now we run the plan.
+
+```{python}
+run_plan(hand_plan, worker)
+for s in hand_plan.steps:
+    print(f"{s.n}. [{s.status}] {' '.join(s.answer.split())[:95]}")
+```
+
+Step 2 failed: no tool matched, because the workers have no tool that
+sends email. Step 3 was **skipped**, because it needs step 2. It never
+ran, so nothing tried to pay. Step 4 does not need step 2, so it ran.
+
+That is the default, `stop_on_failure=False`: skip only the steps that
+say they need a failed step. It suits read-only plans. A failed look-up
+costs nothing, and the other look-ups are still useful.
+
+For a plan whose steps change data, the safer choice is
+`stop_on_failure=True`. Then everything after the first failure is
+skipped.
+
+```{python}
+strict = Plan(hand_plan.goal, parse_steps(hand_steps), model="written by hand")
+run_plan(strict, worker, stop_on_failure=True)
+print(plan_summary(strict))
+print(strict.frame()[["step", "status", "tools_used"]].to_string(index=False))
+```
+
+Now step 4 is skipped too, although it does not need step 2. Why stop
+at once? Later steps were planned on the belief that earlier
+steps worked, and a planner rarely writes every "needs" note. With
+read-only steps, a wrong step wastes a little time. With steps that
+change data, a wrong step changes the books.
+
+This leads to the most important rule of the chapter. **A plan that
+changes data contains only proposals, never postings.** A step may say
+"Propose a journal entry for ..." or "Propose to approve the exception
+on VCH-260002". The worker's tool then puts a proposal in the approval
+queue of @sec-ch13. A person approves it, and our handler acts. Even if
+the plan is wrong, the worst result is a wrong proposal that a person
+rejects. The planner's system prompt says the same: never post, pay or
+send anything. But a prompt is only a request to the model. The real
+protection is that the workers have no tool that posts or pays. The
+"pay VCH-260002" step above could never pay, with any model, because no
+such tool exists.
+
+### Done is not the same as right
+
+`step_failed` is mechanical. It checks that a tool ran without an error.
+It does not check that the step's goal was met. Watch what happens with
+a slightly different email step:
+
+```{python}
+r = worker.run("Email Northfork Down Works about the price difference.")
+print("tools:", [c.tool for c in r.tool_calls], "| failed:", repr(step_failed(r)))
+```
+
+The word "price" is a keyword of the match exceptions tool, so the
+stand-in called it. No email was sent, of course, but the step
+counts as done. A real model can do the same in its own way: it may
+answer a step it cannot do with a related look-up, or with a polite
+sentence that sounds like success. So a person reads the report, not
+only the status column.
+
+::: {.callout-warning title="Common mistakes"}
+- **Running a plan nobody read.** The plan exists so that a person can
+  read it first. Skipping the review throws away its main benefit.
+- **Steps without context.** Each step runs fresh. "List the exceptions
+  for the supplier invoices" loses the supplier. Put the id in every
+  step.
+- **Steps that act.** "Pay the invoice" or "Post the accrual" should
+  never be a step. Use "Propose ..." and let a person approve.
+- **Trusting the status column.** "Done" means a tool ran. It does not
+  mean the step's goal was met.
+- **Plans that grow without limit.** `Planner` keeps at most
+  `max_steps` steps (8 by default). A long plan is hard to review.
+:::
+
+## Planning again
+
+What should happen after step 2 failed? A person could write a new
+plan. Or we could ask the planner again: give it the goal, what was
+done, what failed, and ask for the steps that are left. This is called
+**re-planning**.
+
+```{python}
+replan_goal = (hand_plan.goal + "\nDone so far:\n" + plan_report(hand_plan, width=80)
+               + "\nStep 2 failed because no tool sends email. Plan only the steps that are left.")
+new_plan = Planner(model, tools).plan(replan_goal)
+for s in new_plan.steps:
+    print(f"{s.n}. {s.task}")
+```
+
+The stand-in ignores the report completely. The words "Northfork",
+"Works" and "SUP-0002" in the text matched the task of the Northfork
+example, so it copied the same four steps again. It cannot re-plan, because it cannot read a failure.
+
+A real model would read the report. A good new plan would drop the
+email step, perhaps replace it with "Propose a supplier email to
+Northfork about the price on line 3 of VCH-260002" (a proposal kind
+from Part 3), and keep the payment out of the plan. A weak new plan
+might repeat the failed step or invent a tool. So the new plan goes
+back to Dana, the same as the first one (@fig-ch19-flow). Two rules keep
+re-planning safe:
+
+- **A person decides.** A new plan is reviewed like the first plan.
+- **A limit.** Allow one or two re-plans, then stop and hand the task
+  to a person. An agent that plans again and again can loop forever and
+  spend money each time.
+
+## What planning costs
+
+Planning is not free. It adds one model call before any work starts,
+and the planner's prompt is long, because it lists every tool and every
+example. Then each step is a full agent run with its own calls.
+
+The total number of model calls for a plan of $n$ steps is
+
+$$
+C = 1 + \sum_{i=1}^{n} c_i
+$$
+
+where:
+
+- $C$ is the total number of model calls,
+- $1$ is the planning call,
+- $c_i$ is the number of calls the worker made for step $i$ (usually
+  two: one to pick the tool, one to write the answer).
+
+We measure it with the `CountingModel` from before. One counter is used
+by the planner and the worker together.
+
+```{python}
+counter = CountingModel(model)
+p = Planner(counter, tools).plan(goal)
+after_plan = (counter.calls, counter.input_tokens, counter.output_tokens)
+run_plan(p, Agent(counter, tools, name="plan_worker"))
+cost = pd.DataFrame([after_plan, (counter.calls, counter.input_tokens, counter.output_tokens)],
+                    columns=["model_calls", "input_tokens", "output_tokens"],
+                    index=["after planning", "after all steps"])
+print(cost)
+print("planning calls:", after_plan[0], "| worker calls:", counter.calls - after_plan[0],
+      "| steps:", len(p.steps))
+```
+
+The plan needed one call, and the four steps needed eight more, two
+per step. So $C = 1 + 8 = 9$. The planning call used 923 input tokens,
+because its prompt carries the whole tool list and all the examples. The
+token counts are the stand-in's estimates (about four characters per
+token, @sec-ch04). A real model reports its own counts in each reply.
+
+For comparison, here is Dana's goal given straight to one agent, with
+no plan:
+
+```{python}
+direct = Agent(model, tools, name="direct").run(goal)
+print(direct.usage, "| tools:", [c.tool for c in direct.tool_calls])
+print(direct.answer[:110], "...")
+```
+
+One call, and no tool at all: the stand-in found no tool whose words
+match "get ready to pay". That is a weakness of the stand-in. A real
+model in a ReAct loop would probably look up the supplier and its
+invoices in a few calls. But nobody would see its steps before they
+ran, and its choices could differ from day to day.
+
+So a plan costs one extra call and a longer prompt. In return, a person
+sees the work before it starts, each step is small and easy to check,
+and the same plan can run again next week. Chapter 27 looks at cost and
+speed in more detail, including caching the long planner prompt.
+
+::: {.callout-tip title="In the real world"}
+Plan-and-execute is common in agent frameworks, often under names like
+"planner and executor" or "orchestrator and workers". @sec-ch24 shows
+our agent inside a framework.
+
+ERP systems have planned work for a long time without any model. A
+**payment run** in a large ERP is a fixed plan: select invoices, check
+holds, build the proposal, have it approved, create the payments. A
+**batch job chain** runs steps in order and stops when one fails, just
+like `stop_on_failure=True`. An agent plan is useful where the steps
+change from task to task. Where the steps are always the same, write
+them as normal code, and maybe let an agent fill in only the parts that
+change.
+
+Many teams save good plans. A reviewed plan becomes a new example for
+the planner, like the cookbook of queries in @sec-ch08.
+:::
+
+## Summary
+
+- Some requests are several look-ups in an order. "Get ready to pay
+  Northfork Down Works this week" needed five.
+- The agent loop decides one step at a time (ReAct). Plan-and-execute
+  writes the whole plan first, so a person can read it before anything
+  runs.
+- `Planner` sends a prompt with rules, the tool list and few-shot
+  example plans, and gives the model one tool, `submit_plan(steps)`. The
+  steps come back as a clean JSON list.
+- The stand-in cannot plan. It copies the closest example plan and swaps
+  ids and dates. With no close example it returns an empty plan. A real
+  model writes a new plan, which can be good or wrong.
+- Dana read the plan, added a step, and ran it with `run_plan`. The
+  report showed that `VCH-260002` (\$77,548.16) is in exception for a
+  price difference, so it is not open for payment yet.
+- A failed step skips the steps that need it. With
+  `stop_on_failure=True`, everything after the first failure is skipped,
+  the safer choice when steps change data.
+- A plan that changes data contains only proposals, never postings. The
+  real protection is that workers have no tool that posts or pays.
+- Planning adds one model call and a long prompt. Re-planning needs a
+  person and a limit.
+
+## Try it yourself
+
+1. **Give step 2 its supplier.** Change the second line of the first
+   example in `PLAN_EXAMPLES` to "List the match exceptions for
+   SUP-0002." Build a `Planner` with your examples and plan Dana's goal
+   again. Does step 2 still return Cascade's rows? Why? (Look at the
+   parameters of `match_exceptions`.)
+2. **A new example.** Add a fourth example to the planner's examples:
+   "Task: Check why stock of SKU HAT-5003 is low." with a three-step
+   plan that uses `stock_on_hand`, `open_purchase_orders` and
+   `search_documents`. Plan "Check why stock of SKU SLP-2002 is low."
+   Did the stand-in swap the SKU? Read `plan_from_examples` in
+   `standin.py` to see which ids it swaps.
+3. **A tool error.** Write a plan by hand whose first step asks for
+   "the activity of account 9999 from 2026-01-01 to 2026-01-31". Run it.
+   Is the step failed or done? Print `step_failed` for the step's agent
+   run to see why.
+4. **A step limit.** Build a worker with `max_steps=1` and run Dana's
+   plan with it. Which steps fail, and what reason does the report give?
+5. **Review in code.** Write a function `review(plan, tools)` that
+   returns a list of warnings: a step that mentions a supplier id other
+   than the one in the goal, a step that starts with "Pay", "Post" or
+   "Send", and a plan with no steps. Run it on the three plans of the
+   stand-in's mistakes. Which mistakes does it catch, and which still
+   need a person?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| ReAct | "Reason and act": the model decides one step at a time, reading each tool result before the next step |
+| Plan-and-execute | A model writes the whole plan first; a worker agent then carries out the steps one by one |
+| Plan | A numbered list of short steps, each one question for one tool or one proposal for a person |
+| Planner | The part that asks a model for a plan; here it gives the model one tool, `submit_plan` |
+| Structured output | Data in a fixed shape (such as a JSON list) taken from a model, here through a tool call |
+| Failed step | A step where the agent hit its step limit, called no tool, or got a tool error |
+| Skipped step | A step that did not run because a step it needs failed, or because the plan stopped |
+| Re-planning | Asking for a new plan after a step failed, with what was done so far; a person reviews the new plan |
+
+## What is next
+
+In this chapter one worker agent carried out every step, with all 19
+tools. That works for Pinecrest, but in a large ERP one agent with
+hundreds of tools picks badly and is hard to control. @sec-ch20 splits
+the work into a team: a ledger agent, a buying agent, a selling agent
+and a documents agent, each with a few tools, and a supervisor that
+hands each question to the right member.

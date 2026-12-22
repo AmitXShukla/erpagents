@@ -1,0 +1,72 @@
+name: Build and publish the book
+
+# Runs every time you push to main, and you can also start it by hand
+# from the Actions tab.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to push the website to the gh-pages branch
+
+concurrency:
+  group: publish-book
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    # A real Postgres server for the chapters that read the ERP database (part 2 on).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: agents
+          POSTGRES_PASSWORD: agents
+          POSTGRES_DB: pinecrest
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U agents" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      AGENT_DATABASE_URL: postgresql+psycopg://agents:agents@localhost:5432/pinecrest
+      O2C_DATABASE_URL: postgresql+psycopg://agents:agents@localhost:5432/pinecrest
+      # No model or key is needed here: the chapters run with the stand-in model and
+      # play back any recordings in book/*/cassettes (see chapter 4).
+      ERP_AGENT_MODEL: stand-in
+      OMP_NUM_THREADS: "1"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install the book's Python package and tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements.txt
+
+      - name: Run the tests
+        run: pytest -q
+
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: 1.6.40
+
+      - name: Render the book as a website
+        run: quarto render book --to html
+
+      - name: Publish to the gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: book/_book
+          publish_branch: gh-pages
+          force_orphan: true

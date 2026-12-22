@@ -1,0 +1,809 @@
+# Teams of agents across modules {#sec-ch20}
+
+**In this chapter**
+
+- Why one agent with every tool is a weak design, and what a team of specialists gives you.
+- Three ways to organize a team: a supervisor, a pipeline and a group chat.
+- How to turn an agent into a tool, so a supervisor agent can call it.
+- Pinecrest's finance team in code: a ledger agent, a buying agent, a selling agent and a documents agent.
+- An invoice pipeline where each agent does one step and a person approves, and what teams cost.
+
+## Monday morning, two questions in one
+
+It is Monday, 2 February 2026, at Pinecrest Outfitters. Grace Kim, the
+chief financial officer, has a call with the bank at ten. She sends one
+message to the finance assistant:
+
+> What was cash on 31 January, and which supplier invoices failed the
+> three-way match?
+
+The first half is a question for the general ledger. The second half is
+a question for accounts payable. At Pinecrest, two different people
+would answer them. Dana Brooks, the controller, knows the ledger. Luis
+Ortega, the accounts payable clerk, knows the supplier invoices. Grace
+asks one assistant and expects one answer.
+
+Until now, each chapter built one agent for one job. An assistant that
+answers *any* finance question needs the ERP tools of @sec-ch06, the
+ledger tools of @sec-ch09 and the document search of @sec-ch10. At
+Pinecrest that is already nineteen read-only tools. In a large ERP it
+would be fifty or more.
+
+This chapter splits that one big agent into a **team**: a few small
+agents, each with the tools of one module, and one agent that decides
+who answers.
+
+## Why a team
+
+Put nineteen tools in front of one model and three things happen.
+
+**It picks the wrong tool more often.** The model reads every tool's
+name and description on every call. Many of them sound alike:
+`account_balance`, `customer_balance`, `cash_balance`. The more tools
+there are, the more chances to pick a neighbour of the right one. As
+@sec-ch06 showed, the model picks a tool by reading names and
+descriptions, so similar names cause wrong picks.
+
+**Every call costs more.** The tool list is part of the prompt. Each
+tool adds its name, description and parameter schema, every time the
+model is called. A long list makes every call slower and more
+expensive, even when the question needs one tool.
+
+**It can reach everything.** An agent that answers a sales question
+should not be able to read the payroll tables or propose a supplier
+payment. If it has those tools, a confused model or a trick hidden in a
+document (chapter 21) can use them.
+
+A team answers all three. It copies the way Pinecrest's finance team
+already works:
+
+| Team member | Module | Like the person | Tools |
+|---|---|---|---|
+| Ledger agent | General ledger (book 1) | Dana Brooks, controller | cash, account balances, trial balance, budget, activity, income statement |
+| Buying agent | Procure to pay (book 2) | Luis Ortega and Sam Whitfield | suppliers, payables, supplier invoices, match exceptions, purchase orders |
+| Selling agent | Order to cash (book 3) | Priya Raman | sales, customers, customer balances, receivables aging, stock |
+| Documents agent | Policies and contracts | anyone who opens the shared drive | search and read documents |
+
+Each member gets only the tools of its own module. This is the rule of
+**least privilege**: give a program, or a person, only the access it
+needs for its job. In a large ERP, roles and permissions follow the
+same rule: a clerk in accounts receivable cannot enter supplier
+invoices.
+
+The idea is not new. An older notebook in this series, "AI Agents for
+ERP Applications", tried a SQL team and a vector database team with the
+AutoGen framework. This chapter builds the same idea from scratch, in
+plain Python, so you can see every hand-off.
+
+## Three ways to organize a team
+
+Agents can work together in three common shapes.
+
+**Supervisor.** One agent, the **supervisor** (also called a router),
+receives the question. It cannot see the ERP. Its only tools are the
+team members. It decides which member should answer each part, passes
+the question on, and puts the answers together. A member is just one
+more tool for the supervisor.
+
+**Pipeline.** The agents stand in a fixed line, like stations in a
+factory. The first agent does its step and hands its result to the
+next. Plain code decides the order, not a model. Pinecrest's invoice
+work fits this shape: read the invoice, check it, propose a voucher.
+
+**Group chat.** Several agents share one conversation and take turns.
+A manager agent, or a simple rule, decides who speaks next. This can
+help with open problems, where nobody knows the steps in advance. It is
+also the hardest shape to control. The conversation grows with every
+turn, agents can agree with each other in circles, and it is hard to
+say who decided what.
+
+| Shape | Who decides the next step | Good for | Main risk |
+|---|---|---|---|
+| Supervisor | The supervisor model | Questions that span modules | Wrong member chosen |
+| Pipeline | Your code | Repeated work with fixed steps | A bad result passes down the line |
+| Group chat | The agents, in turns | Open problems, brainstorming | Cost, loops, unclear responsibility |
+
+For finance work, the first two shapes cover almost everything. They
+are easy to test and easy to audit. We build both. Here is the
+supervisor shape for Pinecrest.
+
+```{mermaid}
+%%| label: fig-ch20-supervisor
+%%| fig-cap: "The supervisor pattern. The supervisor's tools are the four team members. Each member has only the tools of its own module, and every step goes into one shared log."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    Q[Question from Grace] --> S[Supervisor agent]
+    S -->|part 1| L[Ledger agent]
+    S -->|part 2| B[Buying agent]
+    S -.-> C[Selling agent]
+    S -.-> D[Documents agent]
+    L --> LT[Ledger tools]
+    B --> BT[Procure to pay tools]
+    C --> CT[Order to cash tools]
+    D --> DT[Document search]
+    L -->|answer| S
+    B -->|answer| S
+    S --> A[One combined answer]
+    S --- LOG[(Shared action log)]
+    L --- LOG
+    B --- LOG
+```
+
+## An agent as a tool
+
+The supervisor calls its members as any agent calls a tool. So first
+we need a way to make an agent *look like* a tool. We start with the
+company and a model.
+
+```{python}
+from datetime import datetime
+import json
+import pandas as pd
+from erp_agents import Agent, ActionLog, ToolBox, get_model
+from erp_agents.company import build_pinecrest
+from erp_agents.erp_tools import erp_toolbox
+
+erp = build_pinecrest()
+model = get_model(cassette="ch20")
+erp_box = erp_toolbox(erp)
+print(f"Pinecrest on {erp.today}, model: {model.name}, ERP tools: {len(erp_box.names)}")
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its staff, suppliers and customers are not real.
+We generate one month of business, January 2026, with the real code of
+books 1 to 3, plus five supplier invoices that "arrived" on 2 February.
+Real ERP data has the same shape, so everything you learn here works on
+real data too.
+:::
+
+The runs in this chapter come from the book's stand-in model
+(@sec-ch02), a set of word-matching rules, not a real language model.
+When the stand-in plays the supervisor, it routes by the same word
+matching. Keep that in mind: some results below show what word matching
+can and cannot do, and we say each time what a real model would do
+differently.
+
+Now a small agent with two tools, and `agent_as_tool()` from
+`erp_agents.team` to wrap it.
+
+```{python}
+from erp_agents.team import agent_as_tool
+
+cash_agent = Agent(model, [erp_box["cash_balance"], erp_box["account_balance"]],
+                   name="cash_agent")
+cash_tool = agent_as_tool(cash_agent, "cash_agent",
+                          "Answers questions about cash and account balances.",
+                          keywords=("cash", "bank", "balance"))
+print(json.dumps(cash_tool.schema(), indent=2))
+```
+
+The schema has one parameter, `question`, a string. That is all a
+supervisor needs to know about a member: its name, what it is good at,
+and that it takes a question in plain words. The two tools inside are
+hidden. When someone calls this tool, the inner function
+`ask(question)` in `agent_as_tool()` does three things:
+
+1. If the member has a log, it writes a `handoff` row: who passed which
+   question to whom.
+2. It calls `agent.run(question)`, a full agent run with its own loop,
+   its own tools and its own step limit.
+3. It returns a small dictionary: the member's name, its answer, the
+   tools it used, its run id and how the run stopped.
+
+Let us call the tool directly, through a `ToolBox`, as a supervisor
+would.
+
+```{python}
+reply = ToolBox([cash_tool]).call("cash_agent", {"question": "What was cash on 2026-01-31?"})
+for key, value in reply.items():
+    print(f"{key:>10}: {value}")
+```
+
+The member answered with the cash on 31 January and said it used
+`cash_balance`. The run id is empty because this small agent has no log.
+The team below has one.
+
+## The Pinecrest team
+
+`pinecrest_team(erp, model, log=log)` builds the four members of the
+table above and a supervisor. All five agents use the same model and
+write to the same log. We give the log a fixed clock, so the times are
+the same on every build.
+
+```{python}
+from erp_agents.documents import DocumentIndex, pinecrest_documents
+from erp_agents.team import pinecrest_team, handoffs
+
+clock = lambda: datetime(2026, 2, 2, 9, 0)
+log = ActionLog(clock=clock)
+index = DocumentIndex(pinecrest_documents(erp))
+team = pinecrest_team(erp, model, log=log, index=index)
+team.roster()
+```
+
+`team.roster()` lists each member, how many tools it has, their names,
+and whether any of them can propose a change. The ledger agent has
+seven tools: three from the ERP toolbox and the four ledger tools of
+@sec-ch09. The others have five or two. Nobody has nineteen. And
+`can_propose` is false for every member: this team only reads.
+
+The supervisor itself is an ordinary `Agent`. Its tools are the four
+members, wrapped by `agent_as_tool()`, and its system prompt tells it
+to pass each part of a question to the member who owns that area.
+
+```{python}
+print(team.supervisor.system)
+print("tools:", team.supervisor.tools.names, "| step limit:", team.supervisor.max_steps)
+```
+
+## Asking the team
+
+Now Grace's question.
+
+```{python}
+question = ("What was cash on 2026-01-31 and which supplier invoices "
+            "failed the three-way match?")
+result = team.run(question)
+result.show(width=90)
+```
+
+The supervisor saw two parts, joined by "and". It passed the match
+question to the buying agent and the cash question to the ledger agent.
+Each member got only its own part, not the whole message. The buying
+agent called `match_exceptions` and found the Northfork and Cascade
+vouchers from @sec-ch14. The ledger agent called `cash_balance` and
+found \$1,467,044.43 in total. The supervisor's answer says which member
+gave which part.
+
+That answer is mechanical, because the stand-in builds it from the tool
+results. A real model as supervisor would write two or three plain
+sentences: the cash figure, then "two vouchers are blocked, VCH-260002
+for price and VCH-260003 for quantity". It would also decide the split
+from the meaning of the question, not from the word "and".
+
+`handoffs(result)` turns the supervisor's tool calls into a table: who
+was asked, what, which tools the member used, and the member's own run
+id.
+
+```{python}
+handoffs(result)[["member", "question", "tools_used", "member_run"]]
+```
+
+Each hand-off has its own run. That matters for the audit trail. Here
+are the rows the team wrote to the shared log.
+
+```{python}
+log.frame()[["action_id", "run_id", "agent", "kind", "tool"]]
+```
+
+Read the rows from the top:
+
+- `RUN-0001` is the supervisor's run. It starts with Grace's question.
+- Before each member runs, the supervisor writes a `handoff` row under
+  its *own* run id, naming the member in the `tool` column.
+- The member then starts its own run, `RUN-0002` or `RUN-0003`, with a
+  `question`, a `tool_call` and an `answer`.
+- When the member returns, the supervisor logs the member as a
+  `tool_call` in `RUN-0001`, and finally its own `answer`.
+
+So the log answers two questions. "What did the supervisor do?" Filter
+on `RUN-0001`. "Where did the cash figure come from?" Follow the hand-off
+to `RUN-0003` and find the `cash_balance` call.
+
+### A question no member can answer
+
+A team should also say clearly when nobody fits.
+
+```{python}
+r = team.run("What will the weather be in Denver tomorrow?")
+r.show()
+print("hand-offs:", len(handoffs(r)), "| model calls:", r.usage["model_calls"])
+```
+
+No member matched, so the supervisor made no hand-off and said so,
+in one model call. Our system prompt asks a real model to do the same:
+"If no member fits, say so". A supervisor that sends every question to
+*some* member, just to have an answer, is worse than one that says "not
+my area".
+
+## When the team gets it wrong
+
+Teams fail in their own ways. Here are two that the stand-in shows
+clearly. Both teach the same lesson: descriptions and context matter.
+
+### The member does not get the date
+
+Priya Raman asks a common question in plain words.
+
+```{python}
+r = team.run("Which customers owe us money past 30 days?")
+r.show()
+```
+
+The supervisor did its job. It sent the question to the selling agent.
+But the selling agent gave up. Why? Its `receivables_aging` tool scored
+well on the words "customers", "owe" and "past". The tool needs one
+argument, `as_of`, a date. The question has no date, and the stand-in
+will not invent one. So it found no call it could make.
+
+The same question with a date works.
+
+```{python}
+r = team.run("Show the receivables aging on 2026-01-31.")
+r.show(width=90)
+```
+
+Four wholesale customers owe money. The `1-30` column holds the
+December invoices of Front Range Climbing and Lake Champlain Outdoor
+that are now past due (chapter 16 chases them).
+
+This is a hand-off problem as much as a model problem. The selling
+agent sees only the question the supervisor passed on. It does not
+know that today is 2 February, or that finance reports "as of 31
+January" during the close. An agent knows only what is in its prompt.
+
+There are two fixes, and real systems use both:
+
+- **Put the context in the hand-off.** The supervisor passes a complete
+  question: "Show the receivables aging as of 2026-01-31." A real model
+  as supervisor can be told to do this in its system prompt.
+- **Put the context in each member's prompt.** Every member's system
+  prompt says "Today is 2 February 2026. Unless asked otherwise, report
+  as of 31 January 2026."
+
+The stand-in has a setting that plays the role of that second line:
+`StandInModel(today=...)` fills a missing `as_of` date with the given
+day. Let us build a team with it.
+
+```{python}
+from erp_agents import StandInModel
+
+dated_team = pinecrest_team(erp, StandInModel(today=erp.as_of), index=index)
+r = dated_team.run("Which customers owe us money past 30 days?")
+handoffs(r)[["member", "question", "tools_used"]]
+```
+
+Now the selling agent called `receivables_aging`. A real model with no
+date in its prompt behaves differently from the stand-in, and that is
+worse, not better. It may pick a date from its training data or simply
+guess one, and answer with confidence. A wrong date gives a wrong aging
+that looks right. So always tell members the date.
+
+### The wrong member wins
+
+The second failure is in the supervisor. Luis asks about the accounts
+payable policy.
+
+```{python}
+q = "What does the accounts payable policy say about approval limits?"
+r = team.run(q)
+handoffs(r)[["member", "question", "tools_used"]]
+```
+
+The question went to the ledger agent, which has no policy tools, so it
+could not answer. The documents agent was the right member. Why did it
+lose? For the stand-in, "accounts" matched the ledger agent's keyword
+"account", "payable" matched the buying agent's keyword "payables", and
+"policy" matched the documents agent's keyword. Three members scored the
+same, and the first one in the list won the tie.
+
+The fix is a better member description. A `Member` is a small
+dataclass, so we copy the documents member with a clearer description
+and two more keywords, and build a new team from the same agents.
+
+```{python}
+from dataclasses import replace
+from erp_agents.team import Team
+
+docs = team.members["documents_agent"]
+better_docs = replace(docs,
+    description=docs.description + " Use it for any question about what a policy or "
+                "contract says, such as approval limits or payment terms.",
+    keywords=docs.keywords + ("approval", "limit"))
+members = [better_docs if m.name == "documents_agent" else m for m in team.members.values()]
+team_v2 = Team(model, members, log=log)
+r = team_v2.run(q)
+print(r.answer.splitlines()[3].strip()[:90])
+handoffs(r)[["member", "question", "tools_used"]]
+```
+
+Now the documents agent searched the policies. Its answer quotes
+POL-AP-01, the accounts payable policy of @sec-ch10.
+
+A real model would most likely route the policy question right the
+first time, because it handles wording far better than word matching.
+But it still chooses from the descriptions you write. Vague, overlapping
+member descriptions confuse a real model too, and an unclear parameter
+description leads to wrong arguments. Write a member description like a
+job description for a new colleague: what this member owns, and what it
+does not.
+
+## A pipeline: from inbox to approval
+
+The supervisor decides at run time who works. A pipeline decides in
+advance. Monday's supplier inbox is a good fit. Every invoice goes
+through the same three steps, in the same order.
+
+```{mermaid}
+%%| label: fig-ch20-pipeline
+%%| fig-cap: "An invoice pipeline. The intake agent reads and checks, plain code reviews the findings, the voucher agent proposes only cleared invoices, and a person approves."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    I[Supplier inbox] --> A[Intake agent reads and checks]
+    A --> R{Review step: any findings?}
+    R -- no --> V[Voucher agent proposes]
+    R -- yes --> P1[Route to a person]
+    V --> Q[Approval queue]
+    Q --> P2{Person approves or rejects}
+```
+
+We set up a new log and the approval queue of @sec-ch13 with the same
+fixed clock. The pipeline will change the ERP, so it gets its own log,
+apart from the team's questions.
+
+```{python}
+from erp_agents import tool
+from erp_agents.actions import pinecrest_queue
+from erp_agents.inbox import supplier_inbox, parse_invoice, check_invoice
+
+pipe_log = ActionLog(clock=clock)
+queue, outbox = pinecrest_queue(erp, pipe_log, clock=clock)
+inbox = {d.doc_id: d for d in supplier_inbox()}
+print(list(inbox))
+```
+
+### Step 1: the intake agent reads
+
+The intake agent has one read-only tool. It uses `parse_invoice()` and
+`check_invoice()` from @sec-ch14 and returns only what the next step
+needs: the ids, the total, and the names of the checks that failed.
+
+```{python}
+@tool(keywords=("read", "invoice", "check"))
+def read_invoice(doc_id: str) -> dict:
+    """Read a supplier invoice from the inbox and check it against the ERP. Changes nothing.
+
+    Args:
+        doc_id: The inbox document id, like INB-0001.
+    """
+    fields = parse_invoice(inbox[doc_id].text)
+    check = check_invoice(erp, fields)
+    return {"doc_id": doc_id, "supplier_id": check["supplier_id"],
+            "invoice_no": fields.invoice_no, "invoice_date": fields.invoice_date,
+            "total": fields.total, "clean": check["clean"],
+            "findings": [f["check"] for f in check["findings"]]}
+
+intake = Agent(model, [read_invoice], name="intake_agent", log=pipe_log, user="Luis Ortega")
+intake_results = {d: intake.run(f"Read and check invoice {d}.").steps[0].result for d in inbox}
+pd.DataFrame(intake_results.values())[["doc_id", "supplier_id", "invoice_no", "total", "findings"]]
+```
+
+Five runs, one per invoice. Two invoices are clean. The other three
+carry the findings we know from @sec-ch14: an unknown supplier
+(INB-0003), a possible duplicate of the Westline bill (INB-0004), and a
+changed bank account with suspicious text (INB-0005).
+
+### Step 2: the review step decides
+
+Between two agents there is a **hand-off**: the moment one passes work
+to the next. In a pipeline, the hand-off is a good place for plain
+code. Our review step is five lines. It is not a model, so it cannot be
+talked into anything.
+
+```{python}
+cleared = {}
+for doc_id, item in intake_results.items():
+    if item["clean"]:
+        cleared[doc_id] = item
+        print(f"{doc_id}: cleared for the voucher agent")
+    else:
+        print(f"{doc_id}: to a person ({', '.join(sorted(set(item['findings'])))})")
+```
+
+Only the cleared invoices go on. The other three go to Luis. Chapters
+15 and 21 show what a person, and the guardrails, do with them.
+
+### Step 3: the voucher agent proposes
+
+The voucher agent has one tool that proposes, as in @sec-ch13. Two small
+helpers come first, the same as in that chapter: the expense coding of
+the supplier's last bill without a purchase order, and the next free
+voucher number.
+
+```{python}
+def last_coding(supplier_id: str) -> tuple[str, str]:
+    bills = [v for v in erp.p2p.invoices.values()
+             if v.supplier.supplier_id == supplier_id and v.po is None]
+    return bills[-1].lines[0].account, bills[-1].lines[0].department
+
+def next_voucher_id() -> str:
+    used = set(erp.p2p.invoices) | {p.payload.get("voucher_id") for p in queue.proposals.values()}
+    n = max(int(v[4:]) for v in used if v and v.startswith("VCH-2601"))
+    return f"VCH-{n + 1}"
+```
+
+The tool works only on invoices the review step cleared. So even if a
+model asked for INB-0005, the tool would refuse. The guard lives in the
+code, not in the prompt.
+
+```{python}
+@tool(writes=True, keywords=("propose", "voucher", "enter"))
+def propose_voucher(doc_id: str) -> dict:
+    """Propose a supplier voucher for an invoice that the review step cleared.
+
+    Args:
+        doc_id: The inbox document id, like INB-0001.
+    """
+    if doc_id not in cleared:
+        return {"error": f"{doc_id} was not cleared by the review step."}
+    item = cleared[doc_id]
+    account, dept = last_coding(item["supplier_id"])
+    payload = {"voucher_id": next_voucher_id(), "supplier_id": item["supplier_id"],
+               "invoice_no": item["invoice_no"], "invoice_date": item["invoice_date"],
+               "lines": [{"amount": item["total"], "account": account, "department": dept}]}
+    summary = f"Enter {item['supplier_id']} invoice {item['invoice_no']} for {item['total']:,.2f}"
+    p = queue.propose("voucher_agent", "supplier_voucher", summary, payload,
+                      amount=item["total"], run_id=pipe_log.current_run)
+    return {"proposal_id": p.proposal_id, "summary": summary}
+```
+
+Now the voucher agent runs once per cleared invoice, and once more for
+INB-0005, to test the guard.
+
+```{python}
+voucher_agent = Agent(model, [propose_voucher], name="voucher_agent",
+                      log=pipe_log, user="Luis Ortega")
+for doc_id in list(cleared) + ["INB-0005"]:
+    r = voucher_agent.run(f"Propose a voucher for {doc_id}.")
+    print(doc_id, "->", r.steps[0].result)
+```
+
+Two proposals wait in the queue. The request for INB-0005 came back as
+an error, and nothing was proposed.
+
+### Step 4: people approve
+
+The members of a team never approve. People do. The queue refuses an
+agent's approval, and the policy of @sec-ch13 sends each proposal to a
+person with the right limit.
+
+```{python}
+def try_approve(proposal_id: str, person: str) -> None:
+    try:
+        p = queue.approve(proposal_id, person)
+        print(f"{proposal_id}: {p.status} by {person} -> {p.result}")
+    except PermissionError as e:
+        print(f"{proposal_id}: refused for {person}: {e}")
+
+try_approve("PRP-0001", "voucher_agent")
+try_approve("PRP-0002", "Luis Ortega")      # Front Range Box and Tape, 4,105.20
+try_approve("PRP-0001", "Dana Brooks")      # Westline Parcel, 39,870.10
+```
+
+The voucher agent could not approve its own proposal. Luis approved the
+box bill, which is below the clerk's limit of 5,000. Dana approved the Westline
+bill. The handlers entered two vouchers and posted two journal entries.
+The pipeline's log shows every step, with the people's names on the
+decisions.
+
+```{python}
+rows = pipe_log.frame()
+rows[rows["kind"].isin(["proposal", "decision"])][["run_id", "agent", "kind", "tool", "status"]]
+```
+
+The proposals sit under the voucher agent's runs. The decisions carry
+the run id of the proposal they decided, and the name of the person.
+
+Notice what each agent knew. The intake agent saw one invoice at a time
+and could not propose. The voucher agent never saw an invoice text, only
+an id. Neither could approve, and each was small enough to test alone.
+
+## What teams cost, and what can go wrong
+
+A team is not free. Let us measure it. We wrap the model in a small
+counter that adds up every call, whichever agent makes it.
+
+```{python}
+class CountingModel:
+    """Wraps a model and counts every call and every token, for all agents that use it."""
+    def __init__(self, inner):
+        self.inner, self.name = inner, inner.name
+        self.calls = self.input_tokens = self.output_tokens = 0
+
+    def chat(self, messages, tools=None):
+        reply = self.inner.chat(messages, tools)
+        self.calls += 1
+        self.input_tokens += reply.usage.get("input_tokens", 0)
+        self.output_tokens += reply.usage.get("output_tokens", 0)
+        return reply
+```
+
+Now we ask Grace's question twice: once to a counted team, and once to
+one big agent with all nineteen tools.
+
+```{python}
+from erp_agents.ledger_tools import ledger_toolbox
+from erp_agents.documents import document_tools
+
+team_count, big_count = CountingModel(model), CountingModel(model)
+team_result = pinecrest_team(erp, team_count, index=index).run(question)
+all_tools = (list(erp_box.tools.values()) + list(ledger_toolbox(erp).tools.values())
+             + document_tools(index))
+big_result = Agent(big_count, all_tools, name="one_big_agent").run(question)
+
+cost = pd.DataFrame([
+    {"design": "team", "tools per agent": "2 to 7", "model calls": team_count.calls,
+     "input tokens": team_count.input_tokens, "usage on result": team_result.usage["model_calls"]},
+    {"design": "one big agent", "tools per agent": str(len(all_tools)), "model calls": big_count.calls,
+     "input tokens": big_count.input_tokens, "usage on result": big_result.usage["model_calls"]}])
+cost["tokens per call"] = (cost["input tokens"] / cost["model calls"]).round()
+cost
+```
+
+Read the table carefully:
+
+- The team made more model calls. Each member runs its own loop, and
+  the supervisor needs a call to route and a call to combine.
+- Each team call was much smaller, because each agent sends a short
+  tool list. The big agent sends all nineteen tool schemas on every
+  call.
+- In total, the two designs used a similar number of input tokens for
+  this question. A team does not make a question cheaper. It makes each
+  agent simpler, safer and easier to test.
+- The last column is a trap. `result.usage` on the supervisor counts
+  only the supervisor's own calls. The members' calls are hidden inside
+  the tool results. To know what a team costs, count at the model, as
+  `CountingModel` does, or add up the members' runs.
+
+The token numbers here are estimates: the stand-in counts about four
+characters per token. A real model reports exact counts. Its answers
+are also longer, which adds to the team's total, because every member's
+answer becomes input for the supervisor. Chapter 27 looks at cost in
+detail.
+
+### Loops between agents
+
+Every agent in the team has a step limit, `max_steps`. The supervisor's
+is 4, and each member's is 6 (the `Agent` default). These limits bound
+the worst case. If the supervisor makes $h$ hand-offs in one run, the
+number of model calls is at most:
+
+$$
+C \le S + h \cdot M
+$$
+
+- $C$ is the number of model calls for one question.
+- $S$ is the supervisor's step limit.
+- $h$ is the number of hand-offs in the run.
+- $M$ is each member's step limit.
+
+```{python}
+S, M, h = team.supervisor.max_steps, team.members["ledger_agent"].agent.max_steps, 2
+print(f"worst case for two hand-offs: {S + h * M} model calls; this run used {team_count.calls}")
+```
+
+Without limits, two agents that can call each other could pass a
+question back and forth forever, each one asking the other to check.
+Our members cannot call each other: only the supervisor holds the
+member tools. Keep it that way. A team should be a tree, with the
+supervisor at the top, not a circle.
+
+### Hand-offs lose context
+
+A member sees only what is passed to it, as the selling agent showed.
+Passing the whole conversation to every member is no cure: each member
+reads text it does not need, each call costs more, and private details
+reach agents that should not see them. Pass the question in full, with
+its dates and ids. Put stable facts, such as today's date, in each
+member's system prompt.
+
+One more detail hides in the hand-off. `agent_as_tool()` always builds
+a tool with `writes=False`, even if the member inside could propose a
+change. The supervisor's tool list cannot show that. The roster's
+`can_propose` column can, so check it before you give a team to anyone.
+
+### One log for the whole team
+
+All five agents of the team wrote to one `ActionLog`. That is a choice,
+and a good one. With one log, a hand-off row ties the supervisor's run
+to the member's run, and anyone can follow a number in an answer back
+to the tool call that produced it. With five separate logs, that thread
+is lost. @sec-ch22 seals these rows and traces an ERP change back
+through them.
+
+::: {.callout-tip title="In the real world"}
+Agent frameworks offer these team shapes ready-made. Many have a
+"supervisor" or "handoff" helper, and some are built around group
+chat. Under the names, they do what this chapter did: an agent wrapped
+as a tool, a router that picks one, and a shared history. @sec-ch24
+moves one of our agents into a framework.
+
+Many companies start with a pipeline, because each step can be tested
+on its own and the order never surprises an auditor. They add a
+supervisor for questions. Members can also use different models: a
+small local model can route, while a larger hosted model writes the
+final answer (chapter 28).
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Splitting too early.** A team of two-tool agents for a job one agent
+  does well adds calls and hand-offs for nothing. Start with one agent.
+  Split when tool choice gets worse or when access must be limited.
+- **Vague member descriptions.** "Helps with finance" fits every
+  question. Say what the member owns and what it does not.
+- **Passing everything to every member.** It costs tokens and leaks
+  data. Pass the question and the facts the member needs.
+- **Counting only the supervisor.** The members' calls do not show in
+  the supervisor's usage. Count at the model.
+- **Members that call each other.** This makes loops. Keep the team a
+  tree, with step limits on every agent.
+:::
+
+## Summary
+
+- One agent with every tool picks the wrong tool more often, sends a
+  long tool list on every call, and can reach everything. A **team**
+  splits the work by module, like Pinecrest's finance staff, with
+  **least privilege**: each member gets only its module's tools.
+- Three shapes: a **supervisor** routes questions to members, a
+  **pipeline** runs fixed steps in order, and a **group chat** lets
+  agents take turns. Finance work mostly needs the first two.
+- `agent_as_tool()` wraps an agent as a tool with one `question`
+  parameter. It logs a `handoff` row, runs the member and returns its
+  answer, tools used and run id. `pinecrest_team()` builds four members
+  and a supervisor, and `handoffs(result)` shows who was asked what.
+- With the stand-in, the team split a two-part question over two
+  members and said "no member fits" for the weather. It missed an aging
+  question without a date, and sent a policy question to the wrong
+  member until we improved the description. Real models handle wording
+  far better, but still depend on good descriptions and full context.
+- In the invoice pipeline, an intake agent read, plain code reviewed,
+  and a voucher agent proposed only cleared invoices. People approved.
+- Teams make more model calls, so count them at the model. Step limits
+  bound the worst case, a tree shape avoids loops, and one shared log
+  keeps the audit trail whole.
+
+## Try it yourself
+
+1. **A fifth member.** Build a `stock_agent` with `stock_on_hand` and
+   `open_purchase_orders`, add it to the team with a clear description,
+   and take `stock_on_hand` away from the selling agent. Ask "How many
+   TNT-1001 do we have at DEN?" and check `handoffs()`.
+2. **Context in the hand-off.** Write a function `with_date(question)`
+   that adds "as of 2026-01-31" when a question has no date. Use it
+   before `team.run()` and ask the customers question again with the
+   original team.
+3. **Count a whole morning.** Ask the team five different questions
+   with one `CountingModel`. Print the total calls and tokens, and the
+   sum of `result.usage["model_calls"]` over the five supervisor runs.
+   How big is the gap?
+4. **A second review rule.** Add a rule to the pipeline's review step:
+   any invoice above 25,000 goes to a person first, even when clean.
+   Which invoices reach the voucher agent now?
+5. **A small group chat.** Write a loop where the ledger agent and the
+   buying agent take turns on the question "Why is account 6620 over
+   budget in January?". Each agent gets the other's last answer as part
+   of its question. Stop after four turns. What do you see in the
+   answers, and how many model calls did it take?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Team of agents | Several agents that share a job, each with its own tools, coordinated by a supervisor or by code |
+| Supervisor | An agent whose tools are other agents. It routes each part of a question and combines the answers |
+| Pipeline | Agents in a fixed order, where code passes each result to the next step |
+| Group chat | Agents that share one conversation and take turns adding to it |
+| Hand-off | The moment one agent passes work to another, with only the information it chooses to pass |
+| Least privilege | Give each agent, program or person only the access its job needs |
+| Agent as a tool | A wrapper that lets one agent call another like any tool, with a single question parameter |
+
+## What is next
+
+Our team members had only the tools of their module, and our pipeline's
+review step stopped three invoices in plain code. Those are two simple
+**guardrails**. In @sec-ch21 we build guardrails properly: allow lists,
+call budgets and rules that check a tool call before it runs, a scanner
+for orders hidden in documents such as INB-0005, and a check that every
+number in an answer came from a tool.

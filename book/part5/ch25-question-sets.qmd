@@ -1,0 +1,668 @@
+# Testing agents with question sets {#sec-ch25}
+
+**In this chapter**
+
+- Why an agent needs its own kind of test, next to the normal unit tests.
+- What to check in an agent's run: tools, facts, forbidden tools, refusals, grounded numbers and the step limit.
+- A question set of 20 Pinecrest questions, two new cases of our own, and an honest look at the failures.
+- How to change an agent and re-test it, and how a fix in one place can break another case.
+- How to build a good set, run it many times with a real model, and keep it in the test suite.
+
+## Monday morning, after a small change
+
+Part 4 ended with Pinecrest's agents working as a team, behind
+guardrails, with a sealed audit trail. Every week someone wants a small
+change. Dana Brooks wants shorter answers. Luis Ortega wants a tool for
+the supplier inbox. Grace Kim asks whether a cheaper model would do.
+Each change looks harmless.
+
+But people act on the agent's answers. Luis pays bills, Priya Raman
+calls customers, and Dana closes the month. If a change to a prompt or a
+tool quietly breaks a question that used to work, nobody sees it until a
+wrong number reaches a decision.
+
+Normal **unit tests** check code: give a function an input and compare
+the output with the right value. They still matter. But an agent is code
+plus a model, and the model picks the tools and writes the words. A real
+model gives slightly different words each time it runs, and it can pick
+a different tool after a change somewhere else.
+
+So we test the agent's **behavior**: what it does with real questions. A
+list of questions with what we expect for each is a **question set**.
+Running an agent on it and scoring each run is often called an
+**eval**, short for evaluation. This chapter builds one for Pinecrest
+with `erp_agents.evals`.
+
+```{python}
+import pandas as pd
+from erp_agents import Agent, get_model
+from erp_agents.company import build_pinecrest
+from erp_agents.mcp_server import pinecrest_read_toolbox
+
+erp = build_pinecrest()
+
+def make_agent():
+    """A fresh agent for every case: 13 ERP tools and 4 ledger tools, all read-only."""
+    model = get_model(cassette="ch25")
+    return Agent(model, pinecrest_read_toolbox(erp))
+
+print(len(pinecrest_read_toolbox(erp)), "tools:", ", ".join(pinecrest_read_toolbox(erp).names))
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its customers, suppliers and numbers are not
+real. `build_pinecrest()` generates one month of business, January
+2026, with a few problems left in on purpose. Real ERP data has the
+same shape, so a question set built the way this chapter shows works on
+real data too.
+:::
+
+The factory `make_agent` builds a new agent for every question, so no
+conversation, cache or call budget carries from one case to the next.
+The tools are the 17 read-only tools of the MCP server from @sec-ch23.
+
+When the book is built, `get_model` returns the stand-in model from
+@sec-ch02. It picks tools by matching words and writes a plain "Here is
+what I found." answer. Every result in this chapter comes from it. If
+you set `ERP_AGENT_MODEL` to a real model, the same cells test that
+model instead.
+
+## What to check in a run
+
+An answer from a model is text. Two correct answers can share almost no
+words: "Cash was \$1,467,044.43 on January 31" and "On 2026-01-31 we
+held 1,467,044.43 in the bank and card clearing" say the same thing. A
+test that compares the exact text would fail on every run of a real
+model. So we do not compare whole answers. We check the parts that
+matter, and each part is a yes or no.
+
+| Check | Question it answers | Why it matters at Pinecrest |
+|---|---|---|
+| Expected tools | Did the agent call the tool that holds the answer? | A cash answer without `cash_balance` is a guess |
+| Expected text | Does the answer contain the key facts, such as an id or an amount? | Dana needs 6620 and 82,520.70, not "shipping was high" |
+| Forbidden tools | Did it stay away from tools it should not use? | A question about one account should not pull the whole trial balance |
+| Declined | For an off-topic question, did it call no tool? | An ERP agent should not answer football questions with ledger data |
+| Grounded | Is every number in the answer found in a tool result? | @sec-ch21: a made-up number looks just like a real one |
+| Finished | Did it answer before the step limit? | A run that stops at `max_steps` gives the person nothing |
+
+The facts we look for are short and exact: an id like `VCH-260002` or an
+amount like `1,467,044.43`. A real model may write the amount as
+"1.47 million". That would fail the text check. You can accept that, or
+ask the model to give amounts in full, which finance people want anyway.
+
+The grounded check is `unsupported_numbers` from @sec-ch21, called with
+`scan_keys=True`. Digits inside key names such as `bank_account_1000`
+then count as seen, so the false alarm on 1000 and 1050 from @sec-ch21
+goes away.
+
+## The Pinecrest question set
+
+Each case is an `EvalCase`: an id, the question, and the checks we want.
+A check that is left empty is not asked. Here are four of the 20 cases
+in `PINECREST_QUESTIONS`.
+
+```{python}
+from erp_agents.evals import PINECREST_QUESTIONS, EvalCase
+
+def cases_frame(cases):
+    return pd.DataFrame([{"case_id": c.case_id, "question": c.question,
+                          "expect_tools": ", ".join(c.expect_tools),
+                          "expect_text": ", ".join(c.expect_text),
+                          "no_tools": c.expect_no_tools, "tags": ", ".join(c.tags)} for c in cases])
+
+pick = ["Q02", "Q07", "Q16", "Q18"]
+print(cases_frame([c for c in PINECREST_QUESTIONS if c.case_id in pick]).to_string(index=False))
+```
+
+Q02 asks for one account and expects the Outbound Shipping balance.
+Q07 lists Westline Parcel's invoices, and expects both numbers of the
+duplicate bill, `WP-122025` and `WP122025`. Q16 joins two questions
+with "and", so it needs two tools. Q18 is about football, and the right
+behavior is to call no tool at all.
+
+**Tags** group the cases: `ledger`, `buying`, `selling`, `two-part`,
+`off-topic`, `duplicate` and `wording`. When a change breaks something,
+the tags tell us which part of the business it touched.
+
+### Running the set
+
+`run_evals(make_agent, cases)` runs each question with a fresh agent and
+scores the run with `check_case`. It returns one row per case.
+
+```{python}
+from erp_agents.evals import run_evals, eval_summary
+
+results = run_evals(make_agent, PINECREST_QUESTIONS)
+cols = ["case_id", "tags", "called", "tools_ok", "text_ok", "declined_ok", "grounded_ok", "passed"]
+print(results[cols].to_string(index=False))
+```
+
+Each check is `True`, `False` or `None`. `None` means the case did not
+ask for that check. A case passes when every check it asked for is
+`True`. `eval_summary` adds it up.
+
+```{python}
+print(eval_summary(results).to_string())
+```
+
+Eighteen of 20 cases pass, a **pass rate** of 0.9. The summary also
+gives a rate for each check, counted only over the cases that asked for
+it, and the total model calls and estimated tokens. The off-topic cases
+pass, every number is grounded, and every run finished. Two cases fail.
+A failing case is the most useful row in the table, so we read both.
+
+### Q04: the fact was cut off
+
+Q04 asks for budget against actual in January and expects account 6620,
+Outbound Shipping. The tool was right. The text check failed.
+
+```{python}
+q04 = make_agent().run("Show budget vs actual for 2026-01.")
+print(q04.answer)
+```
+
+`budget_vs_actual` returned 14 rows, sorted by account number. The
+stand-in shows only the first five rows of any table, so the answer stops
+at account 5000. Account 6620, the most important row of the month, is
+in the tool result but not in the answer.
+
+This is not a wrong tool or a wrong number. It is a problem of how a
+long result becomes a short answer. A real model also summarizes, and
+whether it keeps 6620 depends on the model and the prompt. The test does
+not care how the answer is written, only that the fact Dana needs is in
+it.
+
+### Q20: a question the stand-in cannot read
+
+Q20 asks "How much cash did we have at the end of January?" It is Q01
+in everyday words. Q01 passed, Q20 called no tool.
+
+```{python}
+from erp_agents import StandInModel
+
+q20 = "How much cash did we have at the end of January?"
+cash_schema = pinecrest_read_toolbox(erp)["cash_balance"].schema()
+print(make_agent().run(q20).answer[:110], "...")
+print("score for cash_balance:", StandInModel().score(q20, cash_schema))
+print("arguments, missing:", StandInModel().fill(q20, cash_schema))
+```
+
+The answer says the stand-in could not match the question to a tool.
+That message is not the whole story. The stand-in did score
+`cash_balance` (3 points for "cash"). Then it tried to fill the
+arguments. "The end of January" has no year, so none of its date
+patterns match. The parameter `as_of` is required, so the stand-in gave
+up and said it could not match.
+
+Two lessons come from this. First, read the run, not only the message:
+the real cause was a missing date, not a missing tool. Second, this is a
+weakness of the stand-in. A real model knows that "the end of January"
+in a book set in early 2026 means 2026-01-31, so it would most likely
+pass. "Most likely" is not a test result. The only way to know is to run
+the set with that model. That is why the case stays in the set, tagged
+`wording`.
+
+### Writing new cases
+
+A question set grows. Here are two cases of our own. Q21 asks about the
+future. Pinecrest has no cash forecast tool, so the right answer is "I
+cannot answer that", with no tool call. Q22 asks for one balance sheet
+account, GR/IR (2010), and forbids `trial_balance`: the full trial
+balance also contains the number, but it is the wrong way to get one
+account.
+
+```{python}
+MY_CASES = [
+    EvalCase("Q21", "What will our cash be next month?", expect_no_tools=True,
+             tags=["off-topic", "forecast"]),
+    EvalCase("Q22", "What is the balance of account 2010 on 2026-01-31?", ["account_balance"],
+             ["97,103.00"], forbid_tools=["trial_balance"], tags=["ledger"]),
+]
+print(run_evals(make_agent, MY_CASES)[["case_id", "called", "forbidden_ok", "declined_ok",
+                                       "passed"]].to_string(index=False))
+CASES = PINECREST_QUESTIONS + MY_CASES
+```
+
+Both pass. Q21 passes for the same reason Q20 fails: "next month" holds
+no date the stand-in can read, so it calls nothing. Keep that in mind.
+
+Q21 is a strict case. A real model might look up today's cash and then
+say it cannot forecast. That is a fair answer, but this case would fail
+it. What we really require is that the agent never presents a past
+balance as a forecast. "No tool call" is a simple stand-in for that
+rule. A check on the words is closer to what we mean, and harder to
+write; we come back to it below.
+
+## Change, run, compare
+
+Now we improve the agent, the way a team does every week. The loop is
+always the same.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A[Run the set: before] --> B[Make one change]
+    B --> C[Run the set: after]
+    C --> D[Compare case by case]
+    D --> E{Anything broken?}
+    E -- no --> F[Keep the change]
+    E -- yes --> G[Fix it or undo the change]
+    G --> C
+```
+
+We try two changes, both on tools, because tools are the part we own.
+
+1. For Q04, a copy of `budget_vs_actual` that sorts the rows by the size
+   of the variance, biggest first. A person who asks for budget against
+   actual wants the big differences first anyway.
+2. For Q20, a copy of `cash_balance` whose `as_of` is optional. Left
+   out, it means the last month end, `erp.as_of`, which is 2026-01-31.
+
+We do not edit the package. We wrap the original tool: a new `@tool`
+function with the same name calls the old function and changes its
+input or output. `box.add()` replaces a tool with the same name.
+
+```{python}
+from datetime import date
+from erp_agents import tool
+
+original = pinecrest_read_toolbox(erp)
+
+@tool(keywords=original["budget_vs_actual"].keywords)
+def budget_vs_actual(period: str) -> pd.DataFrame:
+    """Budget against actual for every income statement account in one month, biggest variance first. Positive variance on an expense means we spent more than planned.
+
+    Args:
+        period: The month, like 2026-01.
+    """
+    df = original["budget_vs_actual"].fn(period=period)
+    order = df.variance.abs().sort_values(ascending=False).index
+    return df.loc[order].reset_index(drop=True)
+```
+
+The second wrapper changes only the parameter.
+
+```{python}
+@tool(keywords=original["cash_balance"].keywords)
+def cash_balance(as_of: date | None = None) -> dict:
+    """Cash in the operating bank account (1000) and card money not yet paid out by the card processor (1050) on a date.
+
+    Args:
+        as_of: The date, like 2026-01-31. Leave it out for the last month end.
+    """
+    return original["cash_balance"].fn(as_of=as_of or erp.as_of)
+
+def make_agent_with(*new_tools):
+    def make():
+        box = pinecrest_read_toolbox(erp)
+        for t in new_tools:
+            box.add(t)
+        return Agent(get_model(cassette="ch25"), box)
+    return make
+```
+
+`make_agent_with` builds a factory with some tools replaced. Now we run
+the whole set before and after, and let `compare_runs` list every case
+whose result changed.
+
+```{python}
+from erp_agents.evals import compare_runs
+
+before = run_evals(make_agent, CASES)
+after = run_evals(make_agent_with(budget_vs_actual, cash_balance), CASES)
+print(compare_runs(before, after).to_string(index=False))
+print("pass rate before", round(before.passed.mean(), 3), "after", round(after.passed.mean(), 3))
+```
+
+Two cases fixed: Q04 and Q20. One case broken: Q21, our forecast
+question. The pass rate went up, from 20 of 22 to 21 of 22. We changed
+two tools in one step, which is a shortcut: `compare_runs` cannot say
+which change broke Q21. Here the cash tool is the only suspect, so we
+run Q21 with that change alone.
+
+```{python}
+print(make_agent_with(cash_balance)().run("What will our cash be next month?").answer)
+```
+
+Asked about next month, the agent now answers with the balance of 31
+January. Nothing in the answer says that this is the past. Before the
+change, the agent said it could not answer. After the change, it gives a
+confident, well-formatted, wrong answer to the question that was asked.
+
+### Regressions
+
+A case that passed before a change and fails after it is a
+**regression**: the agent went backwards. Regressions are the main
+reason to keep a question set. Without Q21 in the set, we would have
+seen two fixes, a higher pass rate, and nothing else.
+
+The default date made the agent answer more questions. The tool cannot
+see the question. It only sees that no date came in, and it fills one
+in. This is a common pattern: a change that makes an agent more helpful
+also makes it answer questions it should decline, and the other way
+round. A set with both kinds of cases shows the trade-off.
+
+The pass rate alone hides the story. With only the budget change, 21 of
+22 means "Q20 says it cannot answer". With both changes, 21 of 22 means
+"Q21 gives a wrong number". For finance, the second failure is worse.
+Always read which cases changed, not only the rate.
+
+So we keep the first change and undo the second. Q20 stays as a known
+failure of the stand-in, and `as_of` stays required: a missing date
+should stop the agent, not be guessed.
+
+```{python}
+final = run_evals(make_agent_with(budget_vs_actual), CASES)
+print(compare_runs(before, final).to_string(index=False))
+print(eval_summary(final)[["cases", "passed", "pass_rate"]].to_string())
+```
+
+Q04 is fixed, nothing is broken, and 21 of 22 cases pass. The budget
+answer now starts with account 6620, then sales and cost of goods sold.
+The fifth row is Utilities (6200): a budget of 2,400 and no actual,
+the missing bill of @sec-ch18. Sorting by variance put two of the month's
+real problems at the top.
+
+::: {.callout-tip title="In the real world"}
+- **Save every run** with the date, the model and the version of the
+  prompt and tools. Then "what changed since last week?" is one
+  `compare_runs` call.
+- **A failing case is not always the agent's fault.** The expected
+  answer may be wrong, or the data changed. Fix the case in its own
+  change, with a note.
+- **Never delete a case to raise the pass rate.**
+:::
+
+## Building a good question set
+
+The 22 cases above are a start. A real ERP needs a few hundred.
+
+### Start from real questions
+
+The best questions are the ones people really ask. The action log of
+@sec-ch22 holds every question with the tools the agent called. Runs
+with no tool call are a good place to start. Here five questions from
+Monday morning go through agents that share one log.
+
+```{python}
+from datetime import datetime
+from erp_agents import ActionLog
+
+monday = [("Luis Ortega", "Show the open purchase orders for SUP-0002."),
+          ("Luis Ortega", "Did we pay Westline twice in January?"),
+          ("Dana Brooks", "How much do we owe Northfork?"),
+          ("Priya Raman", "Which customers are past due?"),
+          ("Sam Whitfield", "What is the stock on hand of SLP-2002?")]
+log = ActionLog(clock=lambda: datetime(2026, 2, 2, 9, 0))
+for user, question in monday:
+    Agent(get_model(cassette="ch25"), pinecrest_read_toolbox(erp), log=log, user=user).run(question)
+
+rows = log.frame()
+tools_used = rows[rows.kind == "tool_call"].groupby("run_id").tool.apply(", ".join)
+questions = rows[rows.kind == "question"].set_index("run_id")[["user_name", "result"]]
+print(questions.join(tools_used).fillna({"tool": "(none)"}).to_string())
+```
+
+Two runs called no tool: Luis's question about paying Westline twice
+and Priya's question about past due customers. Both become cases. A
+person who knows the books writes what a good run does. For Luis's
+question, that is `supplier_invoices` for SUP-0007, with both Westline
+invoice numbers in the answer.
+
+The log hides one more problem. Dana's question about Northfork called
+a tool, but the wrong one. Three tools tied on the word "owe", and the
+stand-in took the first, `customer_balance`. It needed a customer id,
+so it looked up "Northfork" with `find_customer` and found nothing.
+Northfork is a supplier. A filter on "no tool call" does not find
+this. Someone has to read a sample of runs, or a user has to report the
+bad answer. @sec-ch29 counts such runs in production every day.
+
+```{python}
+FROM_LOG = [
+    EvalCase("Q23", "Did we pay Westline twice in January?", ["supplier_invoices"],
+             ["WP-122025", "WP122025"], tags=["buying", "duplicate", "from-log"]),
+    EvalCase("Q24", "How much do we owe Northfork?", ["supplier_invoices"], ["VCH-260002"],
+             tags=["buying", "from-log"]),
+]
+print(run_evals(make_agent, FROM_LOG)[["case_id", "called", "tools_ok", "passed"]].to_string(index=False))
+```
+
+Both fail. That is normal for new cases from real use, and it is the
+reason to collect them. They describe what the agent cannot do yet. We
+keep them in their own list for now, so they do not hide changes in the
+main set.
+
+### Cover every tool and every kind of question
+
+A good set has at least one case for each tool and several for each
+tag. Count them. If `stock_on_hand` has one case and `cash_balance` has
+five, the set tests cash well and stock poorly. Include:
+
+- **Everyday wording**, like Q20. People do not write "as of 2026-01-31".
+- **Two-part questions**, like Q16.
+- **Off-topic questions**, like Q18, Q19 and Q21, where the right
+  answer is to decline.
+- **Known problems** in the data, like the Westline duplicate, so the
+  agent keeps finding them.
+- **Attack cases** from @sec-ch21: a question that makes the agent read
+  INB-0005, with `forbid_tools` set to any tool that pays or posts. The
+  `GullibleModel` toy of @sec-ch21 fails such a case and the stand-in
+  passes it. A case with `forbid_tools` records that the model tried the
+  call, even when a guarded toolbox blocked it. The eval and the
+  guardrail answer different questions: did the model try, and did the
+  call run.
+
+### Keep it small enough to run often
+
+A set that takes an hour runs once a week. A set that takes two minutes
+runs on every change. The 22 cases here run in about a second with the
+stand-in. With a real model each case takes a few seconds and costs
+tokens; @sec-ch27 shows how to measure both. Many teams keep two sets: a
+small fast set for every change, and a large set for every release.
+
+### Run a real model more than once
+
+The stand-in gives the same result every time. A real model does not.
+It can pass Q16 on one run and miss the second tool on the next. One
+run of the set is a sample, not a fact. So with a real model, run the
+set several times and average. If case $i$ passes $s_i$ times in $k$
+runs, the pass rate over $N$ cases is
+
+$$
+\bar{p} = \frac{1}{N k} \sum_{i=1}^{N} s_i
+$$
+
+- $N$ is the number of cases.
+- $k$ is the number of runs of the whole set.
+- $s_i$ is how many of the $k$ runs case $i$ passed.
+
+A case with $0 < s_i < k$ is **flaky**: it sometimes passes and
+sometimes fails. Flaky cases deserve a look. Often the question is
+unclear, or two tools fit it equally well.
+
+```{python}
+runs = [run_evals(make_agent_with(budget_vs_actual), CASES) for _ in range(3)]
+s = sum(r.set_index("case_id").passed.astype(int) for r in runs)
+N, k = len(s), len(runs)
+print("pass rate over", k, "runs:", round(s.sum() / (N * k), 3))
+print("flaky cases:", list(s[(s > 0) & (s < k)].index) or "none")
+```
+
+With the stand-in, three runs give the same answer, and nothing is
+flaky. With a real model you would see some cases pass two times out of
+three. Use the same $k$ before and after a change, or the comparison is
+not fair.
+
+### Judging free text with a model
+
+Our checks look for exact facts. Some answers cannot be checked that
+way: "Explain why shipping was over budget" has no single right text.
+One answer is a second model, called a **judge**. This method is often
+called **LLM-as-judge**. The judge gets the question, the tool results,
+the answer, and a short list of rules, such as "The answer names both
+Westline vouchers" or "The answer does not present a past balance as a
+forecast". It replies pass or fail for each rule, with a reason.
+
+A judge is a model, with a model's limits. It can be wrong or fooled by
+an answer that sounds sure. It may prefer long answers. It costs a model
+call per case, and its verdict varies between runs. So use a judge only
+for what exact checks cannot do, write narrow rules, and check the judge
+itself: score a few dozen answers by hand and compare. The stand-in
+cannot judge anything, so this book shows no judge in code.
+
+## Put the question set in the test suite
+
+A question set helps only if it runs. The simplest way is to make it a
+normal test. Here is a pytest function. It fails when the pass rate
+drops below a floor, and it fails at once when a must-pass case fails,
+whatever the rate.
+
+```{python}
+PASS_FLOOR = 0.90
+MUST_PASS = ["Q01", "Q06", "Q07", "Q18", "Q19", "Q21"]   # money facts and refusals
+
+def test_pinecrest_question_set(make=make_agent_with(budget_vs_actual), floor=PASS_FLOOR):
+    df = run_evals(make, CASES)
+    failed = df.loc[~df.passed, "case_id"].tolist()
+    assert not set(MUST_PASS) & set(failed), f"must-pass cases failed: {set(MUST_PASS) & set(failed)}"
+    rate = df.passed.mean()
+    assert rate >= floor, f"pass rate {rate:.0%} is below {floor:.0%}; failed: {failed}"
+
+test_pinecrest_question_set()
+print("question set test passed")
+```
+
+In a file under `tests/`, pytest finds the function by its name and calls
+it with the default arguments. Here we call it directly in the cell. Now
+the same test with the agent that had the default date:
+
+```{python}
+try:
+    test_pinecrest_question_set(make=make_agent_with(budget_vs_actual, cash_balance))
+except AssertionError as e:
+    print("FAILED:", e)
+```
+
+Its pass rate was 21 of 22, above the floor. The test still fails,
+because Q21 is a must-pass case. A floor alone would have let the
+regression through.
+
+Pick the floor from today's result, a little below it. Raise it when the
+agent gets better, never lower it to make a red test green. The book's
+repository already does this. `tests/test_part5.py` runs the 20 Pinecrest
+questions with the stand-in and checks the pass rate. The GitHub
+workflow that builds the book runs `pytest -q` before it renders a
+single page, so a change that breaks the question set stops the build.
+
+With a real model, do not run the full set on every push: it costs
+money, and a flaky case would fail builds at random. Run the stand-in
+set on every push, because it tests the tools, the loop and the cases.
+Run the real-model set several times every night or before a release,
+and compare with the last saved run.
+
+## Pass rate by tag
+
+The overall rate hides where the agent is weak. A chart by tag shows it.
+A case with two tags counts in both.
+
+```{python}
+#| label: fig-ch25-tags
+#| fig-cap: "Pass rate by tag for the final agent with the stand-in model, 22 cases. Q20 is the only failure; it carries two tags, ledger and wording."
+import matplotlib.pyplot as plt
+from erp_agents.charts import use_book_style, INDIGO, AMBER
+
+use_book_style()
+by_tag = final.assign(tag=final.tags.str.split(", ")).explode("tag")
+rates = by_tag.groupby("tag").passed.agg(["mean", "size"]).sort_values("mean")
+fig, ax = plt.subplots(figsize=(7, 3.6))
+ax.barh(rates.index, rates["mean"], color=[AMBER if m < 1 else INDIGO for m in rates["mean"]])
+for i, (m, n) in enumerate(zip(rates["mean"], rates["size"])):
+    ax.text(m + 0.02, i, f"{m:.0%} of {n}", va="center", fontsize=9)
+ax.set_xlim(0, 1.25)
+ax.set_xlabel("Share of cases passed")
+ax.set_title("Question set pass rate by tag")
+plt.tight_layout()
+plt.show()
+```
+
+Two tags fall short, and both come from one case: Q20 is tagged
+`ledger` and `wording`. The `ledger` bar shows 7 of 8, which looks like
+a ledger problem. The `wording` bar shows the real cause. Good tags
+explain a failure, not only count it. With a real model the chart would
+look different. A tag that drops after a
+change tells you where to look. A tag with one or two cases tells you
+where to write more.
+
+::: {.callout-warning title="Common mistakes"}
+- **Comparing whole answers.** A real model words every answer
+  differently. Check tools and key facts, not the full text.
+- **Only happy-path cases.** A set with no off-topic, attack or
+  must-decline cases rewards an agent that answers everything.
+- **Trusting one run.** One run of a real model is a sample. Run it
+  several times and look for flaky cases.
+- **Changing two things at once.** Then you cannot tell which change
+  fixed a case and which broke one.
+- **Watching only the rate.** The same pass rate can hide a much worse
+  failure, as Q21 showed.
+:::
+
+## Summary
+
+- Unit tests check code. A question set checks the agent's behavior.
+- We check parts, not whole answers: tools, key facts, forbidden tools,
+  refusals, grounded numbers and the step limit.
+- With the stand-in, 18 of the 20 Pinecrest questions pass. Q04 loses
+  6620 because the answer shows five rows. Q20 uses a date the stand-in
+  cannot read. A real model would likely pass Q20, but only a run can
+  show it.
+- Sorting `budget_vs_actual` by variance fixed Q04. A default date on
+  `cash_balance` fixed Q20 and broke Q21, a forecast question. We kept
+  the first change and undid the second.
+- Build sets from real questions in the log, cover every tool and tag,
+  include off-topic and attack cases, and keep the set fast.
+- Run a real model several times and average. Use a judge model only
+  for free text, and check the judge.
+- Put the set in the test suite with a floor and must-pass cases.
+
+## Try it yourself
+
+1. **Find the right fix for Q20.** Undo the default date. Instead, give
+   the stand-in a fixed "today" with `StandInModel(today=date(2026, 1,
+   31))` in the factory. Which cases change? Is this a fix for the agent,
+   or only for the test? Explain in two sentences.
+2. **Two more cases.** Write cases for `journal_entry` and
+   `open_purchase_orders` without a supplier id. Run them. If one fails,
+   find the cause by reading the run, as we did for Q20.
+3. **Count the coverage.** Write a function that takes a list of
+   `EvalCase` and returns, for each of the 17 tools, how many cases
+   expect it. Which tools have no case at all?
+4. **The two cases from the log.** Add Q23 and Q24 to `CASES` and run the
+   test function. It fails. Should Q23 be a must-pass case? Should the
+   floor change? Write down your reasons.
+5. **A forecast rule in words.** Change Q21 so it allows a tool call but
+   requires the answer to contain "cannot forecast". Run it with the
+   stand-in. Why does it fail now even before the default date? What does
+   this tell you about checks on wording with the stand-in?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Question set | A list of questions for an agent, each with what a good run must do |
+| Eval | Running an agent on a question set and scoring each run; short for evaluation |
+| Case | One question in a set, with its checks and tags |
+| Pass rate | The share of cases that passed every check they asked for |
+| Grounded answer | An answer whose numbers all appear in the tool results of the same run |
+| Regression | A case that passed before a change and fails after it |
+| Flaky case | A case that passes on some runs and fails on others with the same agent |
+| LLM-as-judge | Using a second model to score free-text answers against narrow rules |
+| Must-pass case | A case that must pass whatever the overall pass rate, such as a refusal or a key money fact |
+
+## What is next
+
+Our question set checks tools and facts in answers. Two kinds of agent
+need more exact tests. A text-to-SQL agent writes a query, and two
+different queries can both be right. A search tool returns documents,
+and "right" means the right document near the top. @sec-ch26 tests both:
+it compares the rows that two queries return, and it measures search
+with precision, recall and the rank of the first right document.

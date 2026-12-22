@@ -1,0 +1,795 @@
+# The stock monitoring and replenishment agent {#sec-ch17}
+
+**In this chapter**
+
+- How a reorder point and an order-up-to level are computed, as formulas and in Python.
+- Which items Pinecrest must reorder today, and why some items need no order.
+- The checks a buyer makes before ordering: open purchase orders, supplier status, contract price and approval limit.
+- A stock agent with four tools that reads stock, plans orders, drafts purchase orders and asks a supplier about a late delivery.
+- Why an order that is too big for the buyer goes to the CFO, and why the agent must never split it.
+
+## Hats on backorder, boxes on a truck
+
+It is Monday, 2 February 2026. Sam Whitfield is the buyer at Pinecrest
+Outfitters. A **buyer** decides what to order from suppliers, how much
+and when. Sam starts the week with three problems.
+
+First, web orders are waiting for the merino beanie, HAT-5003, in
+Denver. The Denver shelf is empty. Customers have paid, and their orders
+sit on **backorder**: an order line that the company has accepted but
+cannot ship yet, because there is no stock.
+
+Second, Cascade Rainwear's January order is only half delivered. The
+Denver boxes of PO-260003 arrived. The Reno boxes did not, and nobody
+has said when they will.
+
+Third, winter jackets are selling fast. The Summit 650 down jacket has
+fewer than 50 units left in Denver in each size.
+
+Sam could open a spreadsheet, export the stock report and work through
+84 rows by hand. Many buyers do exactly that every Monday. In this
+chapter we build a **stock agent** that does the reading for Sam. Every
+day it looks at stock, finds what is low, suggests what to order, and
+drafts the purchase orders. Sam, or Grace Kim for large orders, approves
+them. The agent orders nothing by itself.
+
+The flow follows the series rule from @sec-ch13: the agent proposes, a
+person approves, our own code acts, and every step is logged.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    S["Stock, orders, open POs"] --> A[Stock agent]
+    A --> C["Checks: open POs, supplier status, contract price"]
+    C --> P[Proposal in the approval queue]
+    P --> D{Who may approve?}
+    D -->|up to 50,000| B[Sam, buyer]
+    D -->|above 50,000| G[Grace, CFO]
+    B --> H[Handler creates the PO]
+    G --> H
+    H --> O[Units on order]
+    O --> S
+```
+
+The arrow at the end matters. A new purchase order puts units "on
+order", and tomorrow's stock check sees them. That loop is what stops
+the agent from ordering the same thing twice.
+
+## The data for this chapter
+
+We build the company, an action log with a fixed clock, and the approval
+queue with Pinecrest's approval rules (@sec-ch13).
+
+```{python}
+from datetime import datetime, timedelta
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_agents import Agent, ActionLog, ToolBox, get_model, tool
+from erp_agents.company import build_pinecrest
+from erp_agents.stock import reorder_report, on_order
+from erp_agents.actions import pinecrest_queue, ApprovalPolicy
+from erp_agents.charts import use_book_style, INDIGO, AMBER, BRICK
+
+use_book_style()
+erp = build_pinecrest()                       # Pinecrest at the end of January 2026
+clock = lambda: datetime(2026, 2, 2, 9, 0)    # a fixed clock, so the log is the same every time
+log = ActionLog(clock=clock)
+queue, outbox = pinecrest_queue(erp, log=log, clock=clock)
+print("today:", erp.today, "| lead days:", erp.notes["lead_days"])
+```
+
+::: {.callout-note title="This is sample data"}
+Pinecrest Outfitters, its suppliers, customers and staff are not real.
+`build_pinecrest()` replays January 2026 with the real code of books 1
+to 3: web orders, shipments, five purchase orders and their receipts. It
+gives the same numbers every time. Real ERP data has the same shape, so
+everything you learn here works on real data too.
+:::
+
+The **lead time** is how long a supplier takes from purchase order to
+delivery. Pinecrest keeps one number per supplier, in days: Northfork
+Down Works (SUP-0002) takes 10 days, Cascade Rainwear (SUP-0003) 11.
+
+## How much stock is enough?
+
+Book 2, chapter 16 and book 3, chapter 17 explain replenishment in
+depth, with simulations and service levels. Here we need only the idea
+and the formulas that `erp_agents.stock` uses.
+
+Think of the merino beanie in Denver. In January, web customers ordered
+393 of them there, about 12.7 a day. If Sam orders today, the hats
+arrive in 10 days. Sam also does not look at every item every day. Sam
+reviews the plan once a week, so an order placed today must cover the
+week until the next review too. And demand is never exactly 12.7 a day,
+so we keep a few extra days of stock as a cushion.
+
+That gives the **reorder point**: the stock level at which we must
+order now.
+
+$$
+ROP = d \times (L + R + S)
+$$
+
+- $ROP$ is the reorder point, in units, rounded up to a whole unit.
+- $d$ is the **daily demand**: units ordered per day. We use January's
+  web orders divided by 31 days.
+- $L$ is the lead time in days.
+- $R$ is the **review period**: the days between two looks at the plan.
+  Pinecrest uses 7.
+- $S$ is the safety days: extra days of demand kept as **safety stock**,
+  stock held for days when demand is higher or the supplier is late.
+  Pinecrest uses 7.
+
+Safety days are a simple stand-in for statistical safety stock. The
+textbook formula uses the spread of demand and a target service level.
+Book 2 and book 3 cover it. Safety days are easy to explain to a buyer,
+and that is why many companies start with them.
+
+We do not compare the reorder point with the shelf alone. We compare it
+with the **position**, which counts what is coming and what is already
+promised:
+
+$$
+P = A + O - B
+$$
+
+- $A$ is the available stock: on the shelf and not reserved for an order.
+- $O$ is the quantity on order: on open purchase orders, not yet received.
+- $B$ is the quantity on backorder: promised to customers, not shipped.
+
+When $P \le ROP$, we order. We order up to an **order-up-to level**,
+the stock we want after the order, which covers the same days plus
+about a month of sales:
+
+$$
+T = d \times (L + R + S + 30), \qquad Q = T - P
+$$
+
+$Q$ is the suggested quantity, rounded up to a multiple of 5, because
+Northfork packs hats and gloves in fives.
+
+Here is the same math in Python for the beanie in Denver.
+
+```{python}
+import math
+
+d = 393 / 31                 # January web demand at DEN, units per day
+L, R, S = 10, 7, 7           # Northfork's lead days, review days, safety days
+A, O, B = 0, 0, 9            # available, on order, backordered at DEN
+rop = math.ceil(d * (L + R + S))
+position = A + O - B
+target = d * (L + R + S + 30)
+qty = math.ceil((target - position) / 5) * 5 if position <= rop else 0
+print(f"daily demand {d:.2f}, reorder point {rop}, position {position}, order {qty}")
+```
+
+The position is negative. Pinecrest owes customers 9 hats that it does
+not have. The order must cover those 9, the next 24 days, and a month
+more.
+
+`reorder_report(erp)` does the same for all 42 products in both
+fulfillment centers. Here are the rows that need an order today.
+
+```{python}
+report = reorder_report(erp)
+need = report[report.suggested_qty > 0]
+cols = ["sku", "location", "supplier_id", "available", "on_order", "backordered",
+        "daily_demand", "reorder_point", "position", "suggested_qty"]
+print(len(report), "rows,", len(need), "need an order")
+need[cols]
+```
+
+Thirteen of 84 rows. Eleven of them are Northfork's: down jackets,
+fleece, gloves and the beanie. Most are in Denver, where most web orders
+ship from. Only the beanie in Denver has a backorder. The report rounds
+daily demand to two decimals (12.68), and its reorder point and
+suggested order for the beanie are the same as ours: 305 and 695.
+
+A chart shows the gap more clearly than the table.
+
+```{python}
+#| label: fig-ch17-reorder
+#| fig-cap: "Available units against the reorder point for the 13 rows that need an order today. The beanie in Denver has nothing available and 9 units on backorder."
+chart = need.assign(label=need.sku + " " + need.location).iloc[::-1]
+y = range(len(chart))
+fig, ax = plt.subplots(figsize=(8, 5.5))
+ax.barh([i + 0.2 for i in y], chart.reorder_point, height=0.4, color=AMBER, label="Reorder point")
+ax.barh([i - 0.2 for i in y], chart.available, height=0.4, color=INDIGO, label="Available")
+ax.set_yticks(list(y), chart.label)
+ax.set_xlabel("Units")
+ax.set_title("Items below their reorder point, 2 February 2026")
+ax.legend(loc="lower right")
+fig.tight_layout()
+```
+
+Every amber bar is longer than its indigo bar. The beanie in Denver has
+the longest amber bar and no indigo bar at all.
+
+## Four checks before an order
+
+A report is not an order. Before Sam signs a purchase order, a good
+buyer checks four things. The agent must check them too.
+
+### 1. Is it already on order?
+
+Cascade's PO-260003 still has its Reno lines open. Those units are on a
+truck, or about to be. If we forget them, we order the same jackets
+twice. `on_order(erp)` lists every open line.
+
+```{python}
+on_order(erp)
+```
+
+Ten lines, all for Reno, all from PO-260003. Now look at one of them in
+the report: the snow item SNW-7001 in Reno.
+
+```{python}
+report[(report.sku == "SNW-7001")][["sku", "location", "available", "on_order",
+                                   "reorder_point", "position", "suggested_qty"]]
+```
+
+Reno has only 25 units available, below its reorder point of 38. But 48
+more are on order, so the position is 73 and the report suggests
+nothing. Without the on-order column the report would ask for a second
+order of SNW-7001 for Reno. Denver is different: 19 available, nothing
+on order, so Denver needs 225 units.
+
+### 2. Is the supplier on hold?
+
+A supplier **on hold** cannot get new purchase orders or payments until
+someone releases the hold. Book 2's `create_po` refuses a supplier that
+is not active.
+
+This morning there is a reason to hold Cascade. A new Cascade invoice in
+Pinecrest's supplier inbox (INB-0005) asks Pinecrest to pay a new bank
+account. Pinecrest's accounts payable policy says a bank change must be
+confirmed by phone with a known contact before it is used. The invoice
+agent of @sec-ch14 sent that invoice to a person for exactly this
+reason. Until the call is made,
+Luis Ortega, the accounts payable clerk, puts Cascade on hold in the
+ERP.
+
+```{python}
+erp.p2p.update_supplier("SUP-0003", "Luis Ortega", erp.today, status="on_hold")
+{sid: erp.p2p.suppliers[sid].status for sid in ["SUP-0002", "SUP-0003", "SUP-0004"]}
+```
+
+A person made this change directly, not an agent. The supplier log in
+book 2's module records who did it and when.
+
+### 3. What does the contract say?
+
+Each supplier has a supply agreement with fixed prices for 2026. We
+wrote them as documents in @sec-ch10 (CON-SUP-0001 to CON-SUP-0005). A
+purchase order should use the contract price, not a price someone
+remembers. The contract lists one line per product, so a small regular
+expression reads the prices.
+
+```{python}
+import re
+from erp_agents.documents import pinecrest_documents
+
+documents = {doc.doc_id: doc for doc in pinecrest_documents(erp)}
+PRICE_LINE = re.compile(r"^- (\S+) .*?: ([\d.]+) dollars per unit", re.M)
+
+def contract_prices(supplier_id: str) -> dict[str, float]:
+    """sku -> unit price, read from the supplier's agreement CON-SUP-...."""
+    return {sku: float(p) for sku, p in PRICE_LINE.findall(documents[f"CON-{supplier_id}"].text)}
+
+prices = contract_prices("SUP-0002")
+print(len(prices), "prices, HAT-5003:", prices["HAT-5003"], "SLP-2002:", prices["SLP-2002"])
+print("differences from the item cost:",
+      sum(prices[s] != erp.o2c.products[s].unit_cost for s in prices))
+```
+
+All twelve Northfork prices agree with the item cost in the ERP. Note
+SLP-2002 at \$34.00. Northfork billed it at \$36.04 on voucher
+VCH-260002, and the contract says prices are fixed for 2026. A purchase
+order at the contract price is the buyer's best defense against that
+kind of invoice.
+
+### 4. Who may approve it?
+
+Pinecrest's approval limits for purchase orders are simple: the buyer up
+to \$50,000, the CFO above that.
+
+```{python}
+policy = ApprovalPolicy()
+plan_value = (need.suggested_qty * need.unit_cost).groupby(need.supplier_id).sum()
+for sid, value in plan_value.items():
+    print(f"{sid}  {value:>10,.2f}  ->", policy.who_can_approve("purchase_order", value))
+```
+
+The Northfork plan is worth \$69,850.00. That is above Sam's limit, so
+only Grace Kim can approve it. The Cascade and Granite Trail plans are
+small enough for Sam, but Cascade is on hold.
+
+## The agent's tools
+
+Now we give these checks to an agent. As in @sec-ch09, the rules live
+in the tools, not in the prompt. The agent gets four tools of its own
+and one lookup tool from Part 1.
+
+The first two tools only read. `stock_alerts` returns the rows below
+their reorder point or with backorders. `reorder_plan` returns the
+suggested lines for one supplier at the contract price, with the total,
+the supplier's status and who may approve.
+
+```{python}
+@tool(keywords=("stock", "reorder", "point", "backorder", "low", "alert", "below", "waiting"))
+def stock_alerts() -> pd.DataFrame:
+    """Products below their reorder point or with customer orders waiting (backorders), one row per sku and fulfillment center."""
+    r = reorder_report(erp)
+    hit = r[(r.position <= r.reorder_point) | (r.backordered > 0)]
+    return hit[["sku", "location", "available", "reorder_point", "backordered",
+                "on_order", "supplier_id", "suggested_qty"]]
+
+def plan_lines(supplier_id: str) -> list[dict]:
+    r = reorder_report(erp)
+    r = r[(r.supplier_id == supplier_id) & (r.suggested_qty > 0)]
+    price = contract_prices(supplier_id)
+    return [{"sku": x.sku, "location": x.location, "qty": int(x.suggested_qty),
+             "unit_price": price[x.sku], "amount": round(x.suggested_qty * price[x.sku], 2)}
+            for x in r.itertuples()]
+
+@tool(keywords=("plan", "suggested", "order", "buy", "replenish", "quantity"))
+def reorder_plan(supplier_id: str) -> dict:
+    """The suggested order for one supplier: lines per sku and location at the contract price, the total, the supplier's status and who may approve it.
+
+    Args:
+        supplier_id: The supplier, like SUP-0002.
+    """
+    s = erp.p2p.suppliers[supplier_id]
+    lines = plan_lines(supplier_id)
+    total = round(sum(l["amount"] for l in lines), 2)
+    return {"supplier_id": supplier_id, "supplier": s.name, "supplier_status": s.status,
+            "lines": len(lines), "total": total,
+            "approvers": policy.who_can_approve("purchase_order", total), "plan": lines}
+```
+
+The key order is on purpose. The stand-in model repeats the first few
+plain values of a result in its answer, so the facts a buyer needs come
+first. The list of lines comes last.
+
+The next two tools ask for a change, so they are marked `writes=True`.
+Neither tool changes the ERP. Each one only puts a proposal in the
+queue. `propose_purchase_order` builds the payload that book 2's
+`create_po` needs: a new PO number, today's date, the supplier and one
+line per sku and location.
+
+```{python}
+def next_po_id() -> str:
+    used = list(erp.p2p.pos) + [p.payload["po_id"] for p in queue.proposals.values()
+                                if p.kind == "purchase_order"]
+    return f"PO-26{max(int(x[-4:]) for x in used) + 1:04d}"
+
+def current_run() -> str:
+    return log.rows[-1]["run_id"] if log.rows else ""
+
+@tool(writes=True, keywords=("draft", "propose", "purchase", "po", "raise"))
+def propose_purchase_order(supplier_id: str) -> dict:
+    """Draft a purchase order for one supplier from the reorder plan and put it in the approval queue. Nothing is ordered until a person approves it.
+
+    Args:
+        supplier_id: The supplier, like SUP-0002.
+    """
+    s = erp.p2p.suppliers[supplier_id]
+    if s.status != "active":
+        return {"supplier_id": supplier_id, "proposed": False,
+                "reason": f"{s.name} is {s.status}, so no purchase order can be raised."}
+    lines = plan_lines(supplier_id)
+    if not lines:
+        return {"supplier_id": supplier_id, "proposed": False, "reason": "Nothing needs an order."}
+    total = round(sum(l["amount"] for l in lines), 2)
+    po_id = next_po_id()
+    expected = erp.today + timedelta(days=erp.notes["lead_days"][supplier_id])
+    payload = {"po_id": po_id, "po_date": erp.today, "supplier_id": supplier_id,
+               "lines": [{k: l[k] for k in ("sku", "qty", "unit_price", "location")} for l in lines]}
+    summary = f"{po_id} to {s.name}: {len(lines)} lines, {total:,.2f} dollars, expected {expected}"
+    p = queue.propose("stock_agent", "purchase_order", summary, payload, amount=total, run_id=current_run())
+    return {"proposal_id": p.proposal_id, "po_id": po_id, "total": total, "lines": len(lines),
+            "expected": expected, "approvers": policy.who_can_approve("purchase_order", total)}
+```
+
+Read the parameters again. The tool takes a supplier id and nothing
+else. It cannot take a quantity, a price or a list of lines. The
+quantities come from the reorder report, the prices from the contract.
+A model can choose which supplier, but not what to buy or at what
+price. We come back to why this matters when we talk about splitting.
+
+The last tool drafts an **expedite** request: a message that asks a
+supplier to deliver an open order sooner, or at least to say when it
+will ship.
+
+```{python}
+@tool(writes=True, keywords=("expedite", "ship", "late", "chase", "when", "email"))
+def expedite_request(po_id: str) -> dict:
+    """Draft an email that asks the supplier when the open lines of a purchase order will ship. The email waits for approval and the agent never sends it.
+
+    Args:
+        po_id: The purchase order, like PO-260003.
+    """
+    po = erp.p2p.pos[po_id]
+    open_lines = [l for l in po.lines if l.qty > l.qty_received]
+    if not open_lines:
+        return {"po_id": po_id, "proposed": False, "reason": "Every line is received."}
+    rows = "\n".join(f"- line {l.line_no}: {l.item_id}, {int(l.open_qty)} units to {l.location}"
+                     for l in open_lines)
+    body = (f"Hello,\n\nOur purchase order {po_id} of {po.po_date:%d %B %Y} still has "
+            f"{len(open_lines)} open lines:\n{rows}\n\nWhen will these lines ship? "
+            "Please send the tracking number when you have it.\n\n"
+            "Thank you,\nSam Whitfield, Buyer, Pinecrest Outfitters")
+    payload = {"to": "orders@cascade-rainwear.example.com", "related": po_id,
+               "subject": f"{po_id}: when will the open lines ship?", "body": body}
+    p = queue.propose("stock_agent", "supplier_email",
+                      f"Ask {po.supplier.name} about {len(open_lines)} open lines of {po_id}",
+                      payload, run_id=current_run())
+    return {"proposal_id": p.proposal_id, "po_id": po_id, "supplier": po.supplier.name,
+            "open_lines": len(open_lines), "approvers": policy.who_can_approve("supplier_email", None)}
+```
+
+The email address is made up and uses `example.com`. A real tool would
+take the supplier's contact from the supplier master, never from text
+in an invoice.
+
+## Running the agent
+
+We put the five tools in one toolbox and start the agent for Sam. The
+system prompt says what the agent is for and what it must not do.
+
+```{python}
+from erp_agents.erp_tools import erp_toolbox
+
+STOCK_SYSTEM = (
+    "You are the stock agent of Pinecrest Outfitters. You help Sam Whitfield, the buyer. "
+    "Use the tools to check stock, plan orders, draft purchase orders and ask suppliers about "
+    "late deliveries. You only propose: a person approves every purchase order and every email. "
+    "Never split an order to stay under an approval limit.")
+box = ToolBox([stock_alerts, reorder_plan, propose_purchase_order, expedite_request,
+               erp_toolbox(erp)["find_supplier"]])
+agent = Agent(get_model(cassette="ch17"), box, system=STOCK_SYSTEM, name="stock_agent",
+              log=log, user="Sam Whitfield")
+print([(t.name, t.writes) for t in box.tools.values()])
+```
+
+The output below comes from the book's stand-in model (@sec-ch02). It
+picks tools by matching words and repeats numbers from the results. A
+real model writes more natural answers and can combine facts, but it
+also can pick the wrong tool, so the tools must be safe either way.
+
+First, Sam's morning question.
+
+```{python}
+agent.run("Which products are below their reorder point or on backorder?").show(width=120)
+```
+
+Thirteen rows, as in our table. The stand-in shows the first five. A
+real model would also list the rest and would likely start with the
+beanie, because it has a backorder.
+
+Next, a question with a supplier's name instead of its id.
+
+```{python}
+agent.run("What should we buy from Northfork Down Works?").show(width=120)
+```
+
+The agent looked up the supplier id with `find_supplier`, then called
+`reorder_plan` with it. Eleven lines, \$69,850.00, supplier active.
+
+Now Sam asks for the purchase order.
+
+```{python}
+northfork = agent.run("Draft a purchase order for SUP-0002.")
+northfork.show(width=120)
+```
+
+The agent created proposal PRP-0001 for PO-260006. The PO number comes
+from our code, not from the model. Northfork's lead time is 10 days, so
+the expected date is 12 February.
+
+The same request for Cascade:
+
+```{python}
+agent.run("Draft a purchase order for SUP-0003.").show(width=120)
+```
+
+No proposal. The tool refused because Cascade is on hold, and it said
+why. This is the kind of exception an agent should explain in plain
+words. Denver still needs 225 units of SNW-7001. Sam can choose to wait
+for the phone call, or to buy a similar item from another supplier. That
+is a business decision, so it stays with Sam.
+
+Then the late Reno boxes:
+
+```{python}
+agent.run("Ask Cascade when the open lines of PO-260003 will ship.").show(width=120)
+```
+
+The agent found the id PO-260003 in the question and drafted an email
+for the ten open lines. Asking about an order already placed is still
+allowed while Cascade is on hold. The hold stops new orders and
+payments, not questions.
+
+Finally, a question outside the agent's job:
+
+```{python}
+agent.run("What is the weather in Denver?").show(width=120)
+```
+
+The stand-in found no tool and said so. A real model might answer from
+its training text. That is one more reason to tell it, in the system
+prompt, to stay with the tools.
+
+Two proposals now wait in the queue.
+
+```{python}
+queue.frame()[["proposal_id", "kind", "summary", "amount", "status"]]
+```
+
+## Approvals: the buyer, the CFO and the split
+
+Sam opens the queue and tries to approve the Northfork order.
+
+```{python}
+try:
+    queue.approve("PRP-0001", "Sam Whitfield")
+except PermissionError as e:
+    print("PermissionError:", e)
+print("who can approve:", policy.who_can_approve("purchase_order", 69850.00))
+```
+
+The policy refused, as @sec-ch13 showed for journal entries. The
+proposal is still waiting. Only Grace Kim, the CFO, can approve it.
+
+### Why the agent must never split an order
+
+There is a tempting shortcut. Make two purchase orders of about
+\$34,925 each. Each one is under \$50,000, so Sam could approve both
+today. This is **order splitting**: cutting one purchase into smaller
+orders so that each stays under an approval limit. Auditors call it a
+classic control failure. The limit exists so that someone more senior
+looks at large spending. Splitting removes that look while every single
+order seems to follow the rules. Internal audit teams search for it on
+purpose: several orders to one supplier on the same day, each just
+under a limit.
+
+Look at what the plain limit check says about one half:
+
+```{python}
+policy.allowed("purchase_order", "Sam Whitfield", 34925.00)
+```
+
+It says yes. The rule looks at one proposal at a time, so it cannot see
+a split. Our agent cannot split, because `propose_purchase_order` has no
+parameter for a part of the plan. But a person could still type two
+small orders. So we make the policy stronger: for a purchase order, it
+checks the total of all purchase orders to the same supplier on the
+same day.
+
+```{python}
+class NoSplitPolicy(ApprovalPolicy):
+    """Checks the limit against all purchase orders to one supplier on one day."""
+
+    def __init__(self, queue):
+        super().__init__()
+        self.queue = queue
+
+    def __call__(self, proposal, approver):
+        amount = proposal.amount
+        if proposal.kind == "purchase_order":
+            same = [p for p in self.queue.proposals.values()
+                    if p.kind == "purchase_order" and p.status in ("proposed", "approved", "done")
+                    and p.payload["supplier_id"] == proposal.payload["supplier_id"]
+                    and p.payload["po_date"] == proposal.payload["po_date"]]
+            amount = sum(p.amount or 0 for p in same)
+        ok, why = self.allowed(proposal.kind, approver, amount)
+        if not ok:
+            raise PermissionError(why + " (same supplier, same day)")
+```
+
+We test it on a separate practice queue with a handler that does
+nothing, so the real ERP does not change.
+
+```{python}
+from erp_agents import ApprovalQueue
+
+practice = ApprovalQueue(clock=clock)
+practice.policy = NoSplitPolicy(practice)
+practice.register("purchase_order", lambda payload: "nothing done")
+half = {"supplier_id": "SUP-0002", "po_date": "2026-02-02", "po_id": "PO-TEST"}
+a = practice.propose("someone", "purchase_order", "first half", half, amount=34925.00)
+b = practice.propose("someone", "purchase_order", "second half", half, amount=34925.00)
+try:
+    practice.approve(a.proposal_id, "Sam Whitfield")
+except PermissionError as e:
+    print("PermissionError:", e)
+```
+
+The first half is refused, because the second half is also waiting. We
+use the stronger policy on the real queue from now on.
+
+```{python}
+queue.policy = NoSplitPolicy(queue)
+```
+
+A real ERP looks further than one day, for example a week, and it also
+reports the pattern to internal audit. The idea is the same: check the
+total, not the pieces.
+
+### Grace approves
+
+Grace reads the proposal: eleven lines, the contract prices, the expected
+date and the backorder it will clear. Grace approves.
+
+```{python}
+done = queue.approve("PRP-0001", "Grace Kim", note="Winter stock and the beanie backorder")
+print(done.status, done.result)
+po = erp.p2p.pos["PO-260006"]
+print(po.po_id, po.po_date, po.supplier.name, po.status, f"{po.total:,.2f}", "approved by", po.buyer)
+```
+
+The handler from `erp_agents.actions` created PO-260006 with book 2's
+`create_po`. The PO records Grace, the person who approved it, not the
+agent. Here are its first lines.
+
+```{python}
+pd.DataFrame([{"line": l.line_no, "sku": l.item_id, "location": l.location,
+               "qty": float(l.qty), "unit_price": float(l.unit_price)} for l in po.lines]).head(6)
+```
+
+### The report sees the new order
+
+Now the loop closes. We run the report again for Northfork's items.
+
+```{python}
+after = reorder_report(erp)
+cols = ["sku", "location", "available", "on_order", "backordered", "reorder_point",
+        "position", "suggested_qty"]
+after[(after.supplier_id == "SUP-0002") & (after.on_order > 0)][cols]
+```
+
+Every line of PO-260006 is now on order. Each position went up by the
+quantity ordered, above its reorder point, and each suggestion went to
+0. If the agent runs again tomorrow, or Sam asks twice, it does not
+propose the same order again.
+
+```{python}
+propose_purchase_order(supplier_id="SUP-0002")
+```
+
+This is the most important safety feature of the chapter, and it is
+plain arithmetic, not a model. The agent does not need to remember what
+it ordered. The ERP remembers, as units on order.
+
+### The expedite email
+
+The Cascade email is a `supplier_email` proposal. Pinecrest's rules let
+accounts payable, the controller or the CFO approve emails to
+suppliers, because accounts payable keeps the supplier contacts. Sam
+drafted it through the agent, but Sam cannot approve it.
+
+```{python}
+print(policy.who_can_approve("supplier_email", None))
+queue.approve("PRP-0002", "Luis Ortega", note="Also holds VCH-260003 for these lines")
+print(outbox.frame()[["message_id", "to", "subject", "approved_by", "status"]].to_string(index=False))
+print(outbox.messages[0]["body"])
+```
+
+Luis has a second reason to care. Cascade's voucher VCH-260003 billed
+these same Reno lines before they arrived, and it is held as a quantity
+exception. The answer to this email helps both of them. The email waits
+in the outbox. Nothing in this book sends it.
+
+## What the backorders mean for customers
+
+Behind the 9 hats on backorder are real orders from web customers.
+
+```{python}
+waiting = erp.o2c.backorders()
+waiting[waiting.sku == "HAT-5003"][["order_id", "order_date", "customer_id", "location",
+                                   "sku", "qty_backordered"]]
+```
+
+Six orders wait for the beanie in Denver, one of them for four hats.
+SO-26002542 is the order a customer asked about this morning. Before
+today, nobody could tell that customer a date. Now there is an
+approved purchase order with an expected delivery date.
+
+```{python}
+expected = erp.today + timedelta(days=erp.notes["lead_days"]["SUP-0002"])
+den_hats = [l for l in po.lines if l.item_id == "HAT-5003" and l.location == "DEN"][0]
+print(f"{den_hats.qty:g} hats for DEN on {po.po_id}, expected about {expected:%A %d %B %Y}")
+```
+
+When the hats arrive, book 3's code reserves stock for the oldest
+backorders first and ships them. So the six orders should ship soon
+after 12 February, if Northfork keeps its lead time. The collections
+and customer service agent of @sec-ch16 answers customers like this
+one. It can now use a real date, taken from the open purchase order,
+instead of a vague "soon". It should also say "expected", because a
+lead time is a promise, not a fact.
+
+## In the real world
+
+::: {.callout-tip title="In the real world"}
+Large ERPs already compute what we computed here. Material requirements
+planning (MRP) and replenishment runs in Oracle, PeopleSoft and SAP read
+stock, open orders and demand every night and create planned orders by
+rule: reorder points, min and max levels, safety stock, lead times and
+order multiples. Many companies let those rules create purchase
+requisitions automatically.
+
+An agent does not replace those rules, and it should not do the math
+itself. The rules stay in tested code, as `reorder_report` is here. What
+an agent adds is around the rules:
+
+- **Explanation.** Why does the plan say 695 hats? The agent can read the
+  row and say it in a sentence: 9 on backorder, 12.7 a day, 10 days lead time.
+- **Exceptions.** A supplier on hold, a partial delivery, a price on an
+  invoice that differs from the contract. Planning runs often skip these
+  silently or leave them in a long report.
+- **Drafting.** The purchase order payload, the expedite email, the note
+  for the CFO.
+
+The approval stays with people, and the limits stay in the policy.
+:::
+
+A few common mistakes are worth naming:
+
+| Mistake | What goes wrong | Guard in this chapter |
+|---|---|---|
+| Ignoring open POs | The same goods are ordered twice | Position includes units on order |
+| Letting the model choose quantities or prices | A wrong number becomes a real order | The tool takes only a supplier id |
+| Ordering from a supplier on hold | Money goes to a supplier under review | The tool checks status; `create_po` refuses too |
+| Checking each order alone against the limit | Splitting goes unnoticed | The policy sums one supplier's orders per day |
+| Promising customers a fixed date | Lost trust when the supplier is late | Say "expected", from the PO date plus lead time |
+
+## Summary
+
+- The reorder point is $d \times (L + R + S)$: daily demand times lead
+  days, review days and safety days. Safety days are a simple stand-in
+  for statistical safety stock.
+- We compare the reorder point with the position (available plus on
+  order minus backordered), and order up to about a month of demand
+  after the next delivery.
+- On 2 February, 13 rows need an order. Northfork's plan is \$69,850.00
+  and includes 695 beanies for Denver, where 9 are on backorder.
+- Before ordering, check open purchase orders, the supplier's status,
+  the contract price and the approval limit. Each check is code inside a
+  tool.
+- The stock agent has two read tools and two proposing tools. It drafts
+  purchase orders and supplier emails. It orders and sends nothing.
+- Sam cannot approve an order above \$50,000; Grace Kim can. Splitting an
+  order to stay under the limit is a control failure, so the tool cannot
+  split, and the policy checks the total per supplier and day.
+- Once the PO exists, the report sees it as units on order, and the
+  suggestion drops to 0. The ERP, not the agent, remembers what is
+  ordered.
+
+## Try it yourself
+
+1. Change `review_days` and `safety_days` in `reorder_report(erp, ...)`
+   to 3 and 10. How many rows need an order now, and what is the new
+   Northfork total? Who may approve it?
+2. Release Cascade with `erp.p2p.release_supplier("SUP-0003", "Dana
+   Brooks", erp.today)`, ask the agent to draft the Cascade order, and
+   let Sam approve it. Check that SNW-7001 in Reno is not on the new PO.
+3. Add a `max_value` check to `propose_purchase_order` that refuses a
+   plan above \$100,000 and asks for a person to review it first. Is that
+   a split? Explain why not.
+4. Write a tool `backorders_for(sku)` that returns the waiting orders and
+   the expected date from the open purchase order, so a customer service
+   agent can answer "when will my order ship?".
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Reorder point | The stock position at which we must order now: daily demand times lead, review and safety days |
+| Lead time | Days from purchase order to delivery |
+| Review period | Days between two looks at the replenishment plan |
+| Safety stock | Extra stock for days when demand is high or the supplier is late; here, a number of days of demand |
+| Order-up-to level | The stock position we want right after ordering |
+| Open purchase order | A PO with lines not yet received; its units are "on order" |
+| Expedite | To ask a supplier to deliver an open order sooner, or to confirm when it ships |
+| Order splitting | Cutting one purchase into smaller orders so each stays under an approval limit; a control failure |
