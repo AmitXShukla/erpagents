@@ -1,18 +1,22 @@
 # AI Agents from Scratch
 
 By Amit Shukla
+## **[eBook](https://amitxshukla.github.io/erpagents/)** | **[Download the PDF](https://github.com/user-attachments/files/36730365/AI-Agents-from-Scratch.pdf)**
+<br/>
 
 > **About this book**
 >
 > This is the first edition of AI Agents from Scratch. It grows out of my GenAI lessons on GitHub (https://github.com/AmitXShukla/GenAI), where the notebook "AI Agents for ERP Applications" used local models and AutoGen to file, read and store invoices. This book builds those ideas again, step by step, on a working ERP.
 
-Part of the **ERP from Scratch** series ([General ledger](https://amitxshukla.github.io/GeneralLedger/), [Procure to pay](https://amitxshukla.github.io/P2P/), [E-commerce](https://amitxshukla.github.io/ecommerce/), [AI agents](https://amitxshukla.github.io/erpagents/)): build AI agents in Python
-that read the general ledger, purchasing and sales modules from books 1 to 3, answer questions in plain English,
-and prepare journal entries, purchase orders and emails that a person approves. It starts from one
-question: what if the month-end close had a helper that read every invoice?
+## **ERP from Scratch** series
+build a working general ledger in Python, then use statistics and machine learning on ledger data. 42 chapters in five parts.
+- [General ledger](https://amitxshukla.github.io/GeneralLedger/)
+- [Procure to pay](https://amitxshukla.github.io/P2P/)
+- [E-commerce](https://amitxshukla.github.io/ecommerce/)
+- [AI agents](https://amitxshukla.github.io/erpagents/)
 
-The book is written in simple English for developers who know basic Python
-and have no accounting or AI background. Every chapter is also a YouTube episode.
+These books are written in simple English for developers who know basic Python
+and have no accounting background. Every chapter is also a YouTube episode.
 
 ## What is in this repository
 
